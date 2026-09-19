@@ -345,3 +345,7 @@ Real Bug-Fix 流程強制 fixed-first：候選生成、Regression Assertion 合�
 後續固定順序為：先以 3–5 個新 bug pairs 執行 pilot；建立非空且封存的 Held-out Mutant Set；為部分案例加入獨立 Specification Oracle；pilot 穩定後才擴展跨案例及跨專案樣本。即使結果不顯著，也保留 v1.0 協定並如實報告。
 
 Pilot 啟動前先執行不接觸方法效果的可行性篩選，逐項保存 pair ID、篩選階段、排除原因及是否曾看過 IFL 結果。Tqdm-9 已完成 fixed-only generation、suite freeze、buggy replay、CSV、JSON 與 Markdown 的 smoke test。現有本機案例都曾用於開發或既有驗證，故不得重新標示為全新 pilot pair。目前 `real-bug-pilot-v1` manifest 維持 `DRAFT_BLOCKED`：Python 相依環境已鎖定，但工具工作樹尚未形成唯一 commit，且尚未登錄 3–5 個未觀察且通過篩選的新 pairs。在這兩項條件完成前，不執行新的正式 Loop A／Loop B pilot。
+
+已建立 checkpoint commit `41dbf97` 並加上 `pilot-candidate-v1` tag。第一個未觀察候選 Black-17 已在 `python:3.8-slim` 隔離環境完成可行性重現：fixed 既有測試通過，buggy 以相同 `IndexError` 連續失敗 3/3 次；此過程未執行 Loop A／Loop B，也未觀察方法效果。Black-17 暫列 `FEASIBLE`，待總計 3–5 個 pairs 完成同等篩選後才建立 final freeze commit。
+
+可行性篩選最終保留三組未觀察案例：Black-17、youtube-dl-7 與 httpie-3。三者均完成 fixed PASS、buggy 同一歷史錯誤 3/3、禁網重播、AST Decision 與 Runtime Adapter 靜態支援檢查；篩選期間均未執行 Loop A／Loop B。Ansible-8 雖能穩定重現，但 fixed target 沒有 Decision obligation，依預先條件以 `NO_FIXED_DECISION_OBLIGATIONS` 排除。Tornado-9 已出現在既有 IFL 報告中，因此以 outcome 已觀察排除。

@@ -42,6 +42,8 @@ results/
 /diversity_results.txt
 /e2e_result*.txt
 /validation_complex_results.txt
+/validation/pilot_screening_sources/
+/validation/external/
 /實驗數據報告*.docx
 
 # Local debugging snapshots and scratch output

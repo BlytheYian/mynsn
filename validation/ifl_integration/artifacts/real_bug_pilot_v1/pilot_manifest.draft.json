@@ -4,11 +4,11 @@
   "status": "DRAFT_BLOCKED",
   "blocking_reasons": [
     "UNCOMMITTED_TOOL_WORKTREE",
-    "NO_UNOBSERVED_ELIGIBLE_BUG_PAIRS_REGISTERED"
+    "FINAL_FREEZE_NOT_CREATED"
   ],
-  "tool_commit": "0a379ad7d1147b1ef0e39164a75f145a098c8506",
+  "tool_commit": "41dbf97f89627c6084621084b644cec85298d108",
   "tool_worktree_dirty": true,
-  "tool_worktree_change_count": 15,
+  "tool_worktree_change_count": 7,
   "environment": {
     "os": "Windows-10-10.0.26200-SP0",
     "python": "3.11.5",
