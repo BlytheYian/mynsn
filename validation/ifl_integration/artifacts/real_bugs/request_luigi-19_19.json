@@ -1,0 +1,44 @@
+{
+  "subject": {
+    "name": "luigi-19",
+    "source": "def target(new_failed, can_disable, already_disabled):\n    if new_failed and can_disable and not already_disabled:\n        return 1\n    return 0\n",
+    "domains": {
+      "new_failed": [
+        false,
+        true
+      ],
+      "can_disable": [
+        false,
+        true
+      ],
+      "already_disabled": [
+        false,
+        true
+      ]
+    },
+    "exceptions": []
+  },
+  "seed": 19,
+  "source_path": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\artifacts\\real_bugs\\fixed_luigi-19.py",
+  "signature": "target(new_failed, can_disable, already_disabled)",
+  "domain_types": {
+    "new_failed": "bool",
+    "can_disable": "bool",
+    "already_disabled": "bool"
+  },
+  "domain_bounds": {
+    "new_failed": [
+      0,
+      1
+    ],
+    "can_disable": [
+      0,
+      1
+    ],
+    "already_disabled": [
+      0,
+      1
+    ]
+  },
+  "max_iterations": 8
+}

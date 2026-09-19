@@ -1,0 +1,4990 @@
+{
+  "status": "completed",
+  "result": {
+    "converged": true,
+    "final_coverage": 1.0,
+    "test_suite": [
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T7",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T8",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T9",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T10",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T11",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T12",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T13",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T14",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T15",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T16",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T17",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T18",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T19",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": false,
+        "e": true,
+        "f": true,
+        "__test_id": "T20",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T21",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T22",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T23",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T24",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T25",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T26",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T27",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T28",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T29",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T30",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T31",
+        "__source": "llm"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T34",
+        "__source": "smt_comp"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": true,
+        "__test_id": "T36",
+        "__source": "smt_comp"
+      }
+    ],
+    "iteration_count": 3,
+    "total_tokens": 2737,
+    "infeasible_paths": [],
+    "loss_history": [
+      12,
+      4,
+      2,
+      0
+    ],
+    "all_generated_cases": [
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T7",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T8",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T9",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T10",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T11",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T12",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T13",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T14",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T15",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true,
+        "__test_id": "T16",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T17",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T18",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T19",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": false,
+        "e": true,
+        "f": true,
+        "__test_id": "T20",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T21",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T22",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false,
+        "__test_id": "T23",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T24",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T25",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": true,
+        "__test_id": "T26",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false,
+        "__test_id": "T27",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": false,
+        "__test_id": "T28",
+        "__source": "random"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T29",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false,
+        "__test_id": "T30",
+        "__source": "random"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T31",
+        "__source": "llm"
+      },
+      {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T32",
+        "__source": "smt_comp"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T33",
+        "__source": "llm"
+      },
+      {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T34",
+        "__source": "smt_comp"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true,
+        "__test_id": "T35",
+        "__source": "llm"
+      },
+      {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": true,
+        "__test_id": "T36",
+        "__source": "smt_comp"
+      }
+    ],
+    "gate_exhausted_paths": [],
+    "failure_log": [
+      "MASK_PATCHED:D1.c1:b=llm,d=llm",
+      "MASK_PATCHED:D1.c2:c=llm,d=llm,e=llm",
+      "MASK_PATCHED:D1.c4:b=llm,e=llm,f=llm"
+    ],
+    "iteration_details": [
+      {
+        "iteration": 1,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "a": false,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T31",
+            "case": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            },
+            "accepted": true,
+            "loss_before": 12,
+            "loss_after": 4,
+            "reason": "coverage_improved"
+          },
+          {
+            "side": "false",
+            "test_id": "T32",
+            "case": {
+              "a": false,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            },
+            "accepted": false,
+            "loss_before": 4,
+            "loss_after": 4,
+            "reason": "no_coverage_gain（loss 4 → 4）"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "gap": "D1.c2",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "a": true,
+              "b": false,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T33",
+            "case": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            },
+            "accepted": false,
+            "loss_before": 4,
+            "loss_after": 4,
+            "reason": "no_coverage_gain（loss 4 → 4）"
+          },
+          {
+            "side": "false",
+            "test_id": "T34",
+            "case": {
+              "a": true,
+              "b": false,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            },
+            "accepted": true,
+            "loss_before": 4,
+            "loss_after": 2,
+            "reason": "coverage_improved"
+          }
+        ]
+      },
+      {
+        "iteration": 3,
+        "gap": "D1.c4",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": false,
+              "e": true,
+              "f": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T35",
+            "case": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": true,
+              "e": true,
+              "f": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T36",
+            "case": {
+              "a": true,
+              "b": true,
+              "c": true,
+              "d": false,
+              "e": true,
+              "f": true
+            },
+            "accepted": true,
+            "loss_before": 2,
+            "loss_after": 0,
+            "reason": "coverage_improved"
+          }
+        ]
+      }
+    ],
+    "gap_coverage_map": {
+      "D1.c1_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "F2T",
+        "test_id": "T31",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "a"
+      },
+      "D1.c2_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "T2F",
+        "test_id": "T34",
+        "test_case": {
+          "a": true,
+          "b": false,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "b"
+      },
+      "D1.c4_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c4",
+        "flip_direction": "T2F",
+        "test_id": "T36",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": false,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "d"
+      },
+      "D1.c1_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T29",
+        "test_case": {
+          "a": false,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "a"
+      },
+      "D1.c2_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T31",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "b"
+      },
+      "D1.c3_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c3",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T19",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": false,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "c"
+      },
+      "D1.c3_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c3",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T19",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": false,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "c"
+      },
+      "D1.c4_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c4",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T31",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": true
+        },
+        "condition_expr": "d"
+      },
+      "D1.c5_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c5",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T13",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": false,
+          "f": true
+        },
+        "condition_expr": "e"
+      },
+      "D1.c5_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c5",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T13",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": false,
+          "f": true
+        },
+        "condition_expr": "e"
+      },
+      "D1.c6_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c6",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T17",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": false
+        },
+        "condition_expr": "f"
+      },
+      "D1.c6_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c6",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T17",
+        "test_case": {
+          "a": true,
+          "b": true,
+          "c": true,
+          "d": true,
+          "e": true,
+          "f": false
+        },
+        "condition_expr": "f"
+      }
+    },
+    "decision_truth_tables": {
+      "D1": {
+        "line_no": 2,
+        "expression": "a and b and c and d and e and f",
+        "conditions": [
+          {
+            "cond_id": "D1.c1",
+            "expression": "a"
+          },
+          {
+            "cond_id": "D1.c2",
+            "expression": "b"
+          },
+          {
+            "cond_id": "D1.c3",
+            "expression": "c"
+          },
+          {
+            "cond_id": "D1.c4",
+            "expression": "d"
+          },
+          {
+            "cond_id": "D1.c5",
+            "expression": "e"
+          },
+          {
+            "cond_id": "D1.c6",
+            "expression": "f"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T28"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T2"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T7"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T10"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T22"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T18"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T4"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T9"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T11"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T3"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T17"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T14"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T6"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T26"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T8"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T13"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T20"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T36"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T12"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T5"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T19"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T21"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T34"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T29"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ],
+            "decision": null,
+            "covered": true,
+            "covering_test": "T31"
+          }
+        ]
+      }
+    },
+    "probe_records": [
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T21",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T22",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T23",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T24",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T25",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T26",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T27",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c5",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T28",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T29",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T30",
+        "cond_id": "D1.c6",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T31",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T32",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T33",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T34",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c4",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T35",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c4",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c5",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T36",
+        "cond_id": "D1.c6",
+        "value": true,
+        "decision": false
+      }
+    ],
+    "execution_log": [],
+    "loop_b_evidence": {
+      "enabled": false
+    },
+    "output_obligations": []
+  },
+  "subject": "six_way_gate",
+  "seed": 43,
+  "backend": "MockLLMBackend (not a real LLM)",
+  "mock_calls": 16,
+  "smt_calls": [
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c4",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c4",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c4",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c4",
+      "satisfiable": true
+    }
+  ],
+  "executions": [
+    {
+      "test_id": "T1",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            true,
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": true,
+            "d": false,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T2",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true,
+            false,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": true,
+            "d": false,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T3",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T4",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T5",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": true,
+            "c": false,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T6",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T7",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T8",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T9",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T10",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            false,
+            true,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": false,
+            "d": true,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T11",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T12",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            false,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": false,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T13",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T14",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": false,
+            "d": false,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T15",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T16",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": false,
+            "d": false,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T17",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T18",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            true,
+            true,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T19",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": false,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T20",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": false,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": false,
+            "d": false,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T21",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T22",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false,
+            true,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": false,
+            "d": true,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T23",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T24",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T25",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T26",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            false,
+            true,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": false,
+            "d": true,
+            "e": false,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T27",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false,
+            true,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": false,
+            "d": true,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T28",
+      "inputs": {
+        "a": false,
+        "b": false,
+        "c": false,
+        "d": false,
+        "e": false,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": false,
+            "c": false,
+            "d": false,
+            "e": false,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T29",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T30",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T31",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": true,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T32",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": false,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T33",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": true,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T34",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": false,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T35",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "result": true,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": true,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T36",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "a": true,
+            "b": true,
+            "c": true,
+            "d": false,
+            "e": true,
+            "f": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    }
+  ],
+  "sampler_log": [
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 245,
+      "completion_tokens": 17,
+      "total_tokens": 262
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 116,
+      "completion_tokens": 17,
+      "total_tokens": 133
+    },
+    {
+      "attempt": 2,
+      "elapsed": 0.0,
+      "prompt_tokens": 161,
+      "completion_tokens": 17,
+      "total_tokens": 178
+    },
+    {
+      "attempt": 3,
+      "elapsed": 0.0,
+      "prompt_tokens": 161,
+      "completion_tokens": 17,
+      "total_tokens": 178
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 115,
+      "completion_tokens": 17,
+      "total_tokens": 132
+    },
+    {
+      "attempt": 2,
+      "elapsed": 0.0,
+      "prompt_tokens": 161,
+      "completion_tokens": 17,
+      "total_tokens": 178
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 245,
+      "completion_tokens": 17,
+      "total_tokens": 262
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 116,
+      "completion_tokens": 16,
+      "total_tokens": 132
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 116,
+      "completion_tokens": 18,
+      "total_tokens": 134
+    },
+    {
+      "attempt": 2,
+      "elapsed": 0.0,
+      "prompt_tokens": 161,
+      "completion_tokens": 17,
+      "total_tokens": 178
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 115,
+      "completion_tokens": 17,
+      "total_tokens": 132
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 245,
+      "completion_tokens": 17,
+      "total_tokens": 262
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 116,
+      "completion_tokens": 17,
+      "total_tokens": 133
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 116,
+      "completion_tokens": 17,
+      "total_tokens": 133
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 115,
+      "completion_tokens": 17,
+      "total_tokens": 132
+    },
+    {
+      "attempt": 2,
+      "elapsed": 0.0,
+      "prompt_tokens": 161,
+      "completion_tokens": 17,
+      "total_tokens": 178
+    }
+  ],
+  "log": "\n【初始隨機測試】\n  生成數量: 30 個 (嘗試 30)\n  True 側: NO\n  False 側: OK\n  WARNING: 無法生成 True/False 配對，覆蓋率可能為 0%\n      建議: 函式邏輯可能過於受限，嘗試了 30 次\n\n"
+}

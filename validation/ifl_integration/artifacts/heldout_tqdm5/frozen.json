@@ -1,0 +1,42 @@
+{
+  "protocol": {
+    "pair": "tqdm-5",
+    "fixed_commit": "4f340697af69b71850aad496387c9c5aa1904136",
+    "buggy_commit": "19b08ab34fdbfa0275bc5cb2430436c724c7e759",
+    "source": "tqdm/_tqdm.py",
+    "suite": [
+      {
+        "mode": "enabled"
+      },
+      {
+        "mode": "disabled"
+      }
+    ],
+    "fixed_source_sha256": "50682be287055aa6f684b73ef7c19e04670ff7d2bd476cb52c5e10cccb0f4621",
+    "oracle": "bool(tqdm(total=1)) must be true with disable=False and disable=True"
+  },
+  "rows": [
+    {
+      "input": {
+        "mode": "enabled"
+      },
+      "fixed": {
+        "test_id": "T0ffd2ec0",
+        "status": "return",
+        "value_type": "bool",
+        "value_repr": "False"
+      }
+    },
+    {
+      "input": {
+        "mode": "disabled"
+      },
+      "fixed": {
+        "test_id": "Tc785e536",
+        "status": "return",
+        "value_type": "bool",
+        "value_repr": "True"
+      }
+    }
+  ]
+}

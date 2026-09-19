@@ -1,0 +1,199 @@
+{
+  "version": "real-bug-slices-1",
+  "source": "soarsmu/BugsInPy",
+  "benchmark_commit": "11c5f1eea954a42132cfd06bf257766a7963e0fd",
+  "interpretation": "executable int/bool control-logic slices; not full-project reproduction",
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "methods": [
+    "random",
+    "boundary",
+    "targeted"
+  ],
+  "max_ifl_iterations": 8,
+  "candidate_budget": 8,
+  "additions": 3,
+  "oracle": "fixed-version typed characterization",
+  "fixtures": [
+    {
+      "id": "ansible-2",
+      "project": "ansible",
+      "bug_id": "2",
+      "buggy_commit": "de59b17c7f69d5cfb72479b71776cc8b97e29a6b",
+      "fixed_commit": "5b9418c06ca6d51507468124250bb58046886be6",
+      "patch": "projects/ansible/bugs/2/bug_patch.txt",
+      "domains": {
+        "a": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ],
+        "b": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "8ad9ff19fc9d732f97cefdcf9834c572c8025f3a3fbeb305bf3b76781922330a",
+      "buggy_hash": "5ca97230235ac8ab083660e7b1aadc9c2da25a196e1a093f59ff93015a3a5289",
+      "patch_sha256": "fc3798966de2144c1801f093e45bb33487ab6c13cecf5003abdef8bc4a881471"
+    },
+    {
+      "id": "ansible-15",
+      "project": "ansible",
+      "bug_id": "15",
+      "buggy_commit": "b1e8a6c1cbd2a668b462995487b819ef7dd8ba4b",
+      "fixed_commit": "68de182555b185737353e780882159a3d213908c",
+      "patch": "projects/ansible/bugs/15/bug_patch.txt",
+      "domains": {
+        "state_changed": [
+          false,
+          true
+        ],
+        "vrf_changed": [
+          false,
+          true
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "b74c31bb141033cecc43aeb4dcf6e5c72b63a9da4b069d40d394d5a02322cc58",
+      "buggy_hash": "095162991a47ebae44e521fdc131cd8c6b8dc6f5dcf46a93f2af4272e15b1d49",
+      "patch_sha256": "a0b24a71ab141a5a458688aba210af58195e8711e0ad3f18b3854daaf6b4ae83"
+    },
+    {
+      "id": "luigi-18",
+      "project": "luigi",
+      "bug_id": "18",
+      "buggy_commit": "6cffbf438d023441f7f42c2019a51c62eecd9018",
+      "fixed_commit": "c521d59c5eacf6c19ce3c17a62f73e042fa0556e",
+      "patch": "projects/luigi/bugs/18/bug_patch.txt",
+      "domains": {
+        "has_disable_time": [
+          false,
+          true
+        ],
+        "new_status": [
+          0,
+          1,
+          2
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "8891f075218e2506dea0148f367589b9013af6ec0535c584024fbf9d6be0cd74",
+      "buggy_hash": "76246f73cd4581094297f062dcec494a548264bbb16e9f410f2c4310b7633d88",
+      "patch_sha256": "e0cc615da75d4687225249ee345c30e068d3c84e5dbb0a1eb9bb3f1101dbbeb9"
+    },
+    {
+      "id": "luigi-19",
+      "project": "luigi",
+      "bug_id": "19",
+      "buggy_commit": "3d2f75224c7649402927a5ef57558d8c3717cd94",
+      "fixed_commit": "6cffbf438d023441f7f42c2019a51c62eecd9018",
+      "patch": "projects/luigi/bugs/19/bug_patch.txt",
+      "domains": {
+        "new_failed": [
+          false,
+          true
+        ],
+        "can_disable": [
+          false,
+          true
+        ],
+        "already_disabled": [
+          false,
+          true
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "d3c2367e57163d1268c5bd4ff5b4daa047290f1745cc029946f8979caa1085ca",
+      "buggy_hash": "d43b729fd5e3547b58acab45f8def1ce9ad41e76e1329e65d4998b13a3a530bc",
+      "patch_sha256": "d7bae5cc98cf26ea2276b103ce5781bd523c3abe33f5e98e7353b699f5c2be20"
+    },
+    {
+      "id": "tornado-14",
+      "project": "tornado",
+      "bug_id": "14",
+      "buggy_commit": "81ee310adcd905fbdf7c98d9fb6ef0c5a46026c2",
+      "fixed_commit": "1d02ed606f1c52636462633d009bdcbaac644331",
+      "patch": "projects/tornado/bugs/14/bug_patch.txt",
+      "domains": {
+        "has_current_loop": [
+          false,
+          true
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "6a04284aa19eadcb3fc74e24d84af93d2c2a8312cd794a7821a6fdf24638edc8",
+      "buggy_hash": "af16ce0831caeae44626fbfd93fe7276f5ab4339d72624701c429bfde668ede5",
+      "patch_sha256": "9e62a7adf8476f6763e49b56ff9c5f78146a497d1bc1ebb6933780ec2ef9f63e"
+    },
+    {
+      "id": "youtube-dl-1",
+      "project": "youtube-dl",
+      "bug_id": "1",
+      "buggy_commit": "99036a1298089068dcf80c0985bfcc3f8c24f281",
+      "fixed_commit": "1cc47c667419e0eadc0a6989256ab7b276852adf",
+      "patch": "projects/youtube-dl/bugs/1/bug_patch.txt",
+      "domains": {
+        "is_bool": [
+          false,
+          true
+        ],
+        "value": [
+          false,
+          true
+        ],
+        "negated": [
+          false,
+          true
+        ],
+        "has_value": [
+          false,
+          true
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "a643ad6f7faeab7de1c00941ed236d3c060a74217a3cca551d679052e30589e9",
+      "buggy_hash": "38c7206aa1d73fc84ee9e12994d3fe9dd0471ba219d66f81947f2b0abda82532",
+      "patch_sha256": "6a13d50ef3534c861634944c27bb11deb65b283d4d23fedbd6ddade58e2f0054"
+    },
+    {
+      "id": "keras-28",
+      "project": "keras",
+      "bug_id": "28",
+      "buggy_commit": "6171b3656ebd9b6038f709ba83f7475de284ba4e",
+      "fixed_commit": "5422fdd38baad36730cb6aeb946e17eeae6a551c",
+      "patch": "projects/keras/bugs/28/bug_patch.txt",
+      "domains": {
+        "start": [
+          0,
+          1,
+          2
+        ],
+        "end": [
+          1,
+          2,
+          3
+        ],
+        "index": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "exceptions": [],
+      "fixed_hash": "8f30a91fe892f092de9deee3e4669646885e9dd9761ec06d65ccd82f88ca7afb",
+      "buggy_hash": "bb25b98daedd40a763a29c53dac3fe060f7cc80772872f0fb60c59cdb161961e",
+      "patch_sha256": "966a8f348d8d8eeb38b7f5ef1996f802df452f155617d182610690faef9e4fbd"
+    }
+  ]
+}

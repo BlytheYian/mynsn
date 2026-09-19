@@ -1,0 +1,53 @@
+{
+  "subject": {
+    "name": "youtube-dl-1",
+    "source": "def target(is_bool, value, negated, has_value):\n    if negated:\n        if is_bool:\n            return value is False\n        return not has_value\n    if is_bool:\n        return value is True\n    return has_value\n",
+    "domains": {
+      "is_bool": [
+        false,
+        true
+      ],
+      "value": [
+        false,
+        true
+      ],
+      "negated": [
+        false,
+        true
+      ],
+      "has_value": [
+        false,
+        true
+      ]
+    },
+    "exceptions": []
+  },
+  "seed": 43,
+  "source_path": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\artifacts\\real_bugs\\fixed_youtube-dl-1.py",
+  "signature": "target(is_bool, value, negated, has_value)",
+  "domain_types": {
+    "is_bool": "bool",
+    "value": "bool",
+    "negated": "bool",
+    "has_value": "bool"
+  },
+  "domain_bounds": {
+    "is_bool": [
+      0,
+      1
+    ],
+    "value": [
+      0,
+      1
+    ],
+    "negated": [
+      0,
+      1
+    ],
+    "has_value": [
+      0,
+      1
+    ]
+  },
+  "max_iterations": 8
+}

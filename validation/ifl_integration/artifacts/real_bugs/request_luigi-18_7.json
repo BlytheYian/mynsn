@@ -1,0 +1,36 @@
+{
+  "subject": {
+    "name": "luigi-18",
+    "source": "def target(has_disable_time, new_status):\n    if has_disable_time and new_status != 2:\n        return 1\n    return 0\n",
+    "domains": {
+      "has_disable_time": [
+        false,
+        true
+      ],
+      "new_status": [
+        0,
+        1,
+        2
+      ]
+    },
+    "exceptions": []
+  },
+  "seed": 7,
+  "source_path": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\artifacts\\real_bugs\\fixed_luigi-18.py",
+  "signature": "target(has_disable_time, new_status)",
+  "domain_types": {
+    "has_disable_time": "bool",
+    "new_status": "int"
+  },
+  "domain_bounds": {
+    "has_disable_time": [
+      0,
+      1
+    ],
+    "new_status": [
+      0,
+      2
+    ]
+  },
+  "max_iterations": 8
+}

@@ -1,0 +1,237 @@
+{
+  "sources": {
+    "masked_value:original": "def target(x, expose):\n    if x > 2:\n        value = 10\n    else:\n        value = 5\n    if expose:\n        return value\n    return 0\n",
+    "six_way_gate:original": "def target(a, b, c, d, e, f):\n    if a and b and c and d and e and f:\n        return 1\n    return 0\n",
+    "shipping_rule:original": "def target(amount, member, region):\n    if amount >= 4 and member:\n        fee = 0\n    else:\n        fee = 8\n    if region > 1:\n        return fee + 3\n    return fee\n"
+  },
+  "cases": [
+    {
+      "id": "masked_value:original:1",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": -3,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:original:19",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 6,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:original:18",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 6,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:59",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": false,
+        "e": true,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:63",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "six_way_gate:original:31",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": false,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:47",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": false,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:55",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": false,
+        "d": true,
+        "e": true,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:61",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": false,
+        "f": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "six_way_gate:original:62",
+      "source": "six_way_gate:original",
+      "inputs": {
+        "a": true,
+        "b": true,
+        "c": true,
+        "d": true,
+        "e": true,
+        "f": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "shipping_rule:original:47",
+      "source": "shipping_rule:original",
+      "inputs": {
+        "amount": 5,
+        "member": true,
+        "region": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "shipping_rule:original:7",
+      "source": "shipping_rule:original",
+      "inputs": {
+        "amount": 0,
+        "member": true,
+        "region": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "shipping_rule:original:53",
+      "source": "shipping_rule:original",
+      "inputs": {
+        "amount": 6,
+        "member": true,
+        "region": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "shipping_rule:original:8",
+      "source": "shipping_rule:original",
+      "inputs": {
+        "amount": 1,
+        "member": false,
+        "region": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      }
+    },
+    {
+      "id": "shipping_rule:original:49",
+      "source": "shipping_rule:original",
+      "inputs": {
+        "amount": 6,
+        "member": false,
+        "region": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,1212 @@
+{
+  "status": "completed",
+  "result": {
+    "converged": true,
+    "final_coverage": 1.0,
+    "test_suite": [
+      {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": true,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T8",
+        "__source": "smt_comp"
+      },
+      {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": false,
+        "__test_id": "T10",
+        "__source": "smt_comp"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": true,
+        "__test_id": "T12",
+        "__source": "smt_comp"
+      }
+    ],
+    "iteration_count": 3,
+    "total_tokens": 1346,
+    "infeasible_paths": [],
+    "loss_history": [
+      6,
+      4,
+      2,
+      0
+    ],
+    "all_generated_cases": [
+      {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": true,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T7",
+        "__source": "llm"
+      },
+      {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T8",
+        "__source": "smt_comp"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T9",
+        "__source": "llm"
+      },
+      {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": false,
+        "__test_id": "T10",
+        "__source": "smt_comp"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false,
+        "__test_id": "T11",
+        "__source": "llm"
+      },
+      {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": true,
+        "__test_id": "T12",
+        "__source": "smt_comp"
+      }
+    ],
+    "gate_exhausted_paths": [],
+    "failure_log": [
+      "MASK_PATCHED:D1.c2:already_disabled=llm",
+      "MASK_PATCHED:D1.c3:new_failed=llm"
+    ],
+    "iteration_details": [
+      {
+        "iteration": 1,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "new_failed": false,
+              "can_disable": true,
+              "already_disabled": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T7",
+            "case": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            },
+            "accepted": false,
+            "loss_before": 6,
+            "loss_after": 6,
+            "reason": "no_coverage_gain（loss 6 → 6）"
+          },
+          {
+            "side": "false",
+            "test_id": "T8",
+            "case": {
+              "new_failed": false,
+              "can_disable": true,
+              "already_disabled": false
+            },
+            "accepted": true,
+            "loss_before": 6,
+            "loss_after": 4,
+            "reason": "coverage_improved"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "gap": "D1.c2",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "new_failed": true,
+              "can_disable": false,
+              "already_disabled": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T9",
+            "case": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            },
+            "accepted": false,
+            "loss_before": 4,
+            "loss_after": 4,
+            "reason": "no_coverage_gain（loss 4 → 4）"
+          },
+          {
+            "side": "false",
+            "test_id": "T10",
+            "case": {
+              "new_failed": true,
+              "can_disable": false,
+              "already_disabled": false
+            },
+            "accepted": true,
+            "loss_before": 4,
+            "loss_after": 2,
+            "reason": "coverage_improved"
+          }
+        ]
+      },
+      {
+        "iteration": 3,
+        "gap": "D1.c3",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T11",
+            "case": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": false
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T12",
+            "case": {
+              "new_failed": true,
+              "can_disable": true,
+              "already_disabled": true
+            },
+            "accepted": true,
+            "loss_before": 2,
+            "loss_after": 0,
+            "reason": "coverage_improved"
+          }
+        ]
+      }
+    ],
+    "gap_coverage_map": {
+      "D1.c1_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "T2F",
+        "test_id": "T8",
+        "test_case": {
+          "new_failed": false,
+          "can_disable": true,
+          "already_disabled": false
+        },
+        "condition_expr": "new_failed"
+      },
+      "D1.c2_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "T2F",
+        "test_id": "T10",
+        "test_case": {
+          "new_failed": true,
+          "can_disable": false,
+          "already_disabled": false
+        },
+        "condition_expr": "can_disable"
+      },
+      "D1.c3_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c3",
+        "flip_direction": "T2F",
+        "test_id": "T12",
+        "test_case": {
+          "new_failed": true,
+          "can_disable": true,
+          "already_disabled": true
+        },
+        "condition_expr": "already_disabled"
+      },
+      "D1.c1_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T6",
+        "test_case": {
+          "new_failed": true,
+          "can_disable": true,
+          "already_disabled": false
+        },
+        "condition_expr": "new_failed"
+      },
+      "D1.c2_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T6",
+        "test_case": {
+          "new_failed": true,
+          "can_disable": true,
+          "already_disabled": false
+        },
+        "condition_expr": "can_disable"
+      },
+      "D1.c3_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c3",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T6",
+        "test_case": {
+          "new_failed": true,
+          "can_disable": true,
+          "already_disabled": false
+        },
+        "condition_expr": "already_disabled"
+      }
+    },
+    "decision_truth_tables": {
+      "D1": {
+        "line_no": 2,
+        "expression": "new_failed and can_disable and (not already_disabled)",
+        "conditions": [
+          {
+            "cond_id": "D1.c1",
+            "expression": "new_failed"
+          },
+          {
+            "cond_id": "D1.c2",
+            "expression": "can_disable"
+          },
+          {
+            "cond_id": "D1.c3",
+            "expression": "already_disabled"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false,
+              false,
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T4"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T10"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T8"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              false
+            ],
+            "decision": true,
+            "covered": true,
+            "covering_test": "T6"
+          },
+          {
+            "combo": [
+              false,
+              false,
+              true
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T2"
+          },
+          {
+            "combo": [
+              true,
+              false,
+              true
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              false,
+              true,
+              true
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T5"
+          },
+          {
+            "combo": [
+              true,
+              true,
+              true
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T12"
+          }
+        ]
+      }
+    },
+    "probe_records": [
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": true
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": true
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c3",
+        "value": false,
+        "decision": true
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c3",
+        "value": true,
+        "decision": false
+      }
+    ],
+    "execution_log": [],
+    "loop_b_evidence": {
+      "enabled": false
+    },
+    "output_obligations": []
+  },
+  "subject": "luigi-19",
+  "seed": 43,
+  "backend": "MockLLMBackend (not a real LLM)",
+  "mock_calls": 6,
+  "smt_calls": [
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c2",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c3",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c3",
+      "satisfiable": true
+    }
+  ],
+  "executions": [
+    {
+      "test_id": "T1",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "new_failed": true,
+            "can_disable": false,
+            "already_disabled": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T2",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "new_failed": false,
+            "can_disable": false,
+            "already_disabled": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T3",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "new_failed": false,
+            "can_disable": false,
+            "already_disabled": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T4",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": false,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "new_failed": false,
+            "can_disable": false,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T5",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "new_failed": false,
+            "can_disable": true,
+            "already_disabled": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T6",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false
+          ],
+          "result": true,
+          "values": {
+            "new_failed": true,
+            "can_disable": true,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T7",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false
+          ],
+          "result": true,
+          "values": {
+            "new_failed": true,
+            "can_disable": true,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T8",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "new_failed": false,
+            "can_disable": true,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T9",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false
+          ],
+          "result": true,
+          "values": {
+            "new_failed": true,
+            "can_disable": true,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T10",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "new_failed": true,
+            "can_disable": false,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T11",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            false
+          ],
+          "result": true,
+          "values": {
+            "new_failed": true,
+            "can_disable": true,
+            "already_disabled": false
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T12",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": true
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true,
+            true
+          ],
+          "result": false,
+          "values": {
+            "new_failed": true,
+            "can_disable": true,
+            "already_disabled": true
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    }
+  ],
+  "sampler_log": [
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 270,
+      "completion_tokens": 17,
+      "total_tokens": 287
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 270,
+      "completion_tokens": 16,
+      "total_tokens": 286
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 128,
+      "completion_tokens": 17,
+      "total_tokens": 145
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 273,
+      "completion_tokens": 17,
+      "total_tokens": 290
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 127,
+      "completion_tokens": 17,
+      "total_tokens": 144
+    },
+    {
+      "attempt": 2,
+      "elapsed": 0.0,
+      "prompt_tokens": 177,
+      "completion_tokens": 17,
+      "total_tokens": 194
+    }
+  ],
+  "log": "\n【初始隨機測試】\n  生成數量: 6 個 (嘗試 6)\n  True 側: OK\n  False 側: OK\n\n"
+}

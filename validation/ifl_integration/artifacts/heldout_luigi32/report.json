@@ -1,0 +1,202 @@
+{
+  "protocol": {
+    "pair": "luigi-32",
+    "fixed_commit": "027ac3fbcf66d5d21554c9ac6da26eee5c2e0f3d",
+    "buggy_commit": "7233a0cc3e34c7c14259b1fa046f66332914f410",
+    "source": "luigi/task.py",
+    "seeds": [
+      7,
+      19,
+      43
+    ],
+    "budget": 6,
+    "methods": [
+      "ifl",
+      "random",
+      "boundary"
+    ],
+    "oracle": "fixed-version characterization of Task construction with unhashable values"
+  },
+  "scores": [
+    {
+      "seed": 7,
+      "method": "ifl",
+      "suite": [
+        "dict",
+        "dict",
+        "dict",
+        "dict",
+        "dict",
+        "dict"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict",
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 7,
+      "method": "random",
+      "suite": [
+        "list",
+        "dict",
+        "list",
+        "dict",
+        "dict",
+        "dict"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 7,
+      "method": "boundary",
+      "suite": [
+        "dict",
+        "list",
+        "dict",
+        "list",
+        "dict",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 19,
+      "method": "ifl",
+      "suite": [
+        "dict",
+        "dict",
+        "list",
+        "list",
+        "dict",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 19,
+      "method": "random",
+      "suite": [
+        "dict",
+        "dict",
+        "dict",
+        "list",
+        "list",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 19,
+      "method": "boundary",
+      "suite": [
+        "dict",
+        "list",
+        "dict",
+        "list",
+        "dict",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 43,
+      "method": "ifl",
+      "suite": [
+        "list",
+        "list",
+        "list",
+        "dict",
+        "dict",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 43,
+      "method": "random",
+      "suite": [
+        "dict",
+        "list",
+        "dict",
+        "list",
+        "list",
+        "dict"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    },
+    {
+      "seed": 43,
+      "method": "boundary",
+      "suite": [
+        "dict",
+        "list",
+        "dict",
+        "list",
+        "dict",
+        "list"
+      ],
+      "detected": true,
+      "witnesses": [
+        "dict",
+        "dict",
+        "dict"
+      ]
+    }
+  ],
+  "summary": {
+    "ifl": {
+      "detected": 3,
+      "runs": 3
+    },
+    "random": {
+      "detected": 3,
+      "runs": 3
+    },
+    "boundary": {
+      "detected": 3,
+      "runs": 3
+    }
+  },
+  "limit": "one held-out pair; the IFL arm is bounded initial generation, not a full mutation-guided enhancement comparison"
+}

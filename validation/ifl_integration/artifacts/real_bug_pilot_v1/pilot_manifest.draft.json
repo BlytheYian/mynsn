@@ -1,0 +1,64 @@
+{
+  "protocol_version": "real-bug-pilot-v1",
+  "architecture_version": "1.0",
+  "status": "DRAFT_BLOCKED",
+  "blocking_reasons": [
+    "UNCOMMITTED_TOOL_WORKTREE",
+    "NO_UNOBSERVED_ELIGIBLE_BUG_PAIRS_REGISTERED"
+  ],
+  "tool_commit": "0a379ad7d1147b1ef0e39164a75f145a098c8506",
+  "tool_worktree_dirty": true,
+  "tool_worktree_change_count": 15,
+  "environment": {
+    "os": "Windows-10-10.0.26200-SP0",
+    "python": "3.11.5",
+    "dependency_lock_hash": "ffb05229ac36d9a3fde9abe867bf63b3d9b66ef5cf92a52f16abca40829d7576",
+    "pyproject_hash": "eef95a06030e34f5bf2e158b5645ad5581c3b365be83e840a3de62e9aad89de1"
+  },
+  "seeds": {
+    "start": 0,
+    "count": 30
+  },
+  "budget": {
+    "max_candidate_executions": 100,
+    "max_accepted_tests": 10,
+    "max_no_progress_attempts": 20,
+    "per_test_timeout_seconds": 5
+  },
+  "methods": [
+    "loop_a_baseline",
+    "regression_v1"
+  ],
+  "success_definition": {
+    "fixed_verdict": "PASS",
+    "buggy_verdict": "FAIL"
+  },
+  "fixed_first": {
+    "buggy_feedback_allowed": false
+  },
+  "frozen_components": [
+    "evidence_gate",
+    "oracle_definition",
+    "candidate_planner",
+    "budgets",
+    "seeds",
+    "timeout",
+    "evaluation_program",
+    "report_schema"
+  ],
+  "smoke_test": {
+    "development_pair": "tqdm-9",
+    "passed": true,
+    "checks": {
+      "fixed_first": true,
+      "no_buggy_generation_feedback": true,
+      "thirty_paired_rows": true,
+      "loop_a_26": true,
+      "regression_v1_28": true,
+      "rescued_2": true,
+      "regressed_0": true,
+      "csv_json_markdown_pipeline": true
+    }
+  },
+  "bug_pairs": []
+}

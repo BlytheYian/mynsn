@@ -1,0 +1,1877 @@
+[
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      2,
+      20,
+      6
+    ],
+    "accepted": [
+      6
+    ],
+    "queries": [
+      {
+        "input_index": 6,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 4,
+    "stop": "guidance-complete",
+    "frozen_hash": "0f559b9f134597329bf1ed7bab617552dfbb0ede3c1c9020e6ab392387d32a60",
+    "pair": "ansible-2",
+    "v0_hash": "7972f6730c47443703b0b64c82290db81badac483003fb37683178ec8bc6636c",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "dc52d1d6f35e25ed435fc6f78d51f0553374aff7f0ed7b7fe47e8d2a88919496"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      2,
+      20
+    ],
+    "accepted": [],
+    "queries": [
+      {
+        "input_index": 19,
+        "killed": []
+      },
+      {
+        "input_index": 23,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 8,
+        "killed": []
+      },
+      {
+        "input_index": 15,
+        "killed": []
+      },
+      {
+        "input_index": 22,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 14,
+        "killed": []
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 1,
+    "mutation_evaluations": 11,
+    "stop": "candidate-budget-exhausted",
+    "frozen_hash": "430eb6b374946a04eae2f0b9a7e36ce6eb2c03d23665a30ba8035a5a67893040",
+    "pair": "ansible-2",
+    "v0_hash": "7972f6730c47443703b0b64c82290db81badac483003fb37683178ec8bc6636c",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "28f274aee843da618a16d03e5abe9481cbcc498d805f42fb4b1505a66bcccf59"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      2,
+      20,
+      6
+    ],
+    "accepted": [
+      6
+    ],
+    "queries": [
+      {
+        "input_index": 6,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 4,
+    "stop": "guidance-complete",
+    "frozen_hash": "0f559b9f134597329bf1ed7bab617552dfbb0ede3c1c9020e6ab392387d32a60",
+    "pair": "ansible-2",
+    "v0_hash": "7972f6730c47443703b0b64c82290db81badac483003fb37683178ec8bc6636c",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "748480a469d87660ace565ca9627772f20017a5290eb314b252cb1e115f6fb17"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      8,
+      10,
+      0
+    ],
+    "accepted": [
+      0
+    ],
+    "queries": [
+      {
+        "input_index": 19,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 0,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 7,
+    "stop": "guidance-complete",
+    "frozen_hash": "6b7f20f212b3c7d42ed5d22498443f55d75099da0ba05c61182c1440ccb914a7",
+    "pair": "ansible-2",
+    "v0_hash": "97404a28f57da5d45dc94cf6f29d26ea28b46466db3f6702aac45f684f4af71d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "caefe9fe345b14bc24574f1f104c6e0d237f80450c959dbc581be39a38b8e2ae"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      8,
+      10,
+      12
+    ],
+    "accepted": [
+      12
+    ],
+    "queries": [
+      {
+        "input_index": 19,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 17,
+        "killed": []
+      },
+      {
+        "input_index": 12,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 8,
+    "stop": "guidance-complete",
+    "frozen_hash": "48dbf1c5c08020722f2a3b8424c1749aa3d695d01cc537926813cde9070d9556",
+    "pair": "ansible-2",
+    "v0_hash": "97404a28f57da5d45dc94cf6f29d26ea28b46466db3f6702aac45f684f4af71d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "4d5168da9a2c13df1445dfe74e15e62aa4fa9df8946da79098315dfd703b059b"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      8,
+      10,
+      0
+    ],
+    "accepted": [
+      0
+    ],
+    "queries": [
+      {
+        "input_index": 19,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 0,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 7,
+    "stop": "guidance-complete",
+    "frozen_hash": "6b7f20f212b3c7d42ed5d22498443f55d75099da0ba05c61182c1440ccb914a7",
+    "pair": "ansible-2",
+    "v0_hash": "97404a28f57da5d45dc94cf6f29d26ea28b46466db3f6702aac45f684f4af71d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "5a00e5f59b26df7d776c8bb68545e2645ccb26ea9b2c8bf8be55a4a1a82600a1"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      8,
+      10,
+      12
+    ],
+    "accepted": [
+      12
+    ],
+    "queries": [
+      {
+        "input_index": 2,
+        "killed": []
+      },
+      {
+        "input_index": 12,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 5,
+    "stop": "guidance-complete",
+    "frozen_hash": "48dbf1c5c08020722f2a3b8424c1749aa3d695d01cc537926813cde9070d9556",
+    "pair": "ansible-2",
+    "v0_hash": "e4c6db24c34e643974e32d943949e494286e685eda4a61baae4f6988c8e0b9c0",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "7ede00ef6220798f799174e8e02ce528d594ce242efd041b7c4ba06509e708f7"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      8,
+      10,
+      12
+    ],
+    "accepted": [
+      12
+    ],
+    "queries": [
+      {
+        "input_index": 2,
+        "killed": []
+      },
+      {
+        "input_index": 12,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 5,
+    "stop": "guidance-complete",
+    "frozen_hash": "48dbf1c5c08020722f2a3b8424c1749aa3d695d01cc537926813cde9070d9556",
+    "pair": "ansible-2",
+    "v0_hash": "e4c6db24c34e643974e32d943949e494286e685eda4a61baae4f6988c8e0b9c0",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "80390e58ebbffedb0cef799db847e87e8bb3a7100a9d5c47ded529823562df24"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      8,
+      10,
+      12
+    ],
+    "accepted": [
+      12
+    ],
+    "queries": [
+      {
+        "input_index": 2,
+        "killed": []
+      },
+      {
+        "input_index": 12,
+        "killed": [
+          "M1"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 5,
+    "stop": "guidance-complete",
+    "frozen_hash": "48dbf1c5c08020722f2a3b8424c1749aa3d695d01cc537926813cde9070d9556",
+    "pair": "ansible-2",
+    "v0_hash": "e4c6db24c34e643974e32d943949e494286e685eda4a61baae4f6988c8e0b9c0",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "75e381cec6ff5fe6b06d6fe2037a0a8cdcba750ecb560e76eefa6e355b301fda"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      1,
+      2
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "3a316d6d3226f84c1e46e4447fa8d5fd800bff4a1bc6498152523cd4a602b69b",
+    "pair": "ansible-15",
+    "v0_hash": "3171a32d8ad73173888c342a07e0ddd9b9c90cdd10dd82750c5260bd0345e8f0",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "fcd67f8a8b5eb66f3b028e827424ec2af21c469c44cff0043c0affc86a755bcc"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      1,
+      2
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "3a316d6d3226f84c1e46e4447fa8d5fd800bff4a1bc6498152523cd4a602b69b",
+    "pair": "ansible-15",
+    "v0_hash": "3171a32d8ad73173888c342a07e0ddd9b9c90cdd10dd82750c5260bd0345e8f0",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "e1616d6856fe35cf6e0661f9cbd127348488f6262564bcd7961d999729aed7c4"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      1,
+      2
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "3a316d6d3226f84c1e46e4447fa8d5fd800bff4a1bc6498152523cd4a602b69b",
+    "pair": "ansible-15",
+    "v0_hash": "3171a32d8ad73173888c342a07e0ddd9b9c90cdd10dd82750c5260bd0345e8f0",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "9a44c897d6b067694a910cdfa9fb41a4b1541067b83b387851af2f32f6919f20"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "a097f326c7d65aae106d623e05673034cdb8ced927e56b2a1be71bb34ba05ddf",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "fa831138a3678f6b5bd7fcce155d4917b9d122676f27d7323404d857ed7cde50"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "a097f326c7d65aae106d623e05673034cdb8ced927e56b2a1be71bb34ba05ddf",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "9ae62fcb4c81922f1dc0b1ad00050f7d7d6dd0ba889822d347ddb88ebba69821"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "a097f326c7d65aae106d623e05673034cdb8ced927e56b2a1be71bb34ba05ddf",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "b9a5acd4eaf1d5837da2a443d1a17cb61123f406e2717635e02ce0691c5cebbe"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "cb9cb8355a5f6422157de04007416af4d9edf23b264d5903432a0c5b118128ae",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "03de9fdad54120d0d40414d0ce793e26925494043f7f061dd89e4e580773f380"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "cb9cb8355a5f6422157de04007416af4d9edf23b264d5903432a0c5b118128ae",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "40e01613180ed49cfabbf8370bc5bd1585844e35fffbf1ac56b86c8ee43af518"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      2,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "8bbaaeff8f5c01d10d12c9a5a3fb39297f3f074b61eb5dc422a6e03e016bf3b1",
+    "pair": "ansible-15",
+    "v0_hash": "cb9cb8355a5f6422157de04007416af4d9edf23b264d5903432a0c5b118128ae",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "a5145231bde963909a5b32d2c9bea9618fbfc82544a4087816b3c4445b3b0045"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      0,
+      4,
+      5
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e90f8d0b85c5efea7ecd728f599437d1406adcbbed1e057a8e731d2924513b39",
+    "pair": "luigi-18",
+    "v0_hash": "828735d04d90456e0a2d88950aae2c08f5e3c98eb2de1fcfdb110f12155a1eb1",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "f03f1c687ff5c64a7ceba74bfaaabb3e50900c65bf9bd50094c747af4ac5189b"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      0,
+      4,
+      5
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e90f8d0b85c5efea7ecd728f599437d1406adcbbed1e057a8e731d2924513b39",
+    "pair": "luigi-18",
+    "v0_hash": "828735d04d90456e0a2d88950aae2c08f5e3c98eb2de1fcfdb110f12155a1eb1",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "fbacac96ed2654f01025828c1c8ebd70f1f417bd0e13d9511231dcac41fae89b"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      0,
+      4,
+      5
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e90f8d0b85c5efea7ecd728f599437d1406adcbbed1e057a8e731d2924513b39",
+    "pair": "luigi-18",
+    "v0_hash": "828735d04d90456e0a2d88950aae2c08f5e3c98eb2de1fcfdb110f12155a1eb1",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "9a6d2d75e775d8e86d257bf1b3d385636ad0459fc4d2537fadd96d44bba936fd"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      5,
+      4,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "f01e219d1c889dfa9442c819b1c24ac922e5f3d7a6954f4542ec858f7d542104",
+    "pair": "luigi-18",
+    "v0_hash": "34bcede965203a051bad8e1caa85aacbaba0a515495bf03b1cac454e06e3fb5f",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "d9574917149fc6005a6e23c1c934f9e58ee94f1fcfd4ea996b9d0755a31d0263"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      5,
+      4,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "f01e219d1c889dfa9442c819b1c24ac922e5f3d7a6954f4542ec858f7d542104",
+    "pair": "luigi-18",
+    "v0_hash": "34bcede965203a051bad8e1caa85aacbaba0a515495bf03b1cac454e06e3fb5f",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "66ec617a3a05fccecfd0fe5a76afd1894e785cb0c6a762e749298538bde0ad34"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      5,
+      4,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "f01e219d1c889dfa9442c819b1c24ac922e5f3d7a6954f4542ec858f7d542104",
+    "pair": "luigi-18",
+    "v0_hash": "34bcede965203a051bad8e1caa85aacbaba0a515495bf03b1cac454e06e3fb5f",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "c3700a966790962584fd7c14ebb894703ae1057286d04bc63999daf6c280be1d"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      4,
+      5,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "9c4b3e9329cecda821ee7c5917898aec663a5af9d8f82da70bf883f0e4c24efb",
+    "pair": "luigi-18",
+    "v0_hash": "6dd8a050ba46293c5f47f14a37cb542a99d8f876e00248f6834e4c320da60fb8",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "5cb6fa40cf4706572da4b081db86117d964af2cf7dac4bc3feecac795da527d4"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      4,
+      5,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "9c4b3e9329cecda821ee7c5917898aec663a5af9d8f82da70bf883f0e4c24efb",
+    "pair": "luigi-18",
+    "v0_hash": "6dd8a050ba46293c5f47f14a37cb542a99d8f876e00248f6834e4c320da60fb8",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "d06d5377d697a7bf3f8c143741a2f4e94263dd2091ae1ba567155d26d2257113"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      4,
+      5,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "9c4b3e9329cecda821ee7c5917898aec663a5af9d8f82da70bf883f0e4c24efb",
+    "pair": "luigi-18",
+    "v0_hash": "6dd8a050ba46293c5f47f14a37cb542a99d8f876e00248f6834e4c320da60fb8",
+    "eligible_guidance": [
+      "M1",
+      "M3"
+    ],
+    "hash": "04a383fea43a7c47a1833918ea49b57eb7c47878a7c15369c39053f1449c34cc"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      2,
+      7,
+      6,
+      4
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "335af1d8216329ee4d609539f4cb39a79601a683809b333fc9aefbdd2db665e3",
+    "pair": "luigi-19",
+    "v0_hash": "874220deef55b0f0ad99050885c037f5c4267a7d8f94daf5851b3406b8b8b6a1",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "c078c5f6b596ba03db2ba0f0032046e3fc918045348bc35a051a3219d8bf34d2"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      2,
+      7,
+      6,
+      4
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "335af1d8216329ee4d609539f4cb39a79601a683809b333fc9aefbdd2db665e3",
+    "pair": "luigi-19",
+    "v0_hash": "874220deef55b0f0ad99050885c037f5c4267a7d8f94daf5851b3406b8b8b6a1",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "3bb85df48f336611871c299359973ada1bc1c052e92acdca8b3da20726462e13"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      2,
+      7,
+      6,
+      4
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "335af1d8216329ee4d609539f4cb39a79601a683809b333fc9aefbdd2db665e3",
+    "pair": "luigi-19",
+    "v0_hash": "874220deef55b0f0ad99050885c037f5c4267a7d8f94daf5851b3406b8b8b6a1",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "c977d8a56b74b5ce7aae26edd9228f91290b27fb1a694bb752da6e6ba0a447c2"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      7,
+      2,
+      4,
+      6
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "05a8c5a6cd33339c7d2fe807a2288faa6e2887d56a43a187d92e593c4360a086",
+    "pair": "luigi-19",
+    "v0_hash": "1247f6eca0e6390a4ba20aa9e9a45e7f6acf5d006498b762fdd5134a7ba22aa4",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "4962fb663070d00608c8f325b2e859990fb60344ff21093e838034bd011619a2"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      7,
+      2,
+      4,
+      6
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "05a8c5a6cd33339c7d2fe807a2288faa6e2887d56a43a187d92e593c4360a086",
+    "pair": "luigi-19",
+    "v0_hash": "1247f6eca0e6390a4ba20aa9e9a45e7f6acf5d006498b762fdd5134a7ba22aa4",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "b252fdb9a946732b2a0c870b4592cd92e53ffda7a65d626c2e2ef52ad5ad68a8"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      7,
+      2,
+      4,
+      6
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "05a8c5a6cd33339c7d2fe807a2288faa6e2887d56a43a187d92e593c4360a086",
+    "pair": "luigi-19",
+    "v0_hash": "1247f6eca0e6390a4ba20aa9e9a45e7f6acf5d006498b762fdd5134a7ba22aa4",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "46083b042dcf850f4740e05e330192a010e640b38f0b06c38714128ce55f15f4"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      6,
+      2,
+      4,
+      7
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e87c0c6425595a908ce136388acd5186f446657253ef9d7e2600f481d9a4516f",
+    "pair": "luigi-19",
+    "v0_hash": "8e07d3206bcf1f238734e0db2f288c0bb39fcd66e6b1baf6fc24b7c9c5409fe5",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "cd44e226dee84d00296d4704e01fb2bec7990d133d9c9a9f45987bd6af992d72"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      6,
+      2,
+      4,
+      7
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e87c0c6425595a908ce136388acd5186f446657253ef9d7e2600f481d9a4516f",
+    "pair": "luigi-19",
+    "v0_hash": "8e07d3206bcf1f238734e0db2f288c0bb39fcd66e6b1baf6fc24b7c9c5409fe5",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "58791b90817df079b9affa6639dd9ee785346dd6ef0e5f8b4b07b72c39f2099f"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      6,
+      2,
+      4,
+      7
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 3,
+    "stop": "guidance-complete",
+    "frozen_hash": "e87c0c6425595a908ce136388acd5186f446657253ef9d7e2600f481d9a4516f",
+    "pair": "luigi-19",
+    "v0_hash": "8e07d3206bcf1f238734e0db2f288c0bb39fcd66e6b1baf6fc24b7c9c5409fe5",
+    "eligible_guidance": [
+      "M1",
+      "M4"
+    ],
+    "hash": "6e272a3f871ec971ec65d00e76eb3b233803135181791df9ff2819539b65d71b"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      0,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "923682bea6d517dc178d480c88e129e485ed902f4fa024866666658cd4ea6836",
+    "pair": "tornado-14",
+    "v0_hash": "82f255496a766583ba5938de5d0c270085bb2a25aecadcd3b1b62ca7c93b3d4f",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "695bfca9a486c5fea019ec48b41f170404c4881048be6fa1d3addfadee505194"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      0,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "923682bea6d517dc178d480c88e129e485ed902f4fa024866666658cd4ea6836",
+    "pair": "tornado-14",
+    "v0_hash": "82f255496a766583ba5938de5d0c270085bb2a25aecadcd3b1b62ca7c93b3d4f",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "0db97d0ffe71d86409dae6be49b0661e08eb8b792e6348607cea117e6167ebde"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      0,
+      1
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "923682bea6d517dc178d480c88e129e485ed902f4fa024866666658cd4ea6836",
+    "pair": "tornado-14",
+    "v0_hash": "82f255496a766583ba5938de5d0c270085bb2a25aecadcd3b1b62ca7c93b3d4f",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "bbe678bf7a551324b91b2fd3ab7c60ce6313a9a567840cdb0d280653bc7fec41"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "4d84150636cbd54b630da2254480a54430bb8e294fe366288e5846f19c9436fb",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "fa600dd9f23a9064480c28fbb23ad919d3ab6ff0308358148d5855f147011cb2"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "4d84150636cbd54b630da2254480a54430bb8e294fe366288e5846f19c9436fb",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "40b0ad682dcec7ecd6560d8822b619769394defa490f665c0c67567fef4b66dc"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "4d84150636cbd54b630da2254480a54430bb8e294fe366288e5846f19c9436fb",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "f2d13f6d0c7be582c7d8801068909835b8710f352683971000fbc86e225895c5"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "7b76cb410216d7fdce0439b78d4c4a0efcfe835786b184e6c630354c5e12535e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "360cffbeadf4bcfe86dec501695848171db1b6448c36c306348c7be6f3375cf7"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "7b76cb410216d7fdce0439b78d4c4a0efcfe835786b184e6c630354c5e12535e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "aebe13afd49a4d95922ed75e5f283b845d4065eda61dc6fb76ca23356606a7ba"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      1,
+      0
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "fad748aa45cceb7106caff3dd83175c7d1c0a42e88e9faec3b815e53725e65a3",
+    "pair": "tornado-14",
+    "v0_hash": "7b76cb410216d7fdce0439b78d4c4a0efcfe835786b184e6c630354c5e12535e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "9890c50c282ce75a689caa564cbcc67048712e911dedb9613c124e9a494c1dd3"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      9,
+      6,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "9521cda3afd56b73e70f211de4481813f933b251ad702464a8c283737cd3fad0",
+    "pair": "youtube-dl-1",
+    "v0_hash": "cbee6a9c2d2a7cf4bd2a191688ecec4cfb36295e0f41fe89ec3641de78aa4ac7",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "caee740bb5d050606f5ba73f3657d7b9b35e3abd3c6e9c3e3c66f0ee13dcb42a"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      9,
+      6,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "9521cda3afd56b73e70f211de4481813f933b251ad702464a8c283737cd3fad0",
+    "pair": "youtube-dl-1",
+    "v0_hash": "cbee6a9c2d2a7cf4bd2a191688ecec4cfb36295e0f41fe89ec3641de78aa4ac7",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "0106d6cbe469838e9b87bf23b128b83535c45035ed77282787d5d41f56f7acc5"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      9,
+      6,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "9521cda3afd56b73e70f211de4481813f933b251ad702464a8c283737cd3fad0",
+    "pair": "youtube-dl-1",
+    "v0_hash": "cbee6a9c2d2a7cf4bd2a191688ecec4cfb36295e0f41fe89ec3641de78aa4ac7",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "d34001cfd210f3357e70f6f719309bc6c1ca0ecfdaeea15c9eb661206998df28"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      4,
+      2,
+      8,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "825f1953053afb3b9ddd05cb80956ad897b89fe0674d8f36ead1c4e38e7a42d5",
+    "pair": "youtube-dl-1",
+    "v0_hash": "a1bd0f12e1a462b6cd2b01f01985f7eddc0ff81796cd1b36f3b908cd33c9b27d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "7b40a2e7ef27275ac94c5409c0a5157069a229adf2b75ed0c25efc49a4631dc4"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      4,
+      2,
+      8,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "825f1953053afb3b9ddd05cb80956ad897b89fe0674d8f36ead1c4e38e7a42d5",
+    "pair": "youtube-dl-1",
+    "v0_hash": "a1bd0f12e1a462b6cd2b01f01985f7eddc0ff81796cd1b36f3b908cd33c9b27d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "6a3ed39ca9fb034696d84354ffa4e3b2a4acd763f161e185dc2a40d7b480c343"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      4,
+      2,
+      8,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 2,
+    "stop": "guidance-complete",
+    "frozen_hash": "825f1953053afb3b9ddd05cb80956ad897b89fe0674d8f36ead1c4e38e7a42d5",
+    "pair": "youtube-dl-1",
+    "v0_hash": "a1bd0f12e1a462b6cd2b01f01985f7eddc0ff81796cd1b36f3b908cd33c9b27d",
+    "eligible_guidance": [
+      "M1",
+      "M2"
+    ],
+    "hash": "e1b4fe3284a9915673a61d277e5f749c693f3a5a3884bf5c571e343733b70952"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      13,
+      3,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "49697d585ae329a39329bc00bd9dd3f6a99cf7be0d1b0a650d3b28d1a35b833a",
+    "pair": "youtube-dl-1",
+    "v0_hash": "76678592ef3368c18602008a5eeb7b2245fcf61a4ffe3d1ab885863a7140c31e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "d4c5c23d87d724dc0943f22d5aa0c96410c26c4f70d12f8e1a0d99536a9fd31a"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      13,
+      3,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "49697d585ae329a39329bc00bd9dd3f6a99cf7be0d1b0a650d3b28d1a35b833a",
+    "pair": "youtube-dl-1",
+    "v0_hash": "76678592ef3368c18602008a5eeb7b2245fcf61a4ffe3d1ab885863a7140c31e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "62ab20a8c515ac9f0f1c6e802e64294298633bc19c803060b86657bb2d10ddb2"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      13,
+      3,
+      15
+    ],
+    "accepted": [],
+    "queries": [],
+    "baseline_survivors": 0,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 1,
+    "stop": "guidance-complete",
+    "frozen_hash": "49697d585ae329a39329bc00bd9dd3f6a99cf7be0d1b0a650d3b28d1a35b833a",
+    "pair": "youtube-dl-1",
+    "v0_hash": "76678592ef3368c18602008a5eeb7b2245fcf61a4ffe3d1ab885863a7140c31e",
+    "eligible_guidance": [
+      "M1"
+    ],
+    "hash": "da6f22a6e5e5adc2305f16b7aef59f1cd27117df8c0c2399665f67d44c40139c"
+  },
+  {
+    "method": "random",
+    "seed": 7,
+    "suite": [
+      32,
+      0,
+      15,
+      11
+    ],
+    "accepted": [
+      11
+    ],
+    "queries": [
+      {
+        "input_index": 8,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 27,
+        "killed": []
+      },
+      {
+        "input_index": 34,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 11,
+        "killed": [
+          "M4"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 14,
+    "stop": "guidance-complete",
+    "frozen_hash": "41cb8170f1b5b252d1b4d8d6e18df25acd134c4c118a1b26df8360fdc2ecc0d2",
+    "pair": "keras-28",
+    "v0_hash": "92ccc7628e0a2afb3cf97b9eec180eaff5d032713f2523fee8752f84b4837062",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "df0e062b6d0d37d6cf076dd6f1c243d61ce165c9a15bb3386ac615f695eeb439"
+  },
+  {
+    "method": "boundary",
+    "seed": 7,
+    "suite": [
+      32,
+      0,
+      15,
+      11
+    ],
+    "accepted": [
+      11
+    ],
+    "queries": [
+      {
+        "input_index": 8,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 27,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 11,
+        "killed": [
+          "M4"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 13,
+    "stop": "guidance-complete",
+    "frozen_hash": "41cb8170f1b5b252d1b4d8d6e18df25acd134c4c118a1b26df8360fdc2ecc0d2",
+    "pair": "keras-28",
+    "v0_hash": "92ccc7628e0a2afb3cf97b9eec180eaff5d032713f2523fee8752f84b4837062",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "504cb909a3d58cc62e14bc3ac84d126d53c275807fd0ba075d36310f5390bce2"
+  },
+  {
+    "method": "targeted",
+    "seed": 7,
+    "suite": [
+      32,
+      0,
+      15,
+      11
+    ],
+    "accepted": [
+      11
+    ],
+    "queries": [
+      {
+        "input_index": 8,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 27,
+        "killed": []
+      },
+      {
+        "input_index": 34,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 11,
+        "killed": [
+          "M4"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 14,
+    "stop": "guidance-complete",
+    "frozen_hash": "41cb8170f1b5b252d1b4d8d6e18df25acd134c4c118a1b26df8360fdc2ecc0d2",
+    "pair": "keras-28",
+    "v0_hash": "92ccc7628e0a2afb3cf97b9eec180eaff5d032713f2523fee8752f84b4837062",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "9526cbbdc6dfc80c4397243efb6bca58040d94c3bb73fca1e60dacdbc342961c"
+  },
+  {
+    "method": "random",
+    "seed": 19,
+    "suite": [
+      32,
+      5,
+      2,
+      35,
+      34
+    ],
+    "accepted": [
+      35,
+      34
+    ],
+    "queries": [
+      {
+        "input_index": 35,
+        "killed": [
+          "M4"
+        ]
+      },
+      {
+        "input_index": 26,
+        "killed": []
+      },
+      {
+        "input_index": 31,
+        "killed": []
+      },
+      {
+        "input_index": 28,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 29,
+        "killed": []
+      },
+      {
+        "input_index": 34,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 2,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 17,
+    "stop": "guidance-complete",
+    "frozen_hash": "31ab829e71b9c036286531386def0a53f799c8b9f78dc4d8d135ec88fe23efcf",
+    "pair": "keras-28",
+    "v0_hash": "37392f2fb90e499e7ed119e28697b0abf86f15991dc241098456ab84fd2d849c",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "a4bf460beeae9f3709c2755dc4af251d233fea5aadbc614e0d97aef9dfe65ebc"
+  },
+  {
+    "method": "boundary",
+    "seed": 19,
+    "suite": [
+      32,
+      5,
+      2,
+      1,
+      17
+    ],
+    "accepted": [
+      1,
+      17
+    ],
+    "queries": [
+      {
+        "input_index": 26,
+        "killed": []
+      },
+      {
+        "input_index": 28,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 29,
+        "killed": []
+      },
+      {
+        "input_index": 1,
+        "killed": [
+          "M4"
+        ]
+      },
+      {
+        "input_index": 17,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 2,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 20,
+    "stop": "guidance-complete",
+    "frozen_hash": "df032a43876d25913b8eea046aa720faac5fb660de439bfd269266792c521bbb",
+    "pair": "keras-28",
+    "v0_hash": "37392f2fb90e499e7ed119e28697b0abf86f15991dc241098456ab84fd2d849c",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "9d42452e6b5cd19aded901733601c0559d9bc2b835223d3c8dd6bb13d6396705"
+  },
+  {
+    "method": "targeted",
+    "seed": 19,
+    "suite": [
+      32,
+      5,
+      2,
+      35,
+      34
+    ],
+    "accepted": [
+      35,
+      34
+    ],
+    "queries": [
+      {
+        "input_index": 35,
+        "killed": [
+          "M4"
+        ]
+      },
+      {
+        "input_index": 26,
+        "killed": []
+      },
+      {
+        "input_index": 31,
+        "killed": []
+      },
+      {
+        "input_index": 28,
+        "killed": []
+      },
+      {
+        "input_index": 16,
+        "killed": []
+      },
+      {
+        "input_index": 29,
+        "killed": []
+      },
+      {
+        "input_index": 34,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 2,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 17,
+    "stop": "guidance-complete",
+    "frozen_hash": "31ab829e71b9c036286531386def0a53f799c8b9f78dc4d8d135ec88fe23efcf",
+    "pair": "keras-28",
+    "v0_hash": "37392f2fb90e499e7ed119e28697b0abf86f15991dc241098456ab84fd2d849c",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "d362bdfdccd3e44eb9415df90a1349416a1957bdb6a0cac95aaf361806758f89"
+  },
+  {
+    "method": "random",
+    "seed": 43,
+    "suite": [
+      28,
+      11,
+      19,
+      13
+    ],
+    "accepted": [
+      13
+    ],
+    "queries": [
+      {
+        "input_index": 31,
+        "killed": []
+      },
+      {
+        "input_index": 32,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 13,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 14,
+    "stop": "guidance-complete",
+    "frozen_hash": "cf7188c3f40ed7c4d554cb151f01ad7965f329c8f6f44479e789ba605e525fd5",
+    "pair": "keras-28",
+    "v0_hash": "b5b4bf12cf26adfec09b5ab099cdcc1e3dbb5085cda3b29815b7d4b5b621d231",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "375cfbb60604d447a6608e6a68677eb44b92631b9e1a692b3d2ff854041465bb"
+  },
+  {
+    "method": "boundary",
+    "seed": 43,
+    "suite": [
+      28,
+      11,
+      19,
+      13
+    ],
+    "accepted": [
+      13
+    ],
+    "queries": [
+      {
+        "input_index": 32,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 13,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 13,
+    "stop": "guidance-complete",
+    "frozen_hash": "cf7188c3f40ed7c4d554cb151f01ad7965f329c8f6f44479e789ba605e525fd5",
+    "pair": "keras-28",
+    "v0_hash": "b5b4bf12cf26adfec09b5ab099cdcc1e3dbb5085cda3b29815b7d4b5b621d231",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "17cb125048de48d3142728861959fa11e8b5447954f77102e8864f19378dad76"
+  },
+  {
+    "method": "targeted",
+    "seed": 43,
+    "suite": [
+      28,
+      11,
+      19,
+      13
+    ],
+    "accepted": [
+      13
+    ],
+    "queries": [
+      {
+        "input_index": 31,
+        "killed": []
+      },
+      {
+        "input_index": 32,
+        "killed": []
+      },
+      {
+        "input_index": 5,
+        "killed": []
+      },
+      {
+        "input_index": 7,
+        "killed": []
+      },
+      {
+        "input_index": 25,
+        "killed": []
+      },
+      {
+        "input_index": 13,
+        "killed": [
+          "M2"
+        ]
+      }
+    ],
+    "baseline_survivors": 1,
+    "guidance_survivors": 0,
+    "mutation_evaluations": 14,
+    "stop": "guidance-complete",
+    "frozen_hash": "cf7188c3f40ed7c4d554cb151f01ad7965f329c8f6f44479e789ba605e525fd5",
+    "pair": "keras-28",
+    "v0_hash": "b5b4bf12cf26adfec09b5ab099cdcc1e3dbb5085cda3b29815b7d4b5b621d231",
+    "eligible_guidance": [
+      "M2",
+      "M3",
+      "M4",
+      "M5"
+    ],
+    "hash": "db4f0bde2e4b56f3d5411269da17c722762b4317d43227eb635e99e6e5811959"
+  }
+]

@@ -62,6 +62,24 @@ class JobCreateRequest(BaseModel):
     domain_context: str = ""
     domain_types: dict[str, str] = Field(default_factory=dict)
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
+    domain_values: dict[str, list] = Field(default_factory=dict)
+    runtime_module_name: str = ""
+    runtime_import_paths: list[str] = Field(default_factory=list)
+    runtime_reset_hook: str = ""
+    runtime_factory: str = ""
+    runtime_constructor_fields: list[str] = Field(default_factory=list)
+    runtime_method: str = ""
+    runtime_scenario_builder: str = ""
+    loop_b_enabled: bool = False
+    loop_b_guidance_mutants: int = 2
+    loop_b_heldout_mutants: int = 2
+    loop_b_candidate_budget: int = 8
+    max_candidate_executions: int = 0
+    max_accepted_tests: int = 0
+    max_no_progress_attempts: int = 8
+    per_test_timeout: float = 0.0
+    random_seed: int = 42
+    oracle_version: str = "unspecified"
     preceding_direction: Literal["sequential", "none"] = "sequential"
     min_initial_random: int = 6
     max_iterations: int = 50
@@ -106,3 +124,21 @@ class JobResultResponse(BaseModel):
     gap_coverage_map: dict
     decision_truth_tables: dict
     probe_records: list[dict]
+    execution_log: list[dict] = Field(default_factory=list)
+    loop_b_evidence: dict = Field(default_factory=dict)
+    output_obligations: list[dict] = Field(default_factory=list)
+    obligations: list[dict] = Field(default_factory=list)
+    candidate_pool: list[dict] = Field(default_factory=list)
+    accepted_suite: list[dict] = Field(default_factory=list)
+    evidence_store: list[dict] = Field(default_factory=list)
+    budget: dict = Field(default_factory=dict)
+    mutant_manifest: dict = Field(default_factory=dict)
+    independent_evaluation: dict = Field(default_factory=dict)
+    enhanced_differential_suite: list[dict] = Field(default_factory=list)
+    enhanced_oracle_suite: list[dict] = Field(default_factory=list)
+    structural_evidence_view: list[dict] = Field(default_factory=list)
+    oracle_assertions: list[dict] = Field(default_factory=list)
+    heldout_mutation_evaluation: dict = Field(default_factory=dict)
+    real_bug_replay_evaluation: dict | None = None
+    architecture_version: str = "1.0"
+    experiment_protocol_version: str = "1.0"

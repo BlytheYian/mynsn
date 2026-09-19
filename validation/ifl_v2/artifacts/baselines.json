@@ -1,0 +1,1483 @@
+[
+  {
+    "subject": "threshold",
+    "seed": 7,
+    "suite": [
+      1,
+      10
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          1,
+          0
+        ],
+        "b": [
+          10,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "3ceecb5a252c878401de6f79c4195d189094ca3d176262653bbe0523c0e4eab2",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "96cdf06e49a77ae9d1a0be84546faac41a7fb92571f3e794c88e89fd7b9993a9"
+  },
+  {
+    "subject": "threshold",
+    "seed": 19,
+    "suite": [
+      5,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          5,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "3ceecb5a252c878401de6f79c4195d189094ca3d176262653bbe0523c0e4eab2",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "a14a0cd819c8470c30244144706df4ea0f92b0678aa1ed233244c7ba2333d1da"
+  },
+  {
+    "subject": "threshold",
+    "seed": 43,
+    "suite": [
+      1,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          1,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "3ceecb5a252c878401de6f79c4195d189094ca3d176262653bbe0523c0e4eab2",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "08f8528d6d58ffb3119be31441f76b4215002fa58c51628f508d915beddb8341"
+  },
+  {
+    "subject": "masked_value",
+    "seed": 7,
+    "suite": [
+      5,
+      17,
+      20
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          5,
+          0
+        ],
+        "b": [
+          17,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          5,
+          1
+        ],
+        "b": [
+          20,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8c97d0be6dd221e907f5f63a922be38a4f4dabff0fbd3e2d93f9db8dfc8a4de9",
+    "domain_hash": "676945610b4db027908f04c59d96d80dbb3271beeb72f07925cbbd4543878e53",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "ab5713cdea6707468f02701946cc037042fd0cdb1d13967cd3780bc74fc513c5"
+  },
+  {
+    "subject": "masked_value",
+    "seed": 19,
+    "suite": [
+      7,
+      14
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          7,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          14,
+          1
+        ],
+        "b": [
+          7,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8c97d0be6dd221e907f5f63a922be38a4f4dabff0fbd3e2d93f9db8dfc8a4de9",
+    "domain_hash": "676945610b4db027908f04c59d96d80dbb3271beeb72f07925cbbd4543878e53",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "2070a1eb4169ebc49dc7e65b5611a3ee81380e0b0d41f0ae05145c2fbe683a13"
+  },
+  {
+    "subject": "masked_value",
+    "seed": 43,
+    "suite": [
+      2,
+      13
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          2,
+          0
+        ],
+        "b": [
+          13,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          2,
+          1
+        ],
+        "b": [
+          13,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8c97d0be6dd221e907f5f63a922be38a4f4dabff0fbd3e2d93f9db8dfc8a4de9",
+    "domain_hash": "676945610b4db027908f04c59d96d80dbb3271beeb72f07925cbbd4543878e53",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "25ff72d91d1c5b8ca602af331f575969dd16bec96893137e34ed51bed5e886bc"
+  },
+  {
+    "subject": "nested_return",
+    "seed": 7,
+    "suite": [
+      0,
+      21,
+      57,
+      69
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          69,
+          0
+        ],
+        "b": [
+          0,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          69,
+          1
+        ],
+        "b": [
+          21,
+          1
+        ]
+      },
+      {
+        "condition": "D3.c1",
+        "index": 0,
+        "a": [
+          69,
+          2
+        ],
+        "b": [
+          57,
+          2
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "94c91016097eb30447c7adca02479b0e43208ebc193652ebc1a2aab924286d98",
+    "domain_hash": "19dda1a6bb29273543221206d30425ace94663a48c69c09a5c5dac25903b5105",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "3d2d65a45a594a5b623fbac836a7e6f7c629578bc1ecdc773d154d308ca6e9c9"
+  },
+  {
+    "subject": "nested_return",
+    "seed": 19,
+    "suite": [
+      11,
+      22,
+      56,
+      76
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          76,
+          0
+        ],
+        "b": [
+          11,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          76,
+          1
+        ],
+        "b": [
+          22,
+          1
+        ]
+      },
+      {
+        "condition": "D3.c1",
+        "index": 0,
+        "a": [
+          76,
+          2
+        ],
+        "b": [
+          56,
+          2
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "94c91016097eb30447c7adca02479b0e43208ebc193652ebc1a2aab924286d98",
+    "domain_hash": "19dda1a6bb29273543221206d30425ace94663a48c69c09a5c5dac25903b5105",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "df5b83319f51c4c712a944f6ffac3eaa255f55956e06d0f2880f9e28e4fdc6ca"
+  },
+  {
+    "subject": "nested_return",
+    "seed": 43,
+    "suite": [
+      0,
+      23,
+      51,
+      69
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          51,
+          0
+        ],
+        "b": [
+          0,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          51,
+          1
+        ],
+        "b": [
+          23,
+          1
+        ]
+      },
+      {
+        "condition": "D3.c1",
+        "index": 0,
+        "a": [
+          51,
+          2
+        ],
+        "b": [
+          69,
+          2
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "94c91016097eb30447c7adca02479b0e43208ebc193652ebc1a2aab924286d98",
+    "domain_hash": "19dda1a6bb29273543221206d30425ace94663a48c69c09a5c5dac25903b5105",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "856e4efffc604f4d98416022773fad63066dc9d245b32b24875c7f0be3f164ba"
+  },
+  {
+    "subject": "and_or",
+    "seed": 7,
+    "suite": [
+      14,
+      16,
+      21,
+      24,
+      42
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          42,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          42,
+          0
+        ],
+        "b": [
+          24,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c3",
+        "index": 2,
+        "a": [
+          21,
+          0
+        ],
+        "b": [
+          16,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "b204a913e4be9abdd9a4563b38c5a248aae62431fd23698789fb3165fb4d36ec",
+    "domain_hash": "1bde74b9d5f66e792aa738b43efb374e99c4560975eb56b2e799d48e2962ba6b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "dbc209075e0017e53f4ab73786fe92e40d4a1c4a16f20da6415dfbf3d34b2724"
+  },
+  {
+    "subject": "and_or",
+    "seed": 19,
+    "suite": [
+      14,
+      15,
+      36,
+      38
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          38,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          36,
+          0
+        ],
+        "b": [
+          38,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c3",
+        "index": 2,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          15,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "b204a913e4be9abdd9a4563b38c5a248aae62431fd23698789fb3165fb4d36ec",
+    "domain_hash": "1bde74b9d5f66e792aa738b43efb374e99c4560975eb56b2e799d48e2962ba6b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "b3fa6054fc069e0deb8e534a4ec8171cab91cf5c1592287a668f37e3ee22d62c"
+  },
+  {
+    "subject": "and_or",
+    "seed": 43,
+    "suite": [
+      0,
+      21,
+      22,
+      28,
+      42
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          22,
+          0
+        ],
+        "b": [
+          42,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          42,
+          0
+        ],
+        "b": [
+          28,
+          0
+        ]
+      },
+      {
+        "condition": "D1.c3",
+        "index": 2,
+        "a": [
+          21,
+          0
+        ],
+        "b": [
+          0,
+          0
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "b204a913e4be9abdd9a4563b38c5a248aae62431fd23698789fb3165fb4d36ec",
+    "domain_hash": "1bde74b9d5f66e792aa738b43efb374e99c4560975eb56b2e799d48e2962ba6b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "98f7234a7e3f6fcc32c39f3cb5baaf8c8c33fbcbc4ec84dac9090b3070ca14d8"
+  },
+  {
+    "subject": "local_arithmetic",
+    "seed": 7,
+    "suite": [
+      5,
+      17,
+      20
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          5,
+          0
+        ],
+        "b": [
+          17,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          5,
+          1
+        ],
+        "b": [
+          20,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97337392db8c9cc0f59ef22e5faae2904576202ab7692d7858ed44b2d1b009a8",
+    "domain_hash": "de1c4185d4bcede2ec8d38121b8d9047d87f244e52778cb524bebca9e9ee27c3",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "64099fe754a9fb38f499109df0ce6db4c1a0d393f9afde3ea0ea3748a3a1b752"
+  },
+  {
+    "subject": "local_arithmetic",
+    "seed": 19,
+    "suite": [
+      7,
+      14
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          7,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          14,
+          1
+        ],
+        "b": [
+          7,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97337392db8c9cc0f59ef22e5faae2904576202ab7692d7858ed44b2d1b009a8",
+    "domain_hash": "de1c4185d4bcede2ec8d38121b8d9047d87f244e52778cb524bebca9e9ee27c3",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "b4e0e89b5ce53a70c5cbc342c93f6bd6e36f8d458b6aa1f15615bc0d27f7364b"
+  },
+  {
+    "subject": "local_arithmetic",
+    "seed": 43,
+    "suite": [
+      2,
+      10,
+      13
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          2,
+          0
+        ],
+        "b": [
+          10,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          2,
+          1
+        ],
+        "b": [
+          13,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97337392db8c9cc0f59ef22e5faae2904576202ab7692d7858ed44b2d1b009a8",
+    "domain_hash": "de1c4185d4bcede2ec8d38121b8d9047d87f244e52778cb524bebca9e9ee27c3",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "9fd192d27d94c615ad0f1d83441ca685ff8d54d93570ded45056bafc010c8060"
+  },
+  {
+    "subject": "bounded_loop",
+    "seed": 7,
+    "suite": [
+      4,
+      15,
+      29
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          4,
+          0
+        ],
+        "b": [
+          15,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          15,
+          1
+        ],
+        "b": [
+          29,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97362cf5d1a18f41af927590374fc6ca6955e82c513803644c87523a1387cd2f",
+    "domain_hash": "8a12a466bc83c715307c7fa900ec24a29ef70c3194b516c3199d96dfc1ba9e49",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "b303ee656c733b14dfd91278455dbd5add889b19d8ce1b0e593c165f60e752ff"
+  },
+  {
+    "subject": "bounded_loop",
+    "seed": 19,
+    "suite": [
+      6,
+      26,
+      34
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          34,
+          0
+        ],
+        "b": [
+          6,
+          2
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          34,
+          1
+        ],
+        "b": [
+          26,
+          3
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97362cf5d1a18f41af927590374fc6ca6955e82c513803644c87523a1387cd2f",
+    "domain_hash": "8a12a466bc83c715307c7fa900ec24a29ef70c3194b516c3199d96dfc1ba9e49",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "e9ef11960bbcacd00869435aea24a94691712f3cbf0f604ee0fd96a653e53eaf"
+  },
+  {
+    "subject": "bounded_loop",
+    "seed": 43,
+    "suite": [
+      7,
+      20
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          20,
+          0
+        ],
+        "b": [
+          7,
+          2
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          20,
+          1
+        ],
+        "b": [
+          7,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "97362cf5d1a18f41af927590374fc6ca6955e82c513803644c87523a1387cd2f",
+    "domain_hash": "8a12a466bc83c715307c7fa900ec24a29ef70c3194b516c3199d96dfc1ba9e49",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "31bdf9c49f7b7bc0b71f47cf6255921d8d9f2f2993127aa2ccb5b785c4bcf316"
+  },
+  {
+    "subject": "guarded_division",
+    "seed": 7,
+    "suite": [
+      1,
+      4
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          1,
+          0
+        ],
+        "b": [
+          4,
+          0
+        ]
+      }
+    ],
+    "uncovered": [
+      "D1.c1"
+    ],
+    "source_hash": "ab3808d5c1e6b95e8dfe4f26c122ef63fda301a1b2e0148d2d48e21e302b5935",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "a5b185605e20e27817062c52907fabc5cbd90fa0cfa5a830af97341a7294c153"
+  },
+  {
+    "subject": "guarded_division",
+    "seed": 19,
+    "suite": [
+      5,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          5,
+          0
+        ]
+      }
+    ],
+    "uncovered": [
+      "D1.c1"
+    ],
+    "source_hash": "ab3808d5c1e6b95e8dfe4f26c122ef63fda301a1b2e0148d2d48e21e302b5935",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "dcde5853857339e3add188f6dbfc15805abb6b7a1e98719b2283f4bcfd4f9579"
+  },
+  {
+    "subject": "guarded_division",
+    "seed": 43,
+    "suite": [
+      6,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c2",
+        "index": 1,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          6,
+          0
+        ]
+      }
+    ],
+    "uncovered": [
+      "D1.c1"
+    ],
+    "source_hash": "ab3808d5c1e6b95e8dfe4f26c122ef63fda301a1b2e0148d2d48e21e302b5935",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "eedbfc07903270ac53fa00356cf88e249f10611774fe44c9d1416c32fe5192c1"
+  },
+  {
+    "subject": "string_rules",
+    "seed": 7,
+    "suite": [
+      3,
+      7,
+      8,
+      10
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          7,
+          0
+        ],
+        "b": [
+          8,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          7,
+          1
+        ],
+        "b": [
+          3,
+          1
+        ]
+      },
+      {
+        "condition": "D2.c2",
+        "index": 1,
+        "a": [
+          7,
+          1
+        ],
+        "b": [
+          10,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "7ed263b95f26c29709fa0f09ded0ed84a1ef43fc44e8ed29849531a811121c4e",
+    "domain_hash": "ec92a3fbfca85d60466a0717ffbee0e792e6e1f5c82b7a871b4e67263cee31c7",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "690ad41730226cb444355c7fed8518e9f51220da6c4c3254510279c835eee92d"
+  },
+  {
+    "subject": "string_rules",
+    "seed": 19,
+    "suite": [
+      5,
+      6,
+      9,
+      11
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          11,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          11,
+          1
+        ],
+        "b": [
+          5,
+          1
+        ]
+      },
+      {
+        "condition": "D2.c2",
+        "index": 1,
+        "a": [
+          11,
+          1
+        ],
+        "b": [
+          6,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "7ed263b95f26c29709fa0f09ded0ed84a1ef43fc44e8ed29849531a811121c4e",
+    "domain_hash": "ec92a3fbfca85d60466a0717ffbee0e792e6e1f5c82b7a871b4e67263cee31c7",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "78748e1a553df0564efc712b50091dc697ed106ab3b7b04afb3b8da2d3b2fab1"
+  },
+  {
+    "subject": "string_rules",
+    "seed": 43,
+    "suite": [
+      1,
+      9,
+      10,
+      11
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          10,
+          0
+        ],
+        "b": [
+          9,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          1,
+          1
+        ],
+        "b": [
+          11,
+          1
+        ]
+      },
+      {
+        "condition": "D2.c2",
+        "index": 1,
+        "a": [
+          10,
+          1
+        ],
+        "b": [
+          11,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "7ed263b95f26c29709fa0f09ded0ed84a1ef43fc44e8ed29849531a811121c4e",
+    "domain_hash": "ec92a3fbfca85d60466a0717ffbee0e792e6e1f5c82b7a871b4e67263cee31c7",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "04e7773d211e7530b43d1a8f9b01f2552e4e3ba20dd16a867f3c548ec3dc62d1"
+  },
+  {
+    "subject": "finite_float",
+    "seed": 7,
+    "suite": [
+      3,
+      4,
+      11
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          3,
+          0
+        ],
+        "b": [
+          11,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          3,
+          1
+        ],
+        "b": [
+          4,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "40175e99f1b68292c38a4fcc8c665a434f3a0bf028ff48421dc30712e3b8cb15",
+    "domain_hash": "4cf6d5c16e2b07493b512992264179a4cc9bcde0b0f7efd7f9af5f3fb4896c8b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "861d705b5a36d50ce5af575ea1f46f49faa268e4b3196e6955b3469c505ff40d"
+  },
+  {
+    "subject": "finite_float",
+    "seed": 19,
+    "suite": [
+      5,
+      9,
+      12
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          12,
+          0
+        ],
+        "b": [
+          5,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          12,
+          1
+        ],
+        "b": [
+          9,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "40175e99f1b68292c38a4fcc8c665a434f3a0bf028ff48421dc30712e3b8cb15",
+    "domain_hash": "4cf6d5c16e2b07493b512992264179a4cc9bcde0b0f7efd7f9af5f3fb4896c8b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "7933678255bc3180c6c20de0dd3dbda911065ef2f3ab1e83698ca735ae164059"
+  },
+  {
+    "subject": "finite_float",
+    "seed": 43,
+    "suite": [
+      3,
+      8,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          8,
+          0
+        ],
+        "b": [
+          3,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          8,
+          1
+        ],
+        "b": [
+          9,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "40175e99f1b68292c38a4fcc8c665a434f3a0bf028ff48421dc30712e3b8cb15",
+    "domain_hash": "4cf6d5c16e2b07493b512992264179a4cc9bcde0b0f7efd7f9af5f3fb4896c8b",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "d64a776490ce4ce9dbd19719db7c62143d17367cead936a3803fec1780bad5db"
+  },
+  {
+    "subject": "list_rules",
+    "seed": 7,
+    "suite": [
+      3,
+      7,
+      10
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          7,
+          0
+        ],
+        "b": [
+          3,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          7,
+          1
+        ],
+        "b": [
+          10,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8db977e617b6a0c3783ba3654b70e6448217593ed9a5982ff951a3e99beb9c42",
+    "domain_hash": "2f04be3ac25eeaf6727faf410b03ebe10962714d91bc28073c22c0a878a0592e",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "2d9b33c58fcf9dc53359a28008333d27aadc77d925d1e4e259ecf0726c97606a"
+  },
+  {
+    "subject": "list_rules",
+    "seed": 19,
+    "suite": [
+      5,
+      6,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          5,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          9,
+          1
+        ],
+        "b": [
+          6,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8db977e617b6a0c3783ba3654b70e6448217593ed9a5982ff951a3e99beb9c42",
+    "domain_hash": "2f04be3ac25eeaf6727faf410b03ebe10962714d91bc28073c22c0a878a0592e",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "14f5b97d283d8d159e0a342dde2280e14986eb932c3746fca48d88cf7fb5386f"
+  },
+  {
+    "subject": "list_rules",
+    "seed": 43,
+    "suite": [
+      1,
+      9,
+      10
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          10,
+          0
+        ],
+        "b": [
+          1,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          10,
+          1
+        ],
+        "b": [
+          9,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "8db977e617b6a0c3783ba3654b70e6448217593ed9a5982ff951a3e99beb9c42",
+    "domain_hash": "2f04be3ac25eeaf6727faf410b03ebe10962714d91bc28073c22c0a878a0592e",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "f363a86a6c288a336ba245c1b701259e7c9420922b49dfdb5e5ea1c1f7b30a34"
+  },
+  {
+    "subject": "helper_call",
+    "seed": 7,
+    "suite": [
+      5,
+      17,
+      20
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          5,
+          0
+        ],
+        "b": [
+          17,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          5,
+          1
+        ],
+        "b": [
+          20,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2ac7d3e6eaacd245519c025e29baaf19f595239a121ad1cc2cace5f48f1b40de",
+    "domain_hash": "4041a1eaf56ca3bfd596096694e980c5c5bb5455e3e91f34faf3831ff71755cc",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "32b5427982fcb2027b813721b1fead5c35db8aed84a60012539b84c46c91715d"
+  },
+  {
+    "subject": "helper_call",
+    "seed": 19,
+    "suite": [
+      7,
+      14
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          14,
+          0
+        ],
+        "b": [
+          7,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          14,
+          1
+        ],
+        "b": [
+          7,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2ac7d3e6eaacd245519c025e29baaf19f595239a121ad1cc2cace5f48f1b40de",
+    "domain_hash": "4041a1eaf56ca3bfd596096694e980c5c5bb5455e3e91f34faf3831ff71755cc",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "d263f4d4fd04fe9e44478439a25d7054930e559253f6eee65288c38e068d6145"
+  },
+  {
+    "subject": "helper_call",
+    "seed": 43,
+    "suite": [
+      2,
+      13
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          2,
+          0
+        ],
+        "b": [
+          13,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          2,
+          1
+        ],
+        "b": [
+          13,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2ac7d3e6eaacd245519c025e29baaf19f595239a121ad1cc2cace5f48f1b40de",
+    "domain_hash": "4041a1eaf56ca3bfd596096694e980c5c5bb5455e3e91f34faf3831ff71755cc",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "0551e1f045602064a7af574efdea06f2e656a7dcb2d55e296aa2c0cf78eff077"
+  },
+  {
+    "subject": "declared_exception",
+    "seed": 7,
+    "suite": [
+      1,
+      3,
+      10
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          1,
+          0
+        ],
+        "b": [
+          10,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          10,
+          1
+        ],
+        "b": [
+          3,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2a3cfd9a07c29835dca110beb4a192ced520aa1246d62975bce73b1b2b51f49f",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "c1725b0ad1763c33502f686561d2851d519544bb34a4930ac7e4e57b8f328aec"
+  },
+  {
+    "subject": "declared_exception",
+    "seed": 19,
+    "suite": [
+      2,
+      3,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          2,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          9,
+          1
+        ],
+        "b": [
+          3,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2a3cfd9a07c29835dca110beb4a192ced520aa1246d62975bce73b1b2b51f49f",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "e849180e578d034a4652681da481b68176b5e63ba5a4612da36c52305ba56e9c"
+  },
+  {
+    "subject": "declared_exception",
+    "seed": 43,
+    "suite": [
+      1,
+      3,
+      9
+    ],
+    "pairs": [
+      {
+        "condition": "D1.c1",
+        "index": 0,
+        "a": [
+          9,
+          0
+        ],
+        "b": [
+          1,
+          0
+        ]
+      },
+      {
+        "condition": "D2.c1",
+        "index": 0,
+        "a": [
+          9,
+          1
+        ],
+        "b": [
+          3,
+          1
+        ]
+      }
+    ],
+    "uncovered": [],
+    "source_hash": "2a3cfd9a07c29835dca110beb4a192ced520aa1246d62975bce73b1b2b51f49f",
+    "domain_hash": "e2b2d538524e849fc94feae781932a6e044d2b0f21a0e2fe529c17a8c1648b51",
+    "oracle_hash": "486d76ad4a2595cd1a53bc6f2feeb9bf40658ada43cab94c4f5107631a9b21ce",
+    "frozen_hash": "396203839f225314698821d9c5a70c2e78518278923060b57a9ca58ce3abe73e"
+  }
+]

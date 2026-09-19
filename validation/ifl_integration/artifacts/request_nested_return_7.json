@@ -1,0 +1,48 @@
+{
+  "subject": {
+    "name": "nested_return",
+    "domains": {
+      "x": [
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "y": [
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "source": "def target(x, y):\n    if x < 0:\n        return -1\n    if x > 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y\n",
+    "exceptions": []
+  },
+  "seed": 7,
+  "source_path": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\artifacts\\source_nested_return.py",
+  "signature": "target(x, y)",
+  "domain_types": {
+    "x": "int",
+    "y": "int"
+  },
+  "domain_bounds": {
+    "x": [
+      -3,
+      7
+    ],
+    "y": [
+      -2,
+      4
+    ]
+  }
+}

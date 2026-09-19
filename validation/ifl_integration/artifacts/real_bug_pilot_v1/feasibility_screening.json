@@ -1,0 +1,119 @@
+[
+  {
+    "pair_id": "tqdm-3",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "DEVELOPMENT_SMOKE_PAIR",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-6",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "DEVELOPMENT_SMOKE_PAIR",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-9",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "DEVELOPMENT_SMOKE_PAIR",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-1",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-2",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-4",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-5",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-7",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tqdm-8",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "luigi-18",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "luigi-19",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tornado-11",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  },
+  {
+    "pair_id": "tornado-13",
+    "screening_stage": "pre_method_feasibility",
+    "fixed_checkout_available": true,
+    "buggy_checkout_available": true,
+    "eligible_for_new_pilot": false,
+    "exclusion_reason": "PREVIOUSLY_OBSERVED_BY_IFL_VALIDATION",
+    "ifl_results_seen": true
+  }
+]

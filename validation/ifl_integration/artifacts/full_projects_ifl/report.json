@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "case": "tornado-9",
+      "fixed": {
+        "test_id": "T6884ac7b",
+        "status": "return",
+        "value_type": "str",
+        "value_repr": "'http://example.com/foo?a=b'"
+      },
+      "buggy": {
+        "test_id": "Tb20ff890",
+        "status": "exception",
+        "exception_type": "TypeError",
+        "exception_message": "'args' parameter should be dict, list or tuple. Not <class 'NoneType'>"
+      },
+      "discriminates": true
+    },
+    {
+      "case": "tornado-14",
+      "fixed": {
+        "test_id": "T8e439726",
+        "status": "return",
+        "value_type": "NoneType",
+        "value_repr": "None"
+      },
+      "buggy": {
+        "test_id": "T0bb4fd03",
+        "status": "exception",
+        "exception_type": "AssertionError",
+        "exception_message": ""
+      },
+      "discriminates": true
+    },
+    {
+      "case": "tqdm-1",
+      "fixed": {
+        "test_id": "Tdd538ec2",
+        "status": "return",
+        "value_type": "list",
+        "value_repr": "[(5, 'a'), (6, 'b')]"
+      },
+      "buggy": {
+        "test_id": "Tefa9f620",
+        "status": "exception",
+        "exception_type": "TypeError",
+        "exception_message": "tqdm_1.<locals>.Progress.__init__() takes 2 positional arguments but 3 were given"
+      },
+      "discriminates": true
+    },
+    {
+      "case": "tqdm-3",
+      "fixed": {
+        "test_id": "Tcdebdf2e",
+        "status": "return",
+        "value_type": "bool",
+        "value_repr": "True"
+      },
+      "buggy": {
+        "test_id": "T43e96a94",
+        "status": "exception",
+        "exception_type": "TypeError",
+        "exception_message": "'NoneType' object cannot be interpreted as an integer"
+      },
+      "discriminates": true
+    },
+    {
+      "case": "pysnooper-3",
+      "fixed": {
+        "test_id": "T46cace0d",
+        "status": "return",
+        "value_type": "str",
+        "value_repr": "'ok'"
+      },
+      "buggy": {
+        "test_id": "T1fe242ad",
+        "status": "exception",
+        "exception_type": "NameError",
+        "exception_message": "name 'output_path' is not defined"
+      },
+      "discriminates": true
+    }
+  ],
+  "discriminating": 5,
+  "total": 5,
+  "interpretation": "known BugsInPy cases used for runtime regression, not held-out effectiveness evaluation"
+}

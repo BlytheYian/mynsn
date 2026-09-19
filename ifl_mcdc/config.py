@@ -65,6 +65,30 @@ class IFLConfig(BaseSettings):
             "days_since_last": [0, 3650],
         }
     )
+    # 有限列舉型輸入契約；目前用於 random/fallback 生成與 LLM 驗證。
+    # SMT 仍只對 int/bool 建模，其他型別的符號求解會保留為 Unsupported。
+    domain_values: dict[str, list[Any]] = Field(default_factory=dict)
+
+    # ── 完整模組執行期契約 ──
+    runtime_module_name: str = Field(default="")
+    runtime_import_paths: list[str] = Field(default_factory=list)
+    runtime_reset_hook: str = Field(default="")
+    runtime_factory: str = Field(default="")
+    runtime_constructor_fields: list[str] = Field(default_factory=list)
+    runtime_method: str = Field(default="")
+    runtime_scenario_builder: str = Field(default="")
+
+    # Loop B: use a small, deterministic mutant split for enhancement evidence.
+    loop_b_enabled: bool = Field(default=False)
+    loop_b_guidance_mutants: int = Field(default=2)
+    loop_b_heldout_mutants: int = Field(default=2)
+    loop_b_candidate_budget: int = Field(default=8)
+    max_candidate_executions: int = Field(default=0)
+    max_accepted_tests: int = Field(default=0)
+    max_no_progress_attempts: int = Field(default=8)
+    per_test_timeout: float = Field(default=0.0)
+    random_seed: int = Field(default=42)
+    oracle_version: str = Field(default="unspecified")
 
     # ── 臨床比例資料 ──
     fixture_name: str = Field(default="")
@@ -109,7 +133,14 @@ class IFLConfig(BaseSettings):
             from ifl_mcdc.models.validation import DomainRule
             rules: list[DomainRule] = []
             for field, ftype in self.domain_types.items():
-                if ftype == "bool":
+                if field in self.domain_values:
+                    allowed = list(self.domain_values[field])
+                    rules.append(DomainRule(
+                        field=field,
+                        description=f"{field} 必須在宣告的有限輸入集合內",
+                        validator=lambda v, allowed=allowed: any(v == item and type(v) is type(item) for item in allowed),
+                    ))
+                elif ftype == "bool":
                     fixed_bounds = self.domain_bounds.get(field)
                     fixed_value = (
                         True if fixed_bounds == [1, 1]
