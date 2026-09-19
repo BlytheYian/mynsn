@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .real_bug_pilot_registry import PAIRS
@@ -18,6 +20,15 @@ FIELDS = [
     "fixed_verdict", "buggy_verdict", "paired_outcome", "stop_reason",
     "elapsed_time", "replay_status",
 ]
+
+
+def append_journal(path: Path, event: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    row = {"recorded_at": datetime.now(timezone.utc).isoformat(), **event}
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
 
 
 def write_reports(rows: list[dict], output: Path) -> None:
@@ -73,7 +84,22 @@ def main() -> None:
             raise SystemExit("PROTOCOL_REJECTED:" + ",".join(check["errors"]))
         seeds = range(runner.manifest["seeds"]["start"],
                       runner.manifest["seeds"]["start"] + runner.manifest["seeds"]["count"])
-        rows = [runner.run_pair(pair_id, seed) for pair_id in PAIRS for seed in seeds]
+        journal = args.output / "execution.journal.jsonl"
+        rows = []
+        for pair_id in PAIRS:
+            for seed in seeds:
+                append_journal(journal, {"event": "SEED_STARTED", "pair_id": pair_id,
+                                         "seed": seed, "manifest_checksum": runner.manifest["manifest_sha256"]})
+                try:
+                    row = runner.run_pair(pair_id, seed)
+                except Exception as exc:
+                    append_journal(journal, {"event": "BATCH_ABORTED", "pair_id": pair_id,
+                                             "seed": seed, "error_type": type(exc).__name__,
+                                             "error": str(exc)})
+                    raise
+                rows.append(row)
+                append_journal(journal, {"event": "SEED_FINISHED", "pair_id": pair_id,
+                                         "seed": seed, "replay_status": row["replay_status"]})
         write_reports(rows, args.output)
         result = {"status": "COMPLETED", "runs": len(rows)}
     else:
@@ -86,4 +112,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

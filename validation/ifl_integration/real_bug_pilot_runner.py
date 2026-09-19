@@ -52,6 +52,10 @@ class ReplayPhaseContext:
             raise ValueError("suite must be frozen with assertions before buggy replay")
 
 
+class MethodNoValidBaseline(RuntimeError):
+    """The method produced no candidate accepted by the frozen fixed contract."""
+
+
 def canonical_hash(value: object) -> str:
     payload = json.dumps(value, ensure_ascii=False, sort_keys=True,
                          separators=(",", ":"), default=repr)
@@ -143,12 +147,22 @@ def generate(context: GenerationPhaseContext, loop_b: bool) -> tuple[list[dict],
 def freeze_suite(context: GenerationPhaseContext, tests: list[dict]) -> FrozenSuite:
     accepted, assertions = [], []
     for case in tests:
+        if not context.fixed_adapter.input_valid(case):
+            continue
         observation = context.fixed_adapter.execute("fixed", case)
         if observation.status == "return":
             accepted.append(case)
             assertions.append({"input": case, "expected": observation.stable_value()})
+        elif observation.exception_type in context.pair.expected_exceptions:
+            accepted.append(case)
+            assertions.append({"input": case, "expected": observation.stable_value(),
+                               "oracle_kind": "EXPECTED_EXCEPTION"})
+        else:
+            raise RuntimeError(
+                f"CONTRACT_ERROR:UNEXPECTED_FIXED_EXCEPTION:{observation.exception_type}"
+            )
     if not assertions:
-        raise RuntimeError("ADAPTER_INCOMPATIBLE:NO_FIXED_PASSING_ASSERTIONS")
+        raise MethodNoValidBaseline("METHOD_NO_VALID_BASELINE")
     digest = canonical_hash({"tests": accepted, "assertions": assertions})
     return FrozenSuite(tuple(accepted), tuple(assertions), digest)
 
@@ -222,8 +236,26 @@ class RealBugPilotRunner:
         started = time.perf_counter()
         baseline_tests, baseline_meta = generate(generation, False)
         enhanced_tests, enhanced_meta = generate(generation, True)
-        baseline = freeze_suite(generation, baseline_tests)
-        enhanced = freeze_suite(generation, enhanced_tests)
+        common = {"protocol_version": self.manifest["protocol_version"], "pair_id": pair_id,
+                  "seed": seed, "method": "loop_a_baseline_vs_regression_v1",
+                  "fixed_source_hash": pair.fixed_source_hash, "buggy_source_hash": pair.buggy_source_hash,
+                  "oracle_version": pair.oracle_version, "config_hash": canonical_hash(budget),
+                  "manifest_id": self.manifest_path.name,
+                  "manifest_checksum": self.manifest["manifest_sha256"],
+                  "tool_commit": self.manifest["tool_commit"],
+                  "candidate_budget": budget["max_candidate_executions"],
+                  "accepted_test_budget": budget["max_accepted_tests"],
+                  "runtime_image_digest": pair.image_digest}
+        try:
+            baseline = freeze_suite(generation, baseline_tests)
+            enhanced = freeze_suite(generation, enhanced_tests)
+        except MethodNoValidBaseline:
+            return {**common, "baseline_suite_id": None, "enhanced_suite_id": None,
+                    "fixed_verdict": "NOT_EXECUTED", "buggy_verdict": "NOT_EXECUTED",
+                    "paired_outcome": "NOT_EXECUTED", "stop_reason": "METHOD_NO_VALID_BASELINE",
+                    "elapsed_time": time.perf_counter() - started,
+                    "replay_status": "METHOD_NO_VALID_BASELINE",
+                    "generation": {"baseline": baseline_meta, "enhanced": enhanced_meta}}
         baseline_result = replay(ReplayPhaseContext(pair, generation.fixed_adapter,
                                                      ContainerAdapter(pair), baseline))
         enhanced_result = replay(ReplayPhaseContext(pair, generation.fixed_adapter,
@@ -236,17 +268,8 @@ class RealBugPilotRunner:
             outcome = "REGRESSED"
         else:
             outcome = "BOTH_FAIL"
-        return {"protocol_version": self.manifest["protocol_version"], "pair_id": pair_id,
-                "seed": seed, "method": "loop_a_baseline_vs_regression_v1",
+        return {**common,
                 "baseline_suite_id": baseline.suite_hash, "enhanced_suite_id": enhanced.suite_hash,
-                "fixed_source_hash": pair.fixed_source_hash, "buggy_source_hash": pair.buggy_source_hash,
-                "oracle_version": pair.oracle_version, "config_hash": canonical_hash(budget),
-                "manifest_id": self.manifest_path.name,
-                "manifest_checksum": self.manifest["manifest_sha256"],
-                "tool_commit": self.manifest["tool_commit"],
-                "candidate_budget": budget["max_candidate_executions"],
-                "accepted_test_budget": budget["max_accepted_tests"],
-                "runtime_image_digest": pair.image_digest,
                 "fixed_verdict": enhanced_result["fixed_verdict"],
                 "buggy_verdict": enhanced_result["buggy_verdict"], "paired_outcome": outcome,
                 "stop_reason": enhanced_meta["stop_reason"],

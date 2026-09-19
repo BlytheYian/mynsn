@@ -1,0 +1,101 @@
+{
+  "black-17": {
+    "status": "PASS",
+    "input_valid_in_pinned_runtime": true,
+    "fixed": {
+      "status": "return",
+      "value": "",
+      "exception_type": null
+    },
+    "buggy_3_of_3": [
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "IndexError"
+      },
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "IndexError"
+      },
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "IndexError"
+      }
+    ],
+    "contract_trace": {
+      "target_callable": "black.format_str",
+      "line_length": 88,
+      "expected_exceptions": [],
+      "input_validator": "python-source-v1",
+      "validator_runtime_image": "ifl-pilot-black17@sha256:8f9896d710c8cfd75e33066f6dae2b335e1f45f852e9f0d884d08f3ddb44d8c9"
+    }
+  },
+  "youtube-dl-7": {
+    "status": "PASS",
+    "input_valid_in_pinned_runtime": true,
+    "fixed": {
+      "status": "return",
+      "value": "\"The CW's 'Crazy Ex-Girlfriend'\"",
+      "exception_type": null
+    },
+    "buggy_3_of_3": [
+      {
+        "status": "return",
+        "value": "\"The CW\\'s \\'Crazy Ex-Girlfriend\\'\"",
+        "exception_type": null
+      },
+      {
+        "status": "return",
+        "value": "\"The CW\\'s \\'Crazy Ex-Girlfriend\\'\"",
+        "exception_type": null
+      },
+      {
+        "status": "return",
+        "value": "\"The CW\\'s \\'Crazy Ex-Girlfriend\\'\"",
+        "exception_type": null
+      }
+    ],
+    "contract_trace": {
+      "target_callable": "youtube_dl.utils.js_to_json",
+      "line_length": null,
+      "expected_exceptions": [],
+      "input_validator": "none",
+      "validator_runtime_image": "python@sha256:b53f496ca43e5af6994f8e316cf03af31050bf7944e0e4a308ad86c001cf028b"
+    }
+  },
+  "httpie-3": {
+    "status": "PASS",
+    "input_valid_in_pinned_runtime": true,
+    "fixed": {
+      "status": "return",
+      "value": {},
+      "exception_type": null
+    },
+    "buggy_3_of_3": [
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "AttributeError"
+      },
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "AttributeError"
+      },
+      {
+        "status": "exception",
+        "value": null,
+        "exception_type": "AttributeError"
+      }
+    ],
+    "contract_trace": {
+      "target_callable": "httpie.sessions.Session.update_headers",
+      "line_length": null,
+      "expected_exceptions": [],
+      "input_validator": "none",
+      "validator_runtime_image": "ifl-pilot-httpie3@sha256:ce2ef35cc78fe39e014f2cb2295031fbc93ae90f52b8a87f9ca6652b9ff34a3e"
+    }
+  }
+}

@@ -25,6 +25,9 @@ class PilotPair:
     oracle_version: str
     reproduction_command: str
     dependency_lock_hash: str
+    input_validator: str = "none"
+    expected_exceptions: tuple[str, ...] = ()
+    line_length: int | None = None
     timeout: int = 5
     network_policy: str = "none"
 
@@ -42,10 +45,12 @@ PAIRS = {
         buggy_commit="bbc09a4f013f2a584f143f3f5e3f76f6082367d4",
         fixed_source_hash="2e42d3be17b5adf9bd3afd2447aef1631c70cde3ccd17e0cbc037768517ac585",
         buggy_source_hash="83e7a61f48db2022518fd414b7f77ef76bdb730aa65be80226308bab55d6d0a6",
-        source="black.py", target_module="black", target_callable="lib2to3_parse",
+        source="black.py", target_module="black", target_callable="format_str",
         input_schema={"content": "str"}, oracle_version="historical-regression-v1",
         reproduction_command="python -m unittest -q tests.test_black.BlackTestCase.test_empty",
         dependency_lock_hash="black17.Dockerfile:sha256-pinned",
+        input_validator="python-source-v1",
+        line_length=88,
     ),
     "youtube-dl-7": PilotPair(
         pair_id="youtube-dl-7", project="youtube-dl",
