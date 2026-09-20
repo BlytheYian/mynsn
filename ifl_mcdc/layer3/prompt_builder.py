@@ -288,9 +288,11 @@ class PromptConstructor:
 
         def _build_full(ctx: str) -> str:
             sec1 = (
-                f"【情境】\n"
+                f"【使用者需求規格】\n"
                 f"函式：{func_signature}\n"
-                f"情境：{domain_context}\n"
+                f"{domain_context or '（未提供）'}\n"
+                "需求規格定義合法輸入範圍與業務語意；不得從原始碼補寫需求中沒有的規則。\n"
+                "下方原始碼只用來滿足結構覆蓋目標。若兩者看似衝突，仍須保留需求原意。\n\n"
                 f"{code_label}：\n"
                 f"{ctx}"
             )
@@ -316,9 +318,11 @@ class PromptConstructor:
         if len(full) > self.MAX_TOKENS:
             # 計算固定部分長度（不含 §1 source_context）
             sec1_header = (
-                f"【情境】\n"
+                f"【使用者需求規格】\n"
                 f"函式：{func_signature}\n"
-                f"情境：{domain_context}\n"
+                f"{domain_context or '（未提供）'}\n"
+                "需求規格定義合法輸入範圍與業務語意；不得從原始碼補寫需求中沒有的規則。\n"
+                "下方原始碼只用來滿足結構覆蓋目標。若兩者看似衝突，仍須保留需求原意。\n\n"
                 f"{code_label}：\n"
             )
             clinical_len = (len("\n\n") + len(sec_clinical)) if sec_clinical else 0

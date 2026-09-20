@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS environments (
     domain_context TEXT DEFAULT '',
     domain_types TEXT NOT NULL,
     domain_bounds TEXT NOT NULL,
+    parsed_requirements TEXT NOT NULL DEFAULT '[]',
     current_version_id TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -47,10 +48,21 @@ CREATE TABLE IF NOT EXISTS versions (
     source_hash TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS requirement_versions (
+    id TEXT PRIMARY KEY,
+    env_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    requirements_json TEXT NOT NULL,
+    requirements_hash TEXT NOT NULL,
+    domain_context TEXT NOT NULL DEFAULT '',
+    domain_types TEXT NOT NULL DEFAULT '{}',
+    domain_bounds TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY,
     env_id TEXT NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
     version_id TEXT NOT NULL REFERENCES versions(id),
+    requirement_version_id TEXT REFERENCES requirement_versions(id),
     ifl_job_id TEXT,
     status TEXT NOT NULL DEFAULT 'running',
     llm_provider TEXT,
@@ -60,9 +72,14 @@ CREATE TABLE IF NOT EXISTS runs (
     result_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_versions_env ON versions(env_id);
+CREATE INDEX IF NOT EXISTS idx_requirement_versions_env ON requirement_versions(env_id);
 CREATE INDEX IF NOT EXISTS idx_runs_env ON runs(env_id);
 CREATE INDEX IF NOT EXISTS idx_runs_ifl_job ON runs(ifl_job_id);
 """
+# idx_runs_requirement_version 刻意不放進 _SCHEMA：舊資料庫的 runs 表這時候還沒有
+# requirement_version_id 欄位（要等下面 _MIGRATIONS 的 ALTER TABLE 先補上），在
+# executescript(_SCHEMA) 當下就對這欄建索引會直接撞 "no such column"。新資料庫走
+# CREATE TABLE 時欄位就已經在，不受影響，所以搬到 _MIGRATIONS、排在補欄位之後即可。
 
 
 def _connect() -> sqlite3.Connection:
@@ -88,6 +105,13 @@ def _session() -> Iterator[sqlite3.Connection]:
 # try/except 包起來讓它可以重複執行：欄位已存在時 sqlite 會丟錯，直接忽略即可。
 _MIGRATIONS = [
     "ALTER TABLE environments ADD COLUMN test_type TEXT NOT NULL DEFAULT 'mcdc'",
+    "ALTER TABLE environments ADD COLUMN parsed_requirements TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE environments ADD COLUMN current_requirement_version_id TEXT",
+    "ALTER TABLE runs ADD COLUMN requirement_version_id TEXT REFERENCES requirement_versions(id)",
+    "ALTER TABLE requirement_versions ADD COLUMN domain_context TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE requirement_versions ADD COLUMN domain_types TEXT NOT NULL DEFAULT '{}'",
+    "ALTER TABLE requirement_versions ADD COLUMN domain_bounds TEXT NOT NULL DEFAULT '{}'",
+    "CREATE INDEX IF NOT EXISTS idx_runs_requirement_version ON runs(requirement_version_id)",
 ]
 
 
@@ -118,6 +142,18 @@ def _hash_source(source_code: str) -> str:
     return hashlib.sha256(source_code.encode("utf-8")).hexdigest()
 
 
+def _hash_requirements(
+    requirements: list[dict[str, Any]], domain_context: str = "",
+    domain_types: dict[str, str] | None = None,
+    domain_bounds: dict[str, list[int | float]] | None = None,
+) -> str:
+    return hashlib.sha256(
+        json.dumps({"requirements": requirements, "domain_context": domain_context,
+                    "domain_types": domain_types or {}, "domain_bounds": domain_bounds or {}},
+                   sort_keys=True).encode("utf-8")
+    ).hexdigest()
+
+
 # ── environments ─────────────────────────────────────────────────────────────
 
 
@@ -129,25 +165,30 @@ def create_environment(
     domain_context: str,
     domain_types: dict[str, str],
     domain_bounds: dict[str, list[int]],
+    parsed_requirements: list[dict[str, Any]],
     source_code: str,
     test_type: str = "mcdc",
 ) -> str:
-    """建立新環境＋初始版本，回傳 env_id。"""
+    """建立新環境＋初始版本＋初始需求快照，回傳 env_id。"""
     env_id = _new_id()
     version_id = _new_id()
+    requirement_version_id = _new_id()
     now = _now()
     with _session() as conn:
-        # 先建 environments（current_version_id 暫時留 NULL）再建 versions，
-        # 順序不能反過來——versions.env_id 有外鍵約束，指向的 environments 列
-        # 必須先存在，不然會踩 FOREIGN KEY constraint failed。
+        # 先建 environments（current_version_id／current_requirement_version_id 暫時留
+        # NULL）再建 versions／requirement_versions，順序不能反過來——兩張表的
+        # env_id 都有外鍵約束，指向的 environments 列必須先存在，不然會踩
+        # FOREIGN KEY constraint failed。
         conn.execute(
             """INSERT INTO environments
                (id, name, language, test_type, func_name, func_signature, domain_context,
-                domain_types, domain_bounds, current_version_id, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                domain_types, domain_bounds, parsed_requirements, current_version_id,
+                current_requirement_version_id, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 env_id, name, language, test_type, func_name, func_signature, domain_context,
-                json.dumps(domain_types), json.dumps(domain_bounds), None, now, now,
+                json.dumps(domain_types), json.dumps(domain_bounds), json.dumps(parsed_requirements),
+                None, None, now, now,
             ),
         )
         conn.execute(
@@ -155,7 +196,15 @@ def create_environment(
             (version_id, env_id, source_code, _hash_source(source_code), now),
         )
         conn.execute(
-            "UPDATE environments SET current_version_id=? WHERE id=?", (version_id, env_id)
+            "INSERT INTO requirement_versions (id, env_id, requirements_json, requirements_hash, domain_context, domain_types, domain_bounds, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (requirement_version_id, env_id, json.dumps(parsed_requirements),
+             _hash_requirements(parsed_requirements, domain_context, domain_types, domain_bounds),
+             domain_context, json.dumps(domain_types), json.dumps(domain_bounds), now),
+        )
+        conn.execute(
+            "UPDATE environments SET current_version_id=?, current_requirement_version_id=? WHERE id=?",
+            (version_id, requirement_version_id, env_id),
         )
     return env_id
 
@@ -171,7 +220,9 @@ def _row_to_environment(row: sqlite3.Row) -> dict[str, Any]:
         "domain_context": row["domain_context"],
         "domain_types": json.loads(row["domain_types"]),
         "domain_bounds": json.loads(row["domain_bounds"]),
+        "parsed_requirements": json.loads(row["parsed_requirements"]),
         "current_version_id": row["current_version_id"],
+        "current_requirement_version_id": row["current_requirement_version_id"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
@@ -215,17 +266,24 @@ def update_environment_meta(
     domain_context: str,
     domain_types: dict[str, str],
     domain_bounds: dict[str, list[int]],
+    parsed_requirements: list[dict[str, Any]],
 ) -> None:
-    """更新環境的測試設定（不含原始碼——原始碼變更走 get_or_create_version）。"""
+    """更新環境的測試設定（不含原始碼——原始碼變更走 get_or_create_version）。
+    需求內容變更走 get_or_create_requirement_version，同樣是「內容沒變就沿用舊快照，
+    變了才新增一筆歷史紀錄」，不是每次都覆蓋。"""
+    get_or_create_requirement_version(
+        env_id, parsed_requirements, domain_context, domain_types, domain_bounds
+    )
     with _session() as conn:
         conn.execute(
             """UPDATE environments
                SET func_name=?, func_signature=?, domain_context=?, domain_types=?,
-                   domain_bounds=?, updated_at=?
+                   domain_bounds=?, parsed_requirements=?, updated_at=?
                WHERE id=?""",
             (
                 func_name, func_signature, domain_context,
-                json.dumps(domain_types), json.dumps(domain_bounds), _now(), env_id,
+                json.dumps(domain_types), json.dumps(domain_bounds),
+                json.dumps(parsed_requirements), _now(), env_id,
             ),
         )
 
@@ -282,30 +340,119 @@ def get_version_source(version_id: str) -> str | None:
 
 
 def diff_versions(version_id_a: str, version_id_b: str) -> str:
-    """兩個版本原始碼的 unified diff 文字（標準庫 difflib，不引入新依賴）。"""
-    src_a = get_version_source(version_id_a) or ""
-    src_b = get_version_source(version_id_b) or ""
+    """兩個版本原始碼的 unified diff 文字（標準庫 difflib，不引入新依賴）。
+
+    n（context 行數）刻意設成兩份原始碼加起來的總行數，逼 difflib 把整份檔案
+    當成單一 hunk 輸出、context 行一行都不省略——前端「版本」分頁要顯示完整
+    程式碼（搭配語法上色），不是只看變更周圍幾行的傳統 patch 片段。
+    """
+    src_a_lines = (get_version_source(version_id_a) or "").splitlines(keepends=True)
+    src_b_lines = (get_version_source(version_id_b) or "").splitlines(keepends=True)
+    full_context = len(src_a_lines) + len(src_b_lines)
     lines = difflib.unified_diff(
-        src_a.splitlines(keepends=True),
-        src_b.splitlines(keepends=True),
+        src_a_lines,
+        src_b_lines,
         fromfile="version_a",
         tofile="version_b",
+        n=full_context,
     )
     return "".join(lines)
+
+
+# ── requirement_versions ────────────────────────────────────────────────────
+# 跟 versions（程式碼歷程）同一套邏輯，只是比對對象換成需求快照的內容 hash：
+# 內容沒變就沿用既有快照，變了才新增一筆歷史紀錄並把它設為目前快照。
+
+
+def get_or_create_requirement_version(
+    env_id: str, requirements: list[dict[str, Any]], domain_context: str = "",
+    domain_types: dict[str, str] | None = None,
+    domain_bounds: dict[str, list[int | float]] | None = None,
+) -> tuple[str, bool]:
+    new_hash = _hash_requirements(requirements, domain_context, domain_types, domain_bounds)
+    with _session() as conn:
+        row = conn.execute(
+            """SELECT rv.id AS requirement_version_id, rv.requirements_hash FROM environments e
+               JOIN requirement_versions rv ON rv.id = e.current_requirement_version_id
+               WHERE e.id = ?""",
+            (env_id,),
+        ).fetchone()
+        if row is not None and row["requirements_hash"] == new_hash:
+            return row["requirement_version_id"], False
+
+        requirement_version_id = _new_id()
+        now = _now()
+        conn.execute(
+            "INSERT INTO requirement_versions (id, env_id, requirements_json, requirements_hash, domain_context, domain_types, domain_bounds, created_at) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (requirement_version_id, env_id, json.dumps(requirements), new_hash,
+             domain_context, json.dumps(domain_types or {}), json.dumps(domain_bounds or {}), now),
+        )
+        conn.execute(
+            "UPDATE environments SET current_requirement_version_id=? WHERE id=?",
+            (requirement_version_id, env_id),
+        )
+        return requirement_version_id, True
+
+
+def list_requirement_versions(env_id: str) -> list[dict[str, Any]]:
+    with _session() as conn:
+        rows = conn.execute(
+            "SELECT id, requirements_hash, created_at FROM requirement_versions "
+            "WHERE env_id=? ORDER BY created_at ASC",
+            (env_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def get_requirement_version(requirement_version_id: str) -> dict[str, Any] | None:
+    with _session() as conn:
+        row = conn.execute(
+            "SELECT requirements_json, domain_context, domain_types, domain_bounds FROM requirement_versions WHERE id=?",
+            (requirement_version_id,),
+        ).fetchone()
+        return ({"requirements": json.loads(row["requirements_json"]),
+                 "domain_context": row["domain_context"],
+                 "domain_types": json.loads(row["domain_types"]),
+                 "domain_bounds": json.loads(row["domain_bounds"])} if row else None)
+
+
+def list_source_versions_for_requirement_version(requirement_version_id: str) -> list[dict[str, Any]]:
+    """這個需求快照實際被哪些程式碼版本的執行紀錄使用過——透過 runs 表關聯，
+    不是單純比對時間先後，是「真的有一次執行同時用了這個需求快照＋這個程式碼版本」。"""
+    with _session() as conn:
+        rows = conn.execute(
+            """SELECT DISTINCT v.id, v.source_hash, v.created_at
+               FROM runs r JOIN versions v ON v.id = r.version_id
+               WHERE r.requirement_version_id = ?
+               ORDER BY v.created_at ASC""",
+            (requirement_version_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
 
 # ── runs ─────────────────────────────────────────────────────────────────────
 
 
 def create_run(
-    env_id: str, version_id: str, ifl_job_id: str | None, llm_provider: str, llm_model: str
+    env_id: str,
+    version_id: str,
+    requirement_version_id: str | None,
+    ifl_job_id: str | None,
+    llm_provider: str,
+    llm_model: str,
 ) -> str:
     run_id = _new_id()
     with _session() as conn:
         conn.execute(
-            """INSERT INTO runs (id, env_id, version_id, ifl_job_id, status, llm_provider, llm_model, created_at)
-               VALUES (?,?,?,?,?,?,?,?)""",
-            (run_id, env_id, version_id, ifl_job_id, "running", llm_provider, llm_model, _now()),
+            """INSERT INTO runs
+               (id, env_id, version_id, requirement_version_id, ifl_job_id, status,
+                llm_provider, llm_model, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            (
+                run_id, env_id, version_id, requirement_version_id, ifl_job_id,
+                "running", llm_provider, llm_model, _now(),
+            ),
         )
     return run_id
 
@@ -354,11 +501,21 @@ def update_run_status_by_ifl_job_id(ifl_job_id: str, status: str) -> None:
         )
 
 
+def delete_run(run_id: str) -> bool:
+    """Delete one persisted test run without touching its environment or versions."""
+    with _session() as conn:
+        cursor = conn.execute("DELETE FROM runs WHERE id=?", (run_id,))
+        return cursor.rowcount > 0
+
+
 def _run_summary(row: sqlite3.Row) -> dict[str, Any]:
     coverage_pct = None
     if row["result_json"]:
         try:
-            coverage_pct = round(json.loads(row["result_json"]).get("final_coverage", 0.0) * 100, 1)
+            result = json.loads(row["result_json"])
+            coverage_pct = round(
+                result.get("raw_coverage", result.get("final_coverage", 0.0)) * 100, 1
+            )
         except (ValueError, TypeError, AttributeError):
             pass
     return {
@@ -374,8 +531,8 @@ def list_runs(env_id: str) -> list[dict[str, Any]]:
     （version_hash），讓執行紀錄的顯示名稱可以標出對應版本，不用另外查一次。"""
     with _session() as conn:
         rows = conn.execute(
-            "SELECT r.id, r.status, r.llm_provider, r.llm_model, r.created_at, r.finished_at, "
-            "r.result_json, r.version_id, v.source_hash AS version_hash "
+            "SELECT r.id, r.status, r.ifl_job_id, r.llm_provider, r.llm_model, r.created_at, r.finished_at, "
+            "r.result_json, r.version_id, r.requirement_version_id, v.source_hash AS version_hash "
             "FROM runs r JOIN versions v ON v.id = r.version_id "
             "WHERE r.env_id=? ORDER BY r.created_at DESC",
             (env_id,),
@@ -388,8 +545,10 @@ def list_runs(env_id: str) -> list[dict[str, Any]]:
                 "llm_provider": row["llm_provider"],
                 "llm_model": row["llm_model"],
                 "created_at": row["created_at"],
+                "ifl_job_id": row["ifl_job_id"],
                 "version_id": row["version_id"],
                 "version_hash": row["version_hash"],
+                "requirement_version_id": row["requirement_version_id"],
             })
         return out
 
@@ -408,6 +567,7 @@ def get_run(run_id: str) -> dict[str, Any] | None:
             "env_id": row["env_id"],
             "version_id": row["version_id"],
             "version_hash": row["version_hash"],
+            "requirement_version_id": row["requirement_version_id"],
             "ifl_job_id": row["ifl_job_id"],
             "status": row["status"],
             "llm_provider": row["llm_provider"],

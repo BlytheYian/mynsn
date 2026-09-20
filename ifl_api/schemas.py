@@ -94,6 +94,8 @@ class JobResultResponse(BaseModel):
     job_id: str
     converged: bool
     final_coverage: float
+    raw_coverage: float
+    feasible_coverage: float
     test_suite: list[dict]
     iteration_count: int
     total_tokens: int
@@ -106,3 +108,4 @@ class JobResultResponse(BaseModel):
     gap_coverage_map: dict
     decision_truth_tables: dict
     probe_records: list[dict]
+    visualization_events: list[dict] = Field(default_factory=list)

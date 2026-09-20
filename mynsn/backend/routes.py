@@ -25,6 +25,9 @@ from .schemas import (
     GenerateCodeResponse,
     GenerateRequest,
     LLMSettings,
+    ParseRequirementsRequest,
+    ParseRequirementsResponse,
+    RequirementItem,
     SuggestParamsRequest,
     SuggestParamsResponse,
     TestConnectionRequest,
@@ -60,7 +63,6 @@ async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
                 name=name,
                 signature=suggest.build_signature(name, param_types),
                 param_types=param_types,
-                suggested_bounds=suggest.suggest_bounds(req.source_code, param_types),
                 free_vars=suggest.list_free_vars(req.source_code, name),
             )
         )
@@ -123,21 +125,18 @@ async def test_llm_connection(req: TestConnectionRequest) -> TestConnectionRespo
 
 @router.post("/suggest-params", response_model=SuggestParamsResponse)
 async def suggest_params(req: SuggestParamsRequest) -> SuggestParamsResponse:
-    # 先用既有的 ast 分析拿到「真正的」參數名稱與型別當底——AI 只負責錦上添花
-    # （猜更合理的數值範圍、補一句情境描述），AI 回傳格式不對或漏掉某個參數時
-    # 都退回這組既有的規則式結果，不會讓整個功能因為 AI 亂回而掛掉。
-    fn_types = suggest.infer_param_types(req.source_code, req.func_name)
-    if not fn_types:
-        raise HTTPException(404, f"在程式碼中找不到函式 {req.func_name} 或它沒有參數")
+    requirements = req.requirements.strip()
+    if not requirements:
+        raise HTTPException(400, "請先用自然語言輸入需求規格")
+    if not req.parameter_names:
+        raise HTTPException(400, "沒有可分析的參數")
     if req.llm.provider != "ollama" and not req.llm.api_key:
         raise HTTPException(400, "請先在「設定」頁面填 API 金鑰")
 
-    fallback_bounds = suggest.suggest_bounds(req.source_code, fn_types)
     try:
-        raw = await codegen.suggest_params_from_code(
-            req.source_code,
-            req.func_name,
-            list(fn_types.keys()),
+        raw = await codegen.suggest_params_from_requirements(
+            requirements,
+            req.parameter_names,
             req.llm.provider,
             req.llm.model,
             req.llm.api_key,
@@ -152,24 +151,55 @@ async def suggest_params(req: SuggestParamsRequest) -> SuggestParamsResponse:
 
     ai_params = raw.get("params") if isinstance(raw, dict) else None
     domain_types: dict[str, str] = {}
-    domain_bounds: dict[str, list[int]] = {}
-    for name, fallback_type in fn_types.items():
+    domain_bounds: dict[str, list[int | float]] = {}
+    for name in req.parameter_names:
         info = ai_params.get(name) if isinstance(ai_params, dict) else None
         info = info if isinstance(info, dict) else {}
         typ = info.get("type")
-        domain_types[name] = typ if typ in ("int", "bool", "float") else fallback_type
+        if typ in ("int", "bool", "float"):
+            domain_types[name] = typ
         lo, hi = info.get("min"), info.get("max")
         if isinstance(lo, (int, float)) and isinstance(hi, (int, float)):
-            domain_bounds[name] = [int(lo), int(hi)]
-        else:
-            domain_bounds[name] = fallback_bounds.get(name, [0, 100])
+            domain_bounds[name] = [lo, hi]
 
-    domain_context = raw.get("domain_context", "") if isinstance(raw, dict) else ""
     return SuggestParamsResponse(
         domain_types=domain_types,
         domain_bounds=domain_bounds,
-        domain_context=str(domain_context)[:300],
     )
+
+
+@router.post("/parse-requirements", response_model=ParseRequirementsResponse)
+async def parse_requirements(req: ParseRequirementsRequest) -> ParseRequirementsResponse:
+    requirements = req.requirements.strip()
+    if not requirements:
+        raise HTTPException(400, "請先用自然語言輸入需求規格")
+    if req.llm.provider != "ollama" and not req.llm.api_key:
+        raise HTTPException(400, "請先在「設定」頁面填 API 金鑰")
+    try:
+        raw = await codegen.parse_requirements(
+            requirements, req.parameter_names, req.llm.provider, req.llm.model,
+            req.llm.api_key, req.llm.base_url,
+        )
+        raw_requirements = raw.get("requirements", []) if isinstance(raw, dict) else []
+        normalized_requirements = []
+        for item in raw_requirements:
+            if not isinstance(item, dict):
+                continue
+            normalized = dict(item)
+            logic = normalized.get("logic")
+            if isinstance(logic, str) and logic.strip():
+                normalized["logic"] = {"operator": "ATOM", "expression": logic.strip()}
+            normalized_requirements.append(normalized)
+        parsed = [RequirementItem.model_validate(item) for item in normalized_requirements]
+        ambiguities = raw.get("ambiguities", []) if isinstance(raw, dict) else []
+        ambiguities = [x.strip() for x in ambiguities if isinstance(x, str) and x.strip()]
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(exc.response.status_code, f"呼叫 AI 失敗：{exc.response.text}") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, f"無法連線到 AI 服務：{exc}") from exc
+    except (ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(502, f"AI 回傳的需求格式看不懂，請重試：{exc}") from exc
+    return ParseRequirementsResponse(requirements=parsed, ambiguities=ambiguities)
 
 
 @router.post("/explain-gap", response_model=ExplainGapResponse)
@@ -302,16 +332,21 @@ def build_result_summary(raw: dict) -> dict:
     `/api/jobs/{id}/result`（即時代理）跟 `/api/runs/{id}`（讀存檔快照）都要用同一套算法。
     """
     total = len(raw.get("test_suite", []))
-    coverage_pct = round(raw.get("final_coverage", 0.0) * 100, 1)
+    raw_coverage_pct = round(raw.get("raw_coverage", raw.get("final_coverage", 0.0)) * 100, 1)
+    feasible_coverage_pct = round(
+        raw.get("feasible_coverage", raw.get("final_coverage", 0.0)) * 100, 1
+    )
     converged = bool(raw.get("converged", False))
     headline = (
-        f"已產生 {total} 組測試資料，達成 {coverage_pct}% MC/DC 覆蓋率"
+        f"已產生 {total} 組測試資料，可行 MC/DC {feasible_coverage_pct}%，Raw MC/DC {raw_coverage_pct}%"
         if converged
-        else f"已產生 {total} 組測試資料，覆蓋率 {coverage_pct}%（在迭代上限內尚未完全達標）"
+        else f"已產生 {total} 組測試資料，Raw MC/DC {raw_coverage_pct}%（在迭代上限內尚未完全達標）"
     )
     summary = {
         "converged": converged,
-        "coverage_pct": coverage_pct,
+        "coverage_pct": raw_coverage_pct,
+        "raw_coverage_pct": raw_coverage_pct,
+        "feasible_coverage_pct": feasible_coverage_pct,
         "test_case_count": total,
         "iteration_count": raw.get("iteration_count", 0),
         "headline": headline,

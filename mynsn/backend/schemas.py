@@ -14,7 +14,6 @@ class FunctionInfo(BaseModel):
     name: str
     signature: str
     param_types: dict[str, str]
-    suggested_bounds: dict[str, list[int]]
     free_vars: list[str] = []
 
 
@@ -73,15 +72,34 @@ class TestConnectionResponse(BaseModel):
 
 
 class SuggestParamsRequest(BaseModel):
-    source_code: str
-    func_name: str
+    requirements: str
+    parameter_names: list[str]
     llm: LLMSettings = Field(default_factory=LLMSettings)
 
 
 class SuggestParamsResponse(BaseModel):
     domain_types: dict[str, str]
-    domain_bounds: dict[str, list[int]]
-    domain_context: str = ""
+    domain_bounds: dict[str, list[int | float]]
+
+
+class RequirementItem(BaseModel):
+    id: str
+    category: Literal["input", "behavior", "boundary"]
+    statement: str
+    source_quote: str
+    parameters: list[str] = Field(default_factory=list)
+    logic: dict | None = None
+
+
+class ParseRequirementsRequest(BaseModel):
+    requirements: str
+    parameter_names: list[str]
+    llm: LLMSettings = Field(default_factory=LLMSettings)
+
+
+class ParseRequirementsResponse(BaseModel):
+    requirements: list[RequirementItem]
+    ambiguities: list[str] = Field(default_factory=list)
 
 
 class CreateEnvironmentRequest(BaseModel):
@@ -92,6 +110,7 @@ class CreateEnvironmentRequest(BaseModel):
     domain_context: str = ""
     domain_types: dict[str, str] = Field(default_factory=dict)
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
+    parsed_requirements: list[RequirementItem] = Field(default_factory=list)
     language: str = "python"
     # 目前引擎只有 MC/DC 一種測試；先讓環境記住這個欄位，未來加新測試類型時
     # 才不用再補一次 schema migration。
@@ -105,6 +124,7 @@ class UpdateEnvironmentSourceRequest(BaseModel):
     domain_context: str = ""
     domain_types: dict[str, str] = Field(default_factory=dict)
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
+    parsed_requirements: list[RequirementItem] = Field(default_factory=list)
 
 
 class CreateRunRequest(BaseModel):

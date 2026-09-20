@@ -12,11 +12,17 @@
     --brand-ink: #ffffff; --ok: #16a34a; --pending: #b45309; --bad: #dc2626;
   }
   * { box-sizing: border-box; }
+  /* 全站隱藏捲軸視覺（功能仍在，滑鼠滾輪／觸控板照常捲動），三種引擎各自的隱藏寫法都要蓋到。 */
+  * { scrollbar-width: none; -ms-overflow-style: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; }
 
   .hidden { display:none !important; }
 
-  .app { display:flex; flex-direction:column; min-height:100vh; }
+  /* height（不是 min-height）：把整個 app 釘死在視窗高度，內容太高時只讓
+     .content（右側主要內容區，已經有 overflow-y:auto）自己捲動，.sidebar
+     維持固定高度、不會被拖著一起捲走。 */
+  .app { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
 
   .layout { display:flex; flex:1; min-height:0; }
 
@@ -142,6 +148,18 @@
      textarea 之下，半透明所以底下文字看得到，跟 IDE 的「跳到定義」效果類似。 */
   .func-highlight { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .func-highlight .band { position:absolute; left:0; right:0; background:rgba(var(--brand-rgb), .12); border-left:3px solid var(--brand); }
+  .execution-highlight { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
+  .execution-highlight .line { position:absolute; left:0; right:0; background:rgba(6,182,212,.18); border-left:4px solid #06b6d4; box-shadow:inset 0 1px rgba(6,182,212,.14), inset 0 -1px rgba(6,182,212,.14); }
+  /* 樁標記直接插進 code-highlight-locked 的文字內容裡（見 highlightPython 的
+     insertAt），不是疊在上面的獨立圖層——用 inline-flex 讓它跟著周圍文字一起
+     排版、一起捲動，不用另外算 col_offset 對應的像素位置。 */
+  .instrumentation-tag {
+    display:inline-flex; align-items:center; white-space:nowrap; vertical-align:middle;
+    margin-right:2px; padding:0 4px; background:var(--brand); color:#fff; font-weight:700;
+    font-size:10px; line-height:1.4; border-radius:3px; box-shadow:0 1px 3px rgba(var(--brand-rgb),.35);
+    animation:probe-pop .28s ease-out both;
+  }
+  @keyframes probe-pop { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:none; } }
   .tok-keyword { color:#D74D65; font-weight:600; }
   .tok-string { color:#2bca65; }
   .tok-comment { color:#94a3b8; font-style:italic; }
@@ -157,10 +175,19 @@
   .report-section-title { font-size:13px; font-weight:700; color:var(--ink); margin:0 0 10px; }
   .report-section-title:not(:first-child) { margin-top:26px; }
   .report-hint { font-size:12px; color:#94a3b8; margin:-6px 0 12px; }
-  .gap-card { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
-  .gap-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-  .gap-expr { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size:12.5px; color:var(--ink); }
-  .gap-direction { color:#94a3b8; font-size:12px; margin-left:6px; }
+  /* 缺口覆蓋明細改成表格：一列一個條件，True→False／False→True 兩欄各自是可
+     點擊的狀態徽章，點下去才在同一列底下展開需求追溯／滿足的測試案例。 */
+  .gap-table { width:100%; border-collapse:collapse; margin-bottom:6px; }
+  .gap-table th {
+    text-align:left; font-size:11px; font-weight:700; color:var(--sub); text-transform:uppercase;
+    letter-spacing:.04em; padding:6px 10px; border-bottom:1px solid var(--line);
+  }
+  .gap-table td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .gap-row:hover { background:#f8fafc; }
+  .gap-row-expr { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size:12.5px; color:var(--ink); }
+  .gap-cell-btn { border:none; cursor:pointer; font:inherit; }
+  .gap-detail-row.hidden { display:none; }
+  .gap-detail-row td { background:#f8fafc; padding:10px 16px; }
   .gap-status-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
   .gap-status-badge.covered { background:#dcfce7; color:#15803d; }
   .gap-status-badge.infeasible { background:#f1f5f9; color:#64748b; }
@@ -214,12 +241,43 @@
   }
   #env-picker { max-width:360px; }
 
-  /* ── 版本分頁：左邊 git-log 風格的時間軸，右邊顯示點到的那個版本跟上一版的差異。
-     用 brand color 畫提交點跟連接線，呼應「像 git」的要求。────────────────────── */
-  .versions-layout { display:flex; gap:24px; align-items:flex-start; height:100%; }
-  .versions-timeline-col { flex:0 0 260px; overflow-y:auto; max-height:100%; }
-  .versions-diff-col { flex:1; min-width:0; overflow-y:auto; max-height:100%; }
-  .version-row { display:flex; gap:10px; padding:6px 4px; cursor:pointer; border-radius:8px; }
+  /* ── 版本分頁：程式碼區（差異）佔滿版面，版本時間軸收成貼右邊界的一排細灰線，
+     hover 才彈開變成完整時間軸；游標在展開的時間軸上下移動時，離游標近的那一筆
+     會放大（類似錶盤指針效果），目前選中的版本本身也比其他略大。────────────── */
+  .versions-layout { position:relative; height:100%; }
+  .versions-diff-col { height:100%; overflow-y:auto; padding-right:26px; }
+
+  .versions-rail {
+    position:absolute; top:0; right:0; bottom:0; width:16px; overflow:visible;
+    z-index:5; transition:width .22s cubic-bezier(.4,0,.2,1);
+  }
+  .versions-rail:hover { width:270px; }
+  /* 收合時的細線：集中在垂直置中，不撐滿整條軌道的上下範圍。 */
+  .versions-rail-ticks {
+    position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:7px; transition:opacity .15s; pointer-events:none;
+  }
+  .versions-rail:hover .versions-rail-ticks { opacity:0; }
+  .versions-rail-tick { width:3px; height:12px; border-radius:2px; background:var(--line); flex-shrink:0; }
+  .versions-rail-tick.tick-head { background:var(--brand); }
+  /* 白底框大小跟著現有時間軸內容走（height:auto，由裡面實際有幾筆版本決定），
+     不是固定撐滿整條軌道的高度；用 top:50%+translateY 保持垂直置中，版本筆數
+     多到超過可視高度時才用 max-height 頂住、內部改捲動。overflow 只設 y，
+     並用足夠的左右 padding 當緩衝，放大效果才不會被自己的邊界裁掉
+     （見下方 .version-row 註解）。 */
+  .versions-rail-panel {
+    position:absolute; top:50%; right:0; width:270px; max-height:92%;
+    transform:translateY(-50%);
+    background:#fff; border-radius:14px;
+    opacity:0; pointer-events:none; transition:opacity .18s;
+    overflow-y:auto; overflow-x:visible; padding:14px 22px 14px 34px;
+  }
+  .versions-rail:hover .versions-rail-panel { opacity:1; pointer-events:auto; }
+  .version-row {
+    display:flex; gap:10px; padding:6px 8px; cursor:pointer; border-radius:8px;
+    transform-origin:center center; transition:transform .12s ease-out, background .12s;
+  }
   .version-row:hover { background:#f8fafc; }
   .version-row.active { background:var(--brand-tint); }
   .version-dot-col { display:flex; flex-direction:column; align-items:center; flex-shrink:0; width:12px; padding-top:3px; }
@@ -228,6 +286,31 @@
   .version-line { width:2px; flex:1; min-height:18px; background:var(--line); margin-top:2px; }
   .version-hash { font-size:12px; font-weight:600; color:var(--ink); }
   .version-info { min-width:0; padding-bottom:14px; }
+
+  /* ── diff 檢視：刻意跟「原始碼」分頁同一套排版（行號欄＋highlightPython() 語法
+     上色），只是多疊一層逐行 +/- 底色，不是另外設計一套新樣式。────────────── */
+  .diff-viewer {
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size:12.5px; line-height:1.6; background:#fff;
+    border:1px solid var(--line); border-radius:10px; overflow:hidden;
+  }
+  .diff-row { display:flex; }
+  .diff-row.diff-row-add { background:rgba(22,163,74,.10); }
+  .diff-row.diff-row-del { background:rgba(220,38,38,.10); }
+  .diff-lineno {
+    flex-shrink:0; width:38px; padding:0 6px; text-align:right; color:#94a3b8;
+    background:#f8fafc; border-right:1px solid var(--line); user-select:none; white-space:pre;
+  }
+  .diff-row-add .diff-lineno { color:#16a34a; }
+  .diff-row-del .diff-lineno { color:#dc2626; }
+  .diff-marker { flex-shrink:0; width:18px; text-align:center; user-select:none; }
+  .diff-row-add .diff-marker { color:#16a34a; font-weight:700; }
+  .diff-row-del .diff-marker { color:#dc2626; font-weight:700; }
+  .diff-code { flex:1; min-width:0; padding:0 12px 0 0; white-space:pre; color:var(--ink); }
+  .diff-hunk-row {
+    padding:5px 14px; color:#94a3b8; font-size:11.5px; background:#f8fafc;
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
 
   /* ── 覆蓋率趨勢折線圖：純 SVG，單一序列不需要圖例，用 brand color 畫線＋資料點 ── */
   #coverage-trend-chart { margin:6px 0 18px; }
@@ -283,6 +366,21 @@
   .btn-text-icon:hover:not(:disabled) { color:#d57c98; }
   .btn-text-icon:disabled { opacity:.5; cursor:not-allowed; }
   .warning { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:8px; padding:10px 12px; font-size:12.5px; margin-top:12px; }
+  /* ── 需求分頁：跟缺口覆蓋明細同一套表格語彙，一列一條解析出來的需求。──────── */
+  .req-table { width:100%; border-collapse:collapse; }
+  .req-table th {
+    text-align:left; font-size:11px; font-weight:700; color:var(--sub); text-transform:uppercase;
+    letter-spacing:.04em; padding:6px 10px; border-bottom:1px solid var(--line);
+  }
+  .req-table td { padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:12.5px; }
+  .req-table tr:hover { background:#f8fafc; }
+  .req-category-badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+  .req-category-badge.input { background:#e0f2fe; color:#075985; }
+  .req-category-badge.behavior { background:var(--brand-tint); color:var(--brand-dark); }
+  .req-category-badge.boundary { background:#fef3c7; color:#92400e; }
+  .req-statement { color:var(--ink); line-height:1.5; }
+  .req-statement-id { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; color:#94a3b8; margin-right:6px; }
+  .req-params code { background:#f8fafc; padding:1px 5px; border-radius:4px; font-size:11.5px; margin:0 3px 3px 0; display:inline-block; }
   .error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:8px; padding:10px 12px; font-size:12.5px; margin-top:12px; }
   .success-msg { background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; border-radius:8px; padding:10px 12px; font-size:12.5px; margin-top:6px; }
   .summary-line { font-size:13px; color:var(--sub); margin-bottom:14px; }
@@ -314,6 +412,69 @@
   #progress-console, #advanced-json { white-space:pre-wrap; word-break:break-all; overflow-x:hidden; overflow-y:auto; }
   #progress-console { max-height:220px; }
   .bool-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; background:var(--brand-tint); color:var(--brand-dark); }
+
+  /* 測試生成視覺化：即時串流與歷史重播共用同一個狀態播放器。 */
+  .test-code-surface { flex:1; min-width:0; position:relative; display:flex; overflow:hidden; }
+  #step-progress.active { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+  #step-progress > .step-panel-title, #step-progress > .pbar-bg, #step-progress > #progress-text,
+  #step-progress > .row, #step-progress > details { display:none; }
+  .test-viz-sidebar { width:100%; height:100%; min-width:0; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
+  .viz-header { min-height:48px; padding:10px 12px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+  .viz-title-copy { flex:1; min-width:0; }
+  .viz-title { font-size:13px; font-weight:800; }
+  .viz-mode { display:flex; align-items:center; gap:5px; margin-top:2px; font-size:11px; color:var(--sub); }
+  .viz-live-dot { width:7px; height:7px; border-radius:50%; background:#94a3b8; }
+  .viz-live-dot.live { background:var(--ok); box-shadow:0 0 0 4px rgba(22,163,74,.12); animation:vizPulse 1.4s infinite; }
+  @keyframes vizPulse { 50% { box-shadow:0 0 0 7px rgba(22,163,74,0); } }
+  .viz-collapse { width:28px; height:28px; padding:0; border:0; border-radius:7px; background:#f8fafc; color:var(--sub); cursor:pointer; }
+  .viz-cancel { width:28px; height:28px; padding:0; flex:0 0 auto !important; font-size:16px; }
+  .viz-body { flex:1; min-height:0; overflow:auto; padding:12px; }
+  .viz-section { padding:11px 0; border-bottom:1px solid #f1f5f9; }
+  .viz-section:first-child { padding-top:0; }
+  .viz-section-title { font-size:11px; font-weight:800; color:var(--sub); letter-spacing:.04em; text-transform:uppercase; margin-bottom:9px; }
+  .ifl-pipeline { width:100%; height:92px; display:block; overflow:visible; }
+  .ifl-flow-line { stroke:#cbd5e1; stroke-width:2; stroke-dasharray:5 5; }
+  .ifl-layer-node circle { fill:#f8fafc; stroke:#cbd5e1; stroke-width:2; transition:.25s; }
+  .ifl-layer-node text { fill:#64748b; font-size:10px; font-weight:700; text-anchor:middle; }
+  .ifl-layer-node.done circle { fill:#dcfce7; stroke:#22c55e; }
+  .ifl-layer-node.active circle { fill:var(--brand-tint); stroke:var(--brand); stroke-width:3; filter:drop-shadow(0 0 5px rgba(var(--brand-rgb),.35)); }
+  .ifl-layer-node.active { animation:vizNodePulse 1.2s ease-in-out infinite; transform-origin:center; }
+  @keyframes vizNodePulse { 50% { opacity:.68; } }
+  .viz-current { background:#f8fafc; border-radius:10px; padding:9px 10px; }
+  .viz-current-main { font-size:12.5px; font-weight:750; color:var(--ink); }
+  .viz-current-sub { font-size:11px; color:var(--sub); margin-top:3px; }
+  .viz-coverage-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .viz-coverage { background:#fff; border:1px solid var(--line); border-radius:8px; padding:7px; }
+  .viz-coverage strong { display:block; color:var(--brand); font-size:15px; }
+  .viz-coverage span { font-size:10px; color:var(--sub); }
+  .viz-matrix { display:grid; grid-template-columns:minmax(0,1fr) 42px 42px; font-size:11px; }
+  .viz-matrix > div { padding:5px 4px; border-bottom:1px solid #f1f5f9; }
+  .viz-matrix-head { color:#94a3b8; font-weight:700; }
+  .viz-condition { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-family:ui-monospace,Consolas,monospace; }
+  .viz-obligation { text-align:center; border-radius:5px; font-weight:800; }
+  .viz-obligation.pending { color:#94a3b8; }
+  .viz-obligation.active { color:#92400e; background:#fef3c7; animation:vizNodePulse 1s infinite; }
+  .viz-obligation.covered { color:#15803d; background:#dcfce7; }
+  .viz-obligation.infeasible { color:#64748b; background:#f1f5f9; }
+  .viz-obligation.unknown, .viz-obligation.gate_exhausted, .viz-obligation.uncovered { color:#991b1b; background:#fee2e2; }
+  .viz-candidate { border:1px solid var(--line); border-radius:10px; padding:9px 10px; margin-top:7px; animation:vizCardIn .25s ease-out; }
+  @keyframes vizCardIn { from { opacity:0; transform:translateY(6px); } }
+  .viz-candidate-head { display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:800; }
+  .viz-candidate-status { color:var(--brand); }
+  .viz-candidate-values { margin-top:6px; font:10.5px/1.55 ui-monospace,Consolas,monospace; color:#475569; word-break:break-word; }
+  .viz-empty { color:#94a3b8; font-size:11px; line-height:1.5; }
+  .replay-controls { padding:10px 12px; border-top:1px solid var(--line); background:#fff; }
+  .replay-buttons { display:flex; align-items:center; gap:5px; }
+  .replay-btn { width:29px; height:29px; padding:0; border:1px solid var(--line); border-radius:7px; background:#fff; cursor:pointer; color:#475569; }
+  .replay-btn:hover { border-color:var(--brand); color:var(--brand); }
+  .replay-speed { width:58px; padding:5px; font-size:11px; margin-left:auto; }
+  .replay-timeline { padding:0; margin-top:8px; accent-color:var(--brand); }
+  .replay-meta { display:flex; justify-content:space-between; margin-top:4px; color:#94a3b8; font-size:10px; }
+  .report-replay-btn { flex:0 0 auto !important; padding:8px 12px; }
+  .report-run-action { width:36px; height:36px; padding:0; flex:0 0 auto !important; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:8px; background:#dc2626; color:#fff; cursor:pointer; }
+  .report-run-action:hover { background:#b91c1c; }
+  .report-run-action:disabled { opacity:.45; cursor:not-allowed; }
+  .report-run-action svg { width:17px; height:17px; fill:currentColor; }
 
   .status-badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:600; }
   .status-succeeded { background:#dcfce7; color:#16a34a; }
@@ -401,9 +562,6 @@
 
     <div class="entry-right">
       <div class="entry-right-top">
-        <div class="entry-section-title" id="entry-right-top-title">程式碼來源</div>
-        <!-- 兩者互斥顯示：預設是來源四按鈕；點左邊「選擇已有環境」後，這裡動畫
-             切換成環境選擇器，不再各自佔一塊版面。 -->
         <div class="entry-tile-grid" id="entry-source-grid">
           <button type="button" class="entry-tile" id="btn-entry-upload">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
@@ -440,7 +598,8 @@
     <div class="code-panel-header">
       <div class="code-tabs">
         <button class="code-tab active" id="code-tab-edit" onclick="switchCodeTab('edit')">原始碼</button>
-        <button class="code-tab hidden" id="code-tab-locked" onclick="switchCodeTab('locked')">已鎖定</button>
+        <button class="code-tab hidden" id="code-tab-locked" onclick="switchCodeTab('locked')">測試</button>
+        <button class="code-tab hidden" id="code-tab-requirements" onclick="switchCodeTab('requirements')">需求</button>
         <button class="code-tab hidden" id="code-tab-versions" onclick="switchCodeTab('versions')">版本</button>
         <button class="code-tab hidden" id="code-tab-report" onclick="switchCodeTab('report')">測試報告</button>
       </div>
@@ -516,22 +675,71 @@
       </div>
     </div>
     <div class="code-editor-wrap hidden" id="code-pane-locked">
-      <div id="code-linenos-locked" class="code-linenos">1</div>
-      <div class="code-editor-area">
-        <pre id="code-highlight-locked" class="code-highlight" aria-hidden="true"></pre>
-        <div id="func-highlight-locked" class="func-highlight" aria-hidden="true"></div>
-        <textarea id="source-code-locked" class="code-editor" wrap="off" readonly spellcheck="false"></textarea>
+      <div class="test-code-surface">
+        <div id="code-linenos-locked" class="code-linenos">1</div>
+        <div class="code-editor-area">
+          <pre id="code-highlight-locked" class="code-highlight" aria-hidden="true"></pre>
+          <div id="func-highlight-locked" class="func-highlight" aria-hidden="true"></div>
+          <div id="execution-highlight-locked" class="execution-highlight" aria-hidden="true"></div>
+          <textarea id="source-code-locked" class="code-editor" wrap="off" readonly spellcheck="false"></textarea>
+        </div>
       </div>
+      <aside id="test-viz-sidebar" class="test-viz-sidebar" aria-label="IFL 測試生成視覺化">
+        <header class="viz-header">
+          <div class="viz-title-copy"><div class="viz-title">IFL 測試生成</div><div class="viz-mode"><span id="viz-live-dot" class="viz-live-dot"></span><span id="viz-mode-label">等待執行</span></div></div>
+          <button id="btn-collapse-viz" class="viz-collapse" type="button" title="收合側欄">›</button>
+        </header>
+        <div class="viz-body">
+          <section class="viz-section"><div class="viz-section-title">三層生成流程</div>
+            <svg class="ifl-pipeline" viewBox="0 0 306 92" role="img" aria-label="IFL 三層流程">
+              <line class="ifl-flow-line" x1="57" y1="35" x2="249" y2="35"/>
+              <g id="viz-layer-1" class="ifl-layer-node" transform="translate(57 35)"><circle r="25"/><text y="-2">Layer 1</text><text y="12">結構</text></g>
+              <g id="viz-layer-2" class="ifl-layer-node" transform="translate(153 35)"><circle r="25"/><text y="-2">Layer 2</text><text y="12">缺口</text></g>
+              <g id="viz-layer-3" class="ifl-layer-node" transform="translate(249 35)"><circle r="25"/><text y="-2">Layer 3</text><text y="12">生成</text></g>
+              <text id="viz-pipeline-caption" x="153" y="84" text-anchor="middle" font-size="10" fill="#64748b">尚未開始</text>
+            </svg>
+          </section>
+          <section class="viz-section"><div class="viz-section-title">目前工作</div><div class="viz-current">
+            <div id="viz-current-main" class="viz-current-main">等待開始生成測試</div><div id="viz-current-sub" class="viz-current-sub">Iteration 0</div>
+            <div class="viz-coverage-row"><div class="viz-coverage"><strong id="viz-raw-coverage">0%</strong><span>Raw MC/DC</span></div><div class="viz-coverage"><strong id="viz-feasible-coverage">0%</strong><span>Feasible MC/DC</span></div></div>
+          </div></section>
+          <section class="viz-section"><div class="viz-section-title">MC/DC 矩陣</div><div id="viz-matrix" class="viz-matrix"><div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div></div></section>
+          <section class="viz-section" style="border-bottom:0"><div class="viz-section-title">生成的測試案例</div><div id="viz-candidates"><div class="viz-empty">候選案例會隨生成逐步出現</div></div></section>
+        </div>
+        <footer class="replay-controls">
+          <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+          <input id="replay-timeline" class="replay-timeline" type="range" min="0" max="0" value="0" /><div class="replay-meta"><span id="replay-position">事件 0 / 0</span><button id="replay-live" class="btn-text-icon hidden" type="button">回到即時</button></div>
+        </footer>
+      </aside>
+    </div>
+    <div class="report-pane hidden" id="code-pane-requirements">
+      <div class="report-section-title" style="margin-top:0;">需求解析結果</div>
+      <div class="row" id="requirements-version-row" style="margin-top:0; margin-bottom:14px;">
+        <div>
+          <label class="lbl">需求版本</label>
+          <select id="requirements-version-picker"></select>
+        </div>
+      </div>
+      <div class="report-hint" id="requirements-used-in"></div>
+      <div class="report-hint" id="requirements-empty-hint">
+        尚未解析任何需求。回到右側「確認測試對象」步驟，在「需求規格」填入自然語言描述，按「AI 從需求轉換」。
+      </div>
+      <div id="requirement-ambiguities-tab" class="warning hidden" style="margin-bottom:12px;"></div>
+      <table class="req-table hidden" id="requirements-table">
+        <thead><tr><th>分類</th><th>需求描述</th><th>相關參數</th></tr></thead>
+        <tbody id="requirements-table-body"></tbody>
+      </table>
     </div>
     <div class="report-pane hidden" id="code-pane-versions">
       <div class="versions-layout">
-        <div class="versions-timeline-col">
-          <div class="report-section-title" style="margin-top:0;">版本歷程</div>
-          <div id="versions-timeline"></div>
-        </div>
         <div class="versions-diff-col">
-          <div class="report-section-title" style="margin-top:0;">與上一版的差異</div>
           <div id="versions-diff-area"></div>
+        </div>
+        <div class="versions-rail" id="versions-rail">
+          <div class="versions-rail-ticks" id="versions-rail-ticks"></div>
+          <div class="versions-rail-panel" id="versions-rail-panel">
+            <div id="versions-timeline"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -539,6 +747,8 @@
       <div class="row" id="report-run-picker-row" style="margin-top:0; align-items:center; gap:8px;">
         <label class="lbl" style="margin:0; flex:0 0 auto;">執行紀錄</label>
         <select id="report-run-picker" style="flex:1;"></select>
+        <button id="btn-replay-report-run" type="button" class="btn btn-ghost report-replay-btn" disabled>重播生成過程</button>
+        <button id="btn-report-run-action" type="button" class="report-run-action" disabled aria-label="刪除測試" title="刪除測試"></button>
       </div>
       <div class="report-section-title" style="margin-top:0;">覆蓋率趨勢</div>
       <div id="coverage-trend-chart"></div>
@@ -583,14 +793,18 @@
         <div id="step2-target-label" class="hint" style="margin-top:0;"></div>
         <div id="free-vars-warning" class="warning hidden"></div>
         <br>
-        <label class="lbl">情境說明</label>
-        <textarea id="domain-context" rows="2" placeholder="例：這是流感疫苗接種資格判斷，age 是病患年齡，日期單位是天"></textarea>
+        <label class="lbl">需求規格</label>
+        <textarea id="domain-context" rows="3" placeholder="請用自然語言描述各參數的意義、型別與有效範圍。例：age 是病患年齡，須為 0 到 120 的整數。"></textarea>
+        <div id="requirement-summary-hint" class="hint hidden" style="margin-top:6px;"></div>
 
         <div class="row" style="margin-top:14px; align-items:center; gap:8px; justify-content:space-between;">
           <label class="lbl" style="margin:0;">參數設定</label>
+          <select id="requirement-ai-history-picker" style="max-width:190px; padding:6px 8px; font-size:12px;" disabled>
+            <option value="">歷史需求…</option>
+          </select>
           <button id="btn-suggest-params" type="button" class="btn-text-icon">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            AI 生成
+            AI 從需求轉換
           </button>
         </div>
         <div id="suggest-params-error" class="error hidden" style="margin-top:6px;"></div>
@@ -663,7 +877,9 @@
       <div class="step-panel-title">結果</div>
         <div id="result-headline" class="headline"></div>
         <div class="stat-row">
-          <div class="stat"><div class="stat-num" id="stat-coverage">-</div><div class="stat-label">MC/DC 覆蓋率</div></div>
+          <div class="stat"><div class="stat-num" id="stat-coverage">-</div><div class="stat-label">Raw MC/DC</div></div>
+          <div class="stat"><div class="stat-num" id="stat-feasible-coverage">-</div><div class="stat-label">可行 MC/DC</div></div>
+          <div class="stat"><div class="stat-num" id="stat-trace-coverage">-</div><div class="stat-label">具需求追溯</div></div>
           <div class="stat"><div class="stat-num" id="stat-cases">-</div><div class="stat-label">測試案例數</div></div>
           <div class="stat"><div class="stat-num" id="stat-iters">-</div><div class="stat-label">迭代次數</div></div>
         </div>
@@ -762,6 +978,12 @@
         <button id="btn-settings-save" class="btn btn-primary" style="flex:0 0 auto;">儲存設定</button>
         <span id="settings-saved-msg" class="hint hidden" style="margin:0;">已儲存設定</span>
       </div>
+
+      <div class="settings-block" style="margin-top:20px; padding-top:20px; border-top:1px solid var(--line);">
+        <label class="lbl">前端樣式</label>
+        <div class="hint" style="margin:0 0 8px;">目前使用的是更改版本後的新樣式（分頁式程式碼區、缺口表格、需求版本控制等）。</div>
+        <a href="index_classic.html" class="btn btn-ghost" style="width:auto; display:inline-block;">切換為當前的前端樣式 →</a>
+      </div>
     </div>
   </section>
 
@@ -781,6 +1003,512 @@ let currentStep = 1;
 // 用來判斷常駐報告分頁要不要顯示、送出測試時要建立環境還是更新既有環境。
 let currentEnvId = null;
 let currentRunId = null;
+let parsedRequirements = [];
+let requirementAmbiguities = [];
+const REQUIREMENT_DRAFTS_KEY = 'mynsn.requirementDrafts.v1';
+
+// ── IFL 視覺化播放器 ─────────────────────────────────────────────
+// 即時串流與歷史結果都轉成同一種事件，再由 reducer 還原畫面。
+function initialVizState() {
+  return { runStatus:'idle', activeLayer:null, stage:'', iteration:0, activeObligationId:null,
+    obligations:{}, candidates:[], rawCoverage:0, feasibleCoverage:0, lastSequence:0,
+    instrumented:0, instrumentationTotal:0, instrumentedCondition:null,
+    executedLines:[], activeTestId:null, instrumentedProbes:[],
+    llmAttempt:null, retryReason:null, maskPatch:null };
+}
+
+const vizReplay = { events:[], cursor:-1, state:initialVizState(), playing:false, speed:1,
+  timer:null, liveTimer:null, pendingDoneJobId:null,
+  mode:'idle', followLive:true, latestRaw:null, autoAdvance:false };
+
+function cloneVizState(state) {
+  return { ...state, obligations:{...state.obligations}, candidates:[...state.candidates],
+    instrumentedProbes:[...state.instrumentedProbes] };
+}
+
+function reduceVizEvent(state, event) {
+  const next = cloneVizState(state);
+  next.lastSequence = event.sequence || next.lastSequence;
+  if (event.iteration != null) next.iteration = event.iteration;
+  if (event.layer != null) next.activeLayer = event.layer;
+  if (event.stage) next.stage = event.stage;
+  const p = event.payload || {};
+  if (event.type === 'run_started') next.runStatus = 'running';
+  if (event.type === 'instrumentation_started') {
+    next.instrumented = 0;
+    next.instrumentationTotal = p.total || 0;
+    next.instrumentedCondition = null;
+  }
+  if (event.type === 'condition_instrumented') {
+    next.instrumented = p.index || next.instrumented + 1;
+    next.instrumentationTotal = p.total || next.instrumentationTotal;
+    next.instrumentedCondition = p;
+    if (!next.instrumentedProbes.some((probe) => probe.condition_id === p.condition_id)) {
+      next.instrumentedProbes.push(p);
+    }
+  }
+  if (event.type === 'obligations_created') {
+    p.obligations.forEach((o) => { next.obligations[o.id] = {...o, status:o.status || 'pending'}; });
+  }
+  if (event.type === 'gap_selected') {
+    // 黃點只代表「此刻正在處理」；切換目標時，上一個未取得終態的 active
+    // 必須回到 pending，不能讓多個歷史目標一直累積成黃點。
+    if (next.activeObligationId && next.obligations[next.activeObligationId]?.status === 'active') {
+      next.obligations[next.activeObligationId] = {...next.obligations[next.activeObligationId], status:'pending'};
+    }
+    next.activeObligationId = p.obligation_id;
+    if (next.obligations[p.obligation_id]) next.obligations[p.obligation_id] = {...next.obligations[p.obligation_id], status:'active'};
+    // 換目標了，前一個 gap 的重試/修補訊息不該再顯示
+    next.llmAttempt = null; next.retryReason = null; next.maskPatch = null;
+  }
+  if (event.type === 'candidate_generated') { next.candidates.push(p); next.llmAttempt = null; }
+  if (event.type === 'test_executed') {
+    next.executedLines = Array.isArray(p.executed_lines) ? p.executed_lines : [];
+    next.activeTestId = p.test_id || null;
+  }
+  if (event.type === 'obligation_resolved' && next.obligations[p.obligation_id]) {
+    next.obligations[p.obligation_id] = {...next.obligations[p.obligation_id], status:p.status, test_case:p.test_case || null};
+  }
+  // 這三種事件填補 gap_selected → candidate_generated 之間的沉默期：
+  // Z3 重算/模式升級（smt_retry）、耦合欄位逐一修補（mask_patch_progress）、
+  // LLM 呼叫與內部重試（llm_attempt）。沒有它們，這段真正在算東西的空檔
+  // 在畫面上就是 Layer 2 停在原地不動。
+  if (event.type === 'smt_retry') { next.retryReason = p.reason || null; next.maskPatch = null; }
+  if (event.type === 'mask_patch_progress') { next.maskPatch = {...p}; next.retryReason = null; }
+  if (event.type === 'llm_attempt') { next.llmAttempt = {...p}; }
+  if (event.type === 'coverage_updated') {
+    next.rawCoverage = Number(p.raw || 0);
+    next.feasibleCoverage = Number(p.feasible || 0);
+  }
+  if (event.type === 'run_completed') { next.runStatus='completed'; next.activeLayer=null; next.stage='completed'; }
+  if (event.type === 'run_failed') { next.runStatus='failed'; next.activeLayer=null; next.stage='failed'; }
+  return next;
+}
+
+function vizEvent(type, layer, stage, iteration, payload={}) {
+  return { schema_version:1, sequence:vizReplay.events.length + 1, type, layer, stage, iteration, payload };
+}
+
+// refreshLockedCodeEditor() 整個重寫 code-highlight-locked 的 innerHTML，樁標記
+// 的 CSS 進場動畫（probe-pop）會在每一次重寫時對「所有」標籤重播一次——如果
+// 每個事件（test_executed 一輪就兩次）都無條件呼叫，早就插好的樁也會跟著一直
+// 閃。插樁只在一開始的插樁階段會變多，之後整場都不會再變，所以只在探針數量
+// 真的改變時才重新產生，其餘事件完全不用動這塊。
+let _lastHighlightedProbeCount = -1;
+
+function renderVizState(state) {
+  [1,2,3].forEach((layer) => {
+    const node = $(`viz-layer-${layer}`);
+    node.classList.toggle('active', state.activeLayer === layer);
+    node.classList.toggle('done', state.runStatus === 'completed' || (state.activeLayer != null && layer < state.activeLayer));
+  });
+  const captions = {structure:'解析 Decision 與 Conditions', instrumentation:'插入條件觀測點', instrumentation_done:'插樁完成', gap_analysis:'選擇 MC/DC 缺口',
+    mask_patch:'修補遮蔽欄位以確保可達性', test_generation:'生成候選測試', execution:'執行測試案例並記錄探針', validation:'執行並驗證 Independence Pair', completed:'生成完成', failed:'生成失敗'};
+  $('viz-pipeline-caption').textContent = captions[state.stage] || (state.runStatus === 'running' ? '引擎執行中' : '尚未開始');
+  const active = state.obligations[state.activeObligationId];
+  const instrumenting = state.stage === 'instrumentation' && state.instrumentedCondition;
+  $('viz-current-main').textContent = instrumenting ? `插樁 ${state.instrumentedCondition.condition_id} · ${state.instrumentedCondition.expression}` : active ? `${active.condition_id || ''} · ${active.expression || active.id} · ${active.direction || ''}` :
+    (state.runStatus === 'completed' ? '測試生成完成' : state.runStatus === 'running' ? '分析與生成測試中' : '等待開始生成測試');
+  // Layer 2 的 gap_selected 跟 Layer 3 的 candidate_generated 之間，真實運算
+  // （Z3 重算/模式升級、耦合欄位修補、LLM 呼叫retry）可能耗時數十秒；下面這段
+  // 把對應事件轉成一行進度文字，避免這段空檔在畫面上看起來像是卡住。
+  let subStatus = '';
+  if (state.llmAttempt) {
+    const a = state.llmAttempt;
+    const label = {calling:'呼叫中', network_error:'網路/連線錯誤，重試中', parse_error:'回應格式錯誤，重試中',
+      validation_failed:'不符合約束，重試中', success:'已取得合法案例'}[a.status] || a.status;
+    subStatus = `LLM${a.variable ? `（${a.variable}）` : ''} 第 ${a.attempt}/${a.max_attempts} 次嘗試・${label}`;
+  } else if (state.maskPatch) {
+    const m = state.maskPatch;
+    subStatus = `修補欄位 ${m.variable}（${m.index}/${m.total}）`;
+  } else if (state.retryReason) {
+    const label = {PATH_UNSAT:'路徑暫時不可行，調整模式重試', SMT_UNSAT_SKIPPED:'目前解已窮盡，暫時跳過',
+      SMT_TIMEOUT_SKIPPED:'Z3 求解逾時，暫時跳過', GATE_TEMP_SKIP:'嘗試次數已達上限，稍後再回來重試',
+      GATE_EXHAUSTED:'已放棄此缺口（GATE_EXHAUSTED）'}[state.retryReason] || state.retryReason;
+    subStatus = label;
+  }
+  $('viz-current-sub').textContent = state.stage === 'instrumentation' ? `觀測點 ${state.instrumented} / ${state.instrumentationTotal || '?'}` :
+    subStatus ? `Iteration ${state.iteration} ・ ${subStatus}` : `Iteration ${state.iteration}`;
+  $('viz-raw-coverage').textContent = `${Math.round(state.rawCoverage * 1000) / 10}%`;
+  $('viz-feasible-coverage').textContent = `${Math.round(state.feasibleCoverage * 1000) / 10}%`;
+  renderVizMatrix(state);
+  renderVizCandidates(state);
+  renderExecutedLines(state.executedLines);
+  // 樁標記是直接插進 code-highlight-locked 的內容裡（見 highlightPython 的
+  // insertAt），只有探針數量真的變了才重新產生，避免既有標籤跟著閃。
+  if (state.instrumentedProbes.length !== _lastHighlightedProbeCount) {
+    _lastHighlightedProbeCount = state.instrumentedProbes.length;
+    refreshLockedCodeEditor();
+  }
+  renderReplayControls();
+}
+
+function renderVizMatrix(state) {
+  const matrix = $('viz-matrix');
+  const groups = {};
+  Object.values(state.obligations).forEach((o) => {
+    const cid = o.condition_id || o.id;
+    if (!groups[cid]) groups[cid] = {expression:o.expression || cid};
+    groups[cid][o.direction] = o;
+  });
+  const rows = Object.entries(groups);
+  if (!rows.length) { matrix.innerHTML='<div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div>'; return; }
+  const cell = (o) => o ? `<div class="viz-obligation ${escapeHtml(o.status || 'pending')}" title="${escapeHtml(o.status || 'pending')}">${o.status === 'covered' ? '✓' : o.status === 'infeasible' ? '—' : o.status === 'active' ? '●' : o.status === 'pending' ? '○' : '!'}</div>` : '<div class="viz-obligation pending">○</div>';
+  matrix.innerHTML = '<div class="viz-matrix-head">Condition</div><div class="viz-matrix-head">T→F</div><div class="viz-matrix-head">F→T</div>' +
+    rows.map(([cid,g]) => `<div class="viz-condition" title="${escapeHtml(g.expression)}">${escapeHtml(cid)} · ${escapeHtml(g.expression)}</div>${cell(g.T2F)}${cell(g.F2T)}`).join('');
+}
+
+function renderVizCandidates(state) {
+  const el = $('viz-candidates');
+  if (!state.candidates.length) { el.innerHTML='<div class="viz-empty">候選案例會隨生成逐步出現</div>'; return; }
+  el.innerHTML = state.candidates.slice(-5).map((c, i) => {
+    const inputs = c.inputs || c.test_case || c;
+    const clean = Object.fromEntries(Object.entries(inputs).filter(([k]) => !k.startsWith('_') && !['test_id','status'].includes(k)));
+    return `<div class="viz-candidate"><div class="viz-candidate-head"><span>${escapeHtml(c.test_id || `T-${state.candidates.length - 4 + i}`)}</span><span class="viz-candidate-status">${escapeHtml(c.status || '候選')}</span></div><div class="viz-candidate-values">${escapeHtml(JSON.stringify(clean))}</div></div>`;
+  }).join('');
+}
+
+function renderReplayControls() {
+  const total = vizReplay.events.length;
+  $('replay-timeline').max = Math.max(0, total - 1);
+  $('replay-timeline').value = Math.max(0, vizReplay.cursor);
+  $('replay-position').textContent = `事件 ${Math.max(0, vizReplay.cursor + 1)} / ${total}`;
+  $('replay-play').textContent = vizReplay.playing ? 'Ⅱ' : '▶';
+  $('viz-mode-label').textContent = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成過程' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
+  $('viz-live-dot').classList.toggle('live', vizReplay.mode === 'live');
+  $('replay-live').classList.toggle('hidden', vizReplay.mode !== 'live' || vizReplay.followLive);
+}
+
+function pauseVizReplay() { vizReplay.playing=false; clearTimeout(vizReplay.timer); vizReplay.timer=null; renderReplayControls(); }
+function seekVizReplay(index) {
+  pauseVizReplay();
+  const target = Math.max(-1, Math.min(index, vizReplay.events.length - 1));
+  let state = initialVizState();
+  for (let i=0; i<=target; i++) state = reduceVizEvent(state, vizReplay.events[i]);
+  vizReplay.cursor=target; vizReplay.state=state; vizReplay.followLive = target === vizReplay.events.length - 1;
+  renderVizState(state);
+}
+function stepVizReplay() { if (vizReplay.cursor >= vizReplay.events.length - 1) { pauseVizReplay(); return false; } seekVizReplay(vizReplay.cursor + 1); return true; }
+function playVizReplay() {
+  if (vizReplay.playing) { pauseVizReplay(); return; }
+  if (vizReplay.cursor >= vizReplay.events.length - 1) seekVizReplay(-1);
+  vizReplay.playing=true; renderReplayControls();
+  const tick=()=>{
+    if (!vizReplay.playing) return;
+    if (!stepVizReplay()) {
+      if (vizReplay.autoAdvance) {
+        vizReplay.autoAdvance=false;
+        vizReplay.timer=setTimeout(()=>{ goToStep(5); switchCodeTab('report'); }, 500);
+      }
+      return;
+    }
+    vizReplay.playing=true;
+    vizReplay.timer=setTimeout(tick, 650 / vizReplay.speed);
+    renderReplayControls();
+  };
+  tick();
+}
+function loadVizEvents(events, mode='replay', autoplay=false) {
+  pauseVizReplay();
+  clearTimeout(vizReplay.liveTimer); vizReplay.liveTimer=null; vizReplay.pendingDoneJobId=null;
+  vizReplay.events=events.map((e,i)=>({...e, sequence:i+1})); vizReplay.cursor=-1;
+  vizReplay.state=initialVizState(); vizReplay.mode=mode; vizReplay.followLive=true;
+  vizReplay.autoAdvance = mode === 'evidence';
+  renderVizState(vizReplay.state);
+  if (autoplay) playVizReplay(); else if (mode === 'live') seekVizReplay(vizReplay.events.length - 1);
+}
+function appendLiveVizEvent(event) {
+  event.sequence=vizReplay.events.length+1; vizReplay.events.push(event);
+  if (!vizReplay.followLive) { renderReplayControls(); return; }
+  scheduleLiveVizDrain();
+}
+
+function liveVizDelay(event) {
+  const delays = {
+    run_started:220, instrumentation_started:300, condition_instrumented:320,
+    instrumentation_completed:380, obligations_created:420, gap_selected:300,
+    candidate_generated:360, test_executed:430, obligation_resolved:320,
+    coverage_updated:420, run_completed:350,
+  };
+  const backlog = vizReplay.events.length - vizReplay.cursor - 1;
+  const base = delays[event?.type] || 220;
+  return Math.max(backlog > 24 ? 70 : 120, base / vizReplay.speed);
+}
+
+function scheduleLiveVizDrain() {
+  if (vizReplay.liveTimer || vizReplay.mode !== 'live' || !vizReplay.followLive) return;
+  const drain = () => {
+    vizReplay.liveTimer = null;
+    if (vizReplay.cursor < vizReplay.events.length - 1) {
+      const event = vizReplay.events[vizReplay.cursor + 1];
+      vizReplay.state = reduceVizEvent(vizReplay.state, event);
+      vizReplay.cursor += 1;
+      renderVizState(vizReplay.state);
+      vizReplay.liveTimer = setTimeout(drain, liveVizDelay(event));
+      return;
+    }
+    if (vizReplay.pendingDoneJobId) {
+      const jobId = vizReplay.pendingDoneJobId;
+      vizReplay.pendingDoneJobId = null;
+      loadResult(jobId);
+    }
+  };
+  vizReplay.liveTimer = setTimeout(drain, 0);
+}
+
+function finishLiveVisualization(jobId) {
+  vizReplay.pendingDoneJobId = jobId;
+  scheduleLiveVizDrain();
+}
+
+function synthesizeVizEvents(raw) {
+  const events=[]; const add=(type,layer,stage,iteration,payload={})=>events.push({type,layer,stage,iteration,payload});
+  add('run_started',1,'structure',0);
+  const gaps=Object.entries(raw.gap_coverage_map || {}).map(([id,g])=>({id,...g}));
+  const conditions=[];
+  const seenConditions=new Set();
+  gaps.forEach((g)=>{ const cid=g.condition_id || g.id; if (!seenConditions.has(cid)) { seenConditions.add(cid); conditions.push({condition_id:cid,expression:g.condition_expr || cid}); } });
+  add('instrumentation_started',1,'instrumentation',0,{total:conditions.length});
+  conditions.forEach((condition,index)=>add('condition_instrumented',1,'instrumentation',0,{...condition,index:index+1,total:conditions.length}));
+  add('instrumentation_completed',1,'instrumentation_done',0,{total:conditions.length});
+  add('obligations_created',1,'structure',0,{obligations:gaps.map((g)=>({id:g.id, condition_id:g.condition_id || g.id, expression:g.condition_expr || g.condition_id || g.id, direction:g.flip_direction, status:'pending'}))});
+  const details=raw.iteration_details || [];
+  const tests=raw.test_suite || [];
+  let covered=0; let infeasible=0;
+  const orderedGaps=[...gaps].sort((a,b)=>(a.status === 'covered' ? 0 : a.status === 'infeasible' ? 1 : 2) - (b.status === 'covered' ? 0 : b.status === 'infeasible' ? 1 : 2));
+  orderedGaps.forEach((g,index)=>{
+    add('gap_selected',2,'gap_analysis',(raw.iteration_count || details.length) + index,{obligation_id:g.id});
+    const candidate=g.test_case || (g.status === 'covered' && tests.length ? tests[index % tests.length] : null);
+    if (candidate) add('candidate_generated',3,'test_generation',(raw.iteration_count || details.length) + index,{test_id:candidate.__test_id || `Pair-${index+1}`,inputs:candidate,status:'驗證中'});
+    add('obligation_resolved',2,'validation',(raw.iteration_count || details.length) + index,{obligation_id:g.id,status:g.status || 'uncovered',test_case:g.test_case});
+    if (g.status === 'covered') covered += 1;
+    if (g.status === 'infeasible') infeasible += 1;
+    add('coverage_updated',2,'validation',(raw.iteration_count || details.length) + index,{raw:gaps.length ? covered / gaps.length : 0, feasible:(gaps.length - infeasible) ? covered / (gaps.length - infeasible) : 1});
+  });
+  // 最後以引擎正式計算值校正，避免舊版結果或特殊狀態的分母語意不同。
+  add('coverage_updated',2,'validation',raw.iteration_count || details.length,{raw:raw.raw_coverage ?? raw.final_coverage ?? 0, feasible:raw.feasible_coverage ?? raw.final_coverage ?? 0});
+  add('run_completed',null,'completed',raw.iteration_count || details.length);
+  return events.map((e,i)=>({...e,sequence:i+1,schema_version:1}));
+}
+
+function visualizationEventsForResult(raw) {
+  const stored=raw.visualization_events || [];
+  if (!stored.length) return synthesizeVizEvents(raw);
+  return stored.map((event,index)=>({
+    schema_version:1,
+    sequence:event.sequence || index+1,
+    type:event.event_type || event.type,
+    layer:event.layer,
+    stage:event.stage,
+    iteration:event.payload?.iteration ?? event.iteration ?? 0,
+    payload:event.payload || {},
+  }));
+}
+
+// 視覺化屬於「開始生成測試」後的第 4 步：搬進既有的右側步驟面板，
+// 中間的「測試」分頁只保留鎖定程式碼。
+const vizSidebar = $('test-viz-sidebar');
+$('step-progress').prepend(vizSidebar);
+$('btn-collapse-viz').remove();
+const vizCancel = $('btn-cancel');
+vizCancel.className = 'btn btn-ghost viz-cancel';
+vizCancel.textContent = '×';
+vizCancel.title = '取消並返回上一步';
+vizSidebar.querySelector('.viz-header').appendChild(vizCancel);
+$('replay-restart').onclick=()=>seekVizReplay(-1);
+$('replay-previous').onclick=()=>seekVizReplay(vizReplay.cursor-1);
+$('replay-next').onclick=()=>seekVizReplay(vizReplay.cursor+1);
+$('replay-play').onclick=playVizReplay;
+$('replay-speed').onchange=()=>{ vizReplay.speed=Number($('replay-speed').value); };
+$('replay-timeline').oninput=()=>seekVizReplay(Number($('replay-timeline').value));
+$('replay-live').onclick=()=>{ vizReplay.followLive=true; seekVizReplay(vizReplay.events.length-1); };
+
+function requirementDraftKey() {
+  if (!analyzeResult || !analyzeResult.functions[selectedFuncIdx]) return null;
+  const source = lockedSourceCode || $('source-code').value;
+  let hash = 2166136261;
+  for (let i = 0; i < source.length; i++) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${analyzeResult.functions[selectedFuncIdx].name}:${(hash >>> 0).toString(16)}`;
+}
+
+function loadRequirementDrafts() {
+  try { return JSON.parse(localStorage.getItem(REQUIREMENT_DRAFTS_KEY) || '{}'); }
+  catch (err) { return {}; }
+}
+
+function saveRequirementDraft() {
+  if (currentEnvId) return;
+  const key = requirementDraftKey();
+  if (!key) return;
+  const drafts = loadRequirementDrafts();
+  drafts[key] = {
+    text: $('domain-context').value,
+    requirements: parsedRequirements,
+    ambiguities: requirementAmbiguities,
+    item_format_version: 3,
+  };
+  try { localStorage.setItem(REQUIREMENT_DRAFTS_KEY, JSON.stringify(drafts)); }
+  catch (err) { /* localStorage 不可用時維持本次頁面狀態 */ }
+}
+
+function restoreRequirementDraft() {
+  const draft = loadRequirementDrafts()[requirementDraftKey()] || { text: '' };
+  $('domain-context').value = draft.text || '';
+  parsedRequirements = draft.item_format_version === 3 ? (draft.requirements || []) : [];
+  requirementAmbiguities = draft.item_format_version === 3 ? (draft.ambiguities || []) : [];
+  renderParsedRequirements();
+}
+
+const REQ_CATEGORY_LABELS = { input: '輸入', behavior: '行為', boundary: '邊界' };
+
+// 表格列的 HTML——編輯中的目前需求（renderParsedRequirements）跟瀏覽某個歷史
+// 需求快照（見下方版本選單）共用同一段畫法，不要各寫一份。
+function buildRequirementRows(requirements) {
+  return requirements.map((req) => {
+    const categoryLabel = REQ_CATEGORY_LABELS[req.category] || req.category;
+    const params = (req.parameters || []).map((p) => `<code>${escapeHtml(p)}</code>`).join('');
+    return (
+      `<tr><td><span class="req-category-badge ${escapeHtml(req.category || '')}">${escapeHtml(categoryLabel)}</span></td>` +
+      `<td class="req-statement" title="${escapeHtml('原文：' + (req.source_quote || ''))}">` +
+        `<span class="req-statement-id">${escapeHtml(req.id)}</span>${escapeHtml(req.statement)}</td>` +
+      `<td class="req-params">${params || '—'}</td></tr>`
+    );
+  }).join('');
+}
+
+// 需求解析結果搬到左側程式碼區的「需求」分頁（跟缺口覆蓋明細同一套表格語彙）。
+// Step 2 這裡只留一行輕量提示，完整內容（分類／需求描述／相關參數／模糊點）
+// 都在分頁裡；呼叫端另外決定要不要順便切換過去（見 switchToRequirementsTab）。
+// 這裡畫的永遠是「目前」（editable 那份，parsedRequirements）；瀏覽歷史快照
+// 是另一條路徑（見 onRequirementsVersionPicked），選單切回「目前」時才會
+// 重新呼叫這個函式。
+function renderParsedRequirements() {
+  const hasContent = parsedRequirements.length > 0 || requirementAmbiguities.length > 0 ||
+    Boolean($('domain-context').value.trim());
+  $('code-tab-requirements').classList.toggle('hidden', !hasContent);
+  if (!hasContent && codeTab === 'requirements') switchCodeTab(lockedSourceCode ? 'locked' : 'edit');
+
+  const stepHint = $('requirement-summary-hint');
+  stepHint.classList.toggle('hidden', parsedRequirements.length === 0);
+  stepHint.textContent = parsedRequirements.length
+    ? `已解析 ${parsedRequirements.length} 條需求，詳見左側「需求」分頁。` : '';
+
+  $('requirements-empty-hint').classList.toggle('hidden', hasContent);
+  $('requirements-used-in').classList.add('hidden');
+
+  const ambiguityEl = $('requirement-ambiguities-tab');
+  ambiguityEl.textContent = requirementAmbiguities.length
+    ? `需要人工確認：${requirementAmbiguities.join('；')}` : '';
+  ambiguityEl.classList.toggle('hidden', requirementAmbiguities.length === 0);
+
+  const table = $('requirements-table');
+  table.classList.toggle('hidden', parsedRequirements.length === 0);
+  $('requirements-table-body').innerHTML = buildRequirementRows(parsedRequirements);
+}
+
+// 只有「使用者主動觸發生成」的當下才自動跳頁；還原草稿／載入既有環境時
+// 只更新分頁內容跟顯示/隱藏，不要打斷使用者原本停留的分頁。
+function switchToRequirementsTab() {
+  if ($('test-layout').classList.contains('hidden')) return;
+  switchCodeTab('requirements');
+}
+
+// ── 需求版本選單：對照程式碼的「版本」分頁，需求變更也留歷史紀錄
+// （environments_routes.py 的 /requirement-versions），選單預設停在「目前」
+// （編輯中那份，走 renderParsedRequirements），選到舊快照才改成唯讀顯示那個
+// 快照的內容，並標出它實際被哪些程式碼版本的執行紀錄用過（見後端
+// list_source_versions_for_requirement_version：透過 runs 表關聯，不是單純
+// 比對時間先後）。
+async function refreshRequirementVersionsPicker(envId) {
+  const picker = $('requirements-version-picker');
+  const aiPicker = $('requirement-ai-history-picker');
+  try {
+    const resp = await fetch(`/api/environments/${envId}/requirement-versions`);
+    const versions = await resp.json();
+    if (!resp.ok) throw new Error(versions.detail || '載入需求版本失敗');
+    picker.innerHTML = '';
+    const latestOpt = document.createElement('option');
+    latestOpt.value = '';
+    latestOpt.textContent = '目前';
+    picker.appendChild(latestOpt);
+    versions.slice().reverse().forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = fmtTime(v.created_at);
+      picker.appendChild(opt);
+    });
+    picker.value = '';
+    aiPicker.innerHTML = '<option value="">歷史需求…</option>';
+    versions.slice().reverse().forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = fmtTime(v.created_at);
+      aiPicker.appendChild(opt);
+    });
+    aiPicker.disabled = versions.length === 0;
+    aiPicker.value = '';
+  } catch (err) {
+    picker.innerHTML = '<option value="">目前</option>';
+    aiPicker.innerHTML = '<option value="">歷史需求…</option>';
+    aiPicker.disabled = true;
+  }
+}
+
+async function onRequirementsVersionPicked() {
+  const picker = $('requirements-version-picker');
+  const rvId = picker.value;
+  if (!rvId) {
+    renderParsedRequirements();
+    return;
+  }
+  $('requirements-used-in').textContent = '載入中…';
+  $('requirements-used-in').classList.remove('hidden');
+  try {
+    const resp = await fetch(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || '載入失敗');
+    $('requirements-empty-hint').classList.add('hidden');
+    $('requirement-ambiguities-tab').classList.add('hidden');
+    const table = $('requirements-table');
+    table.classList.toggle('hidden', data.requirements.length === 0);
+    $('requirements-table-body').innerHTML = buildRequirementRows(data.requirements);
+    const usedIn = data.used_in_versions || [];
+    $('requirements-used-in').textContent = usedIn.length
+      ? '這個需求版本被使用於程式碼版本：' + usedIn.map((v) => v.source_hash.slice(0, 8)).join('、')
+      : '這個需求版本目前沒有任何執行紀錄使用過（還沒有一次執行是在它生效期間送出的）。';
+  } catch (err) {
+    $('requirements-used-in').textContent = `載入失敗：${err.message}`;
+  }
+}
+$('requirements-version-picker').addEventListener('change', onRequirementsVersionPicked);
+
+$('requirement-ai-history-picker').addEventListener('change', async () => {
+  const picker = $('requirement-ai-history-picker');
+  const rvId = picker.value;
+  if (!rvId || !currentEnvId) return;
+  const errEl = $('suggest-params-error');
+  errEl.classList.add('hidden');
+  try {
+    const resp = await fetch(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`);
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || '載入歷史需求失敗');
+    applyEnvironmentConfigToParamTable({
+      domain_context:data.domain_context || '',
+      parsed_requirements:data.requirements || [],
+      domain_types:data.domain_types || {},
+      domain_bounds:data.domain_bounds || {},
+    });
+    $('requirements-version-picker').value = rvId;
+    await onRequirementsVersionPicked();
+    saveRequirementDraft();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+});
 
 function show(id) { $(id).classList.remove('hidden'); }
 function hide(id) { $(id).classList.add('hidden'); }
@@ -819,11 +1547,33 @@ function escapeHtml(s) {
 
 // 簡易 Python 詞法上色：逐字元掃描字串／註解／數字／關鍵字／裝飾器，其餘照原樣
 // 輸出。只是編輯器上色用，不追求完整語法解析，也完全不影響送到後端的原始碼。
-function highlightPython(code, emphasizeNames) {
+function highlightPython(code, emphasizeNames, probes) {
   const out = [];
   let i = 0;
   const n = code.length;
+  // 樁標記直接插進程式碼的 token 流裡（不是疊在上面的獨立圖層），所以插入點
+  // 一定要落在某個 token 的起點——每個原子條件的 col_offset 本來就是它自己
+  // 第一個字元的位置，前面的空白/運算子都已經在前面的迭代被吃完，正常情況下
+  // tokenizer 走到 i 時就會剛好停在這個位置上，不會被某個較長 token 跳過去。
+  const insertAt = new Map();
+  if (probes && probes.length) {
+    const lineStarts = [0];
+    for (let k = 0; k < code.length; k++) {
+      if (code[k] === '\n') lineStarts.push(k + 1);
+    }
+    probes.forEach((probe) => {
+      const lineNo = Number(probe.line_no);
+      const col = Number(probe.col_offset);
+      if (!Number.isInteger(lineNo) || lineNo < 1 || lineNo > lineStarts.length) return;
+      if (!Number.isInteger(col) || col < 0) return;
+      const idx = lineStarts[lineNo - 1] + col;
+      const tag = `<span class="instrumentation-tag" title="${escapeHtml(probe.expression || '')}">${escapeHtml(probe.condition_id)}</span>`;
+      if (!insertAt.has(idx)) insertAt.set(idx, []);
+      insertAt.get(idx).push(tag);
+    });
+  }
   while (i < n) {
+    if (insertAt.has(i)) out.push(...insertAt.get(i));
     const ch = code[i];
     if (ch === '#') {
       let j = i;
@@ -977,10 +1727,12 @@ function switchCodeTab(tab) {
   codeTab = tab;
   $('code-tab-edit').classList.toggle('active', tab === 'edit');
   $('code-tab-locked').classList.toggle('active', tab === 'locked');
+  $('code-tab-requirements').classList.toggle('active', tab === 'requirements');
   $('code-tab-versions').classList.toggle('active', tab === 'versions');
   $('code-tab-report').classList.toggle('active', tab === 'report');
   $('code-pane-edit').classList.toggle('hidden', tab !== 'edit');
   $('code-pane-locked').classList.toggle('hidden', tab !== 'locked');
+  $('code-pane-requirements').classList.toggle('hidden', tab !== 'requirements');
   $('code-pane-versions').classList.toggle('hidden', tab !== 'versions');
   $('code-pane-report').classList.toggle('hidden', tab !== 'report');
 }
@@ -1016,7 +1768,9 @@ function getCurrentParamNames() {
 
 function refreshLockedCodeEditor() {
   updateLockedCodeLineNumbers();
-  $('code-highlight-locked').innerHTML = highlightPython($('source-code-locked').value, getCurrentParamNames()) + '\n';
+  $('code-highlight-locked').innerHTML = highlightPython(
+    $('source-code-locked').value, getCurrentParamNames(), vizReplay.state.instrumentedProbes,
+  ) + '\n';
 }
 
 function lockCurrentSourceCode(source) {
@@ -1028,9 +1782,9 @@ function lockCurrentSourceCode(source) {
   $('source-code-locked').scrollTop = 0;
   $('source-code-locked').scrollLeft = 0;
   $('code-tab-locked').classList.remove('hidden');
-  // 重新分析了，上一輪的測試報告（如果有）已經是舊資料，先收起來，
-  // 等這一輪真的生成完成再重新出現。
-  $('code-tab-report').classList.add('hidden');
+  // 需求與測試報告是環境的常駐入口；重新分析時保留頁籤，報告內容仍由
+  // 執行紀錄選單區分版本，不因尚未產生新結果而整個消失。
+  $('code-tab-requirements').classList.remove('hidden');
   switchCodeTab('locked');
 }
 
@@ -1044,7 +1798,25 @@ $('source-code-locked').addEventListener('scroll', () => {
   setLockedScrollTop($('source-code-locked').scrollTop);
   $('code-highlight-locked').scrollLeft = $('source-code-locked').scrollLeft;
   repositionLockedHighlightBand();
+  renderExecutedLines(vizReplay.state.executedLines);
+  // 樁標記現在是 code-highlight-locked 內容本身的一部分（見 highlightPython），
+  // 捲動時會跟著文字一起移動，不用像 renderExecutedLines 那樣另外重算位置。
 });
+
+function renderExecutedLines(lineNumbers) {
+  const layer = $('execution-highlight-locked');
+  if (!layer) return;
+  const lines = [...new Set((lineNumbers || []).map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0))];
+  if (!lines.length) { layer.innerHTML = ''; return; }
+  const { lineHeight, paddingTop } = getLockedCodeMetrics();
+  const scrollTop = $('source-code-locked').scrollTop;
+  layer.innerHTML = lines.map((lineNo) => {
+    const top = paddingTop + (lineNo - 1) * lineHeight - scrollTop;
+    return `<div class="line" style="top:${top}px;height:${lineHeight}px" title="執行第 ${lineNo} 行"></div>`;
+  }).join('');
+}
+
 
 // ── 選函式時，在鎖定分頁把整個函式所在範圍標記出來、捲動過去 ────────────────
 // 行號範圍純前端用縮排規則猜（頂層 def 開始，到下一個頂層 def/class/裝飾器
@@ -1056,7 +1828,7 @@ let lockedHighlightRange = null; // { start, end }：目前標記的函式所在
 // 又跑掉一行。
 function getLockedCodeMetrics() {
   const cs = getComputedStyle($('code-highlight-locked'));
-  return { lineHeight: parseFloat(cs.lineHeight), paddingTop: parseFloat(cs.paddingTop) };
+  return { lineHeight: parseFloat(cs.lineHeight), paddingTop: parseFloat(cs.paddingTop), paddingLeft: parseFloat(cs.paddingLeft) };
 }
 
 function findFunctionLineRange(source, funcName) {
@@ -1743,18 +2515,26 @@ function renderConfigStep() {
   const fn = analyzeResult.functions[selectedFuncIdx];
   $('step2-target-label').textContent = `測試對象：${fn.signature}`;
   refreshLockedCodeEditor(); // 換函式了，鎖定分頁裡標注的參數名稱要跟著換
-  const tbody = $('param-table').querySelector('tbody');
-  tbody.innerHTML = '';
+  // 程式碼分析只建立變數名稱與型別；合法值域不能由實作反推，因此數值範圍
+  // 保持空白，布林限制保持「不限制」，等待需求轉換或使用者手動填寫。
+  $('param-table').querySelector('tbody').innerHTML = '';
   const freeVars = new Set(fn.free_vars || []);
   Object.entries(fn.param_types).forEach(([name, typ]) => {
-    const bounds = fn.suggested_bounds[name] || [0, 100];
     addParamRow({
-      name, typ, lo: bounds[0], hi: bounds[1],
-      boolRestrict: boundsToBoolRestrict(fn.suggested_bounds[name]),
+      name, typ, lo: '', hi: '', boolRestrict: 'any',
       nameEditable: false, isFreeVar: freeVars.has(name),
     });
   });
+  parsedRequirements = [];
+  requirementAmbiguities = [];
+  renderParsedRequirements();
+  if (!currentEnvId) restoreRequirementDraft();
 }
+
+$('domain-context').addEventListener('input', () => {
+  saveRequirementDraft();
+  renderParsedRequirements();
+});
 
 // ── 參數設定表：型別／最小值／最大值那兩格內容依型別而變 ──────────────────────
 // 數字（整數／浮點數）：一般文字輸入框（不是 type=number，不會有瀏覽器原生的
@@ -1800,7 +2580,7 @@ function filterNumericInput(el) {
 // 一列參數設定——分析自動找到的（nameEditable:false，名稱固定顯示）跟手動
 // 新增的（nameEditable:true，名稱是輸入框）共用同一套產生／收集邏輯：
 // collectParamState() 只看 .param-type 的 data-param，不管這一列是怎麼來的。
-function addParamRow({ name = '', typ = 'int', lo = 0, hi = 100, boolRestrict = 'any', nameEditable = true, isFreeVar = false } = {}) {
+function addParamRow({ name = '', typ = 'int', lo = '', hi = '', boolRestrict = 'any', nameEditable = true, isFreeVar = false } = {}) {
   const tbody = $('param-table').querySelector('tbody');
   const tr = document.createElement('tr');
   tbody.appendChild(tr);
@@ -1837,7 +2617,7 @@ function renderParamRowCells(tr, { name, typ, lo, hi, boolRestrict, nameEditable
   typeSel.onchange = () => {
     // 型別切換時邊界欄位重設為預設值（數字 ↔ 布林的邊界語意不同，沿用舊值沒有意義）
     renderParamRowCells(tr, {
-      name: typeSel.dataset.param, typ: typeSel.value, lo: 0, hi: 100, boolRestrict: 'any',
+      name: typeSel.dataset.param, typ: typeSel.value, lo: '', hi: '', boolRestrict: 'any',
       nameEditable, isFreeVar,
     });
   };
@@ -1870,25 +2650,67 @@ $('btn-suggest-params').onclick = async () => {
     errEl.classList.remove('hidden');
     return;
   }
-  const fn = analyzeResult.functions[selectedFuncIdx];
+  const requirements = $('domain-context').value.trim();
+  if (!requirements) {
+    errEl.textContent = '請先用自然語言輸入需求規格，再讓 AI 轉換參數範圍';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  let parameterNames = [];
+  document.querySelectorAll('#param-table tbody .param-type').forEach((el) => {
+    const name = el.dataset.param.trim();
+    if (name) parameterNames.push(name);
+  });
+  if (!parameterNames.length) {
+    parameterNames = Object.keys(analyzeResult.functions[selectedFuncIdx].param_types);
+  }
   const btn = $('btn-suggest-params');
   const originalHtml = btn.innerHTML;
   btn.disabled = true;
   btn.textContent = 'AI 生成中…';
   try {
-    const resp = await fetch('/api/suggest-params', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        source_code: $('source-code-locked').value,
-        func_name: fn.name,
-        llm: buildLlmPayload(active.provider, active.model),
+    const payload = {
+      requirements,
+      parameter_names: parameterNames,
+      llm: buildLlmPayload(active.provider, active.model),
+    };
+    const [paramsResp, requirementsResp] = await Promise.all([
+      fetch('/api/suggest-params', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       }),
-    });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || 'AI 建議失敗');
+      fetch('/api/parse-requirements', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }),
+    ]);
+    const data = await paramsResp.json();
+    const requirementData = await requirementsResp.json();
+    if (!paramsResp.ok) throw new Error(data.detail || 'AI 參數轉換失敗');
+    if (!requirementsResp.ok) throw new Error(requirementData.detail || 'AI 需求解析失敗');
 
-    if (data.domain_context) $('domain-context').value = data.domain_context;
+    parsedRequirements = requirementData.requirements || [];
+    requirementAmbiguities = requirementData.ambiguities || [];
+    renderParsedRequirements();
+    switchToRequirementsTab();
+    saveRequirementDraft();
+
+    const existingNames = new Set(
+      Array.from(document.querySelectorAll('#param-table tbody .param-type'))
+        .map((el) => el.dataset.param.trim())
+    );
+    const fn = analyzeResult.functions[selectedFuncIdx];
+    const freeVars = new Set(fn.free_vars || []);
+    parameterNames.forEach((name) => {
+      if (existingNames.has(name)) return;
+      addParamRow({
+        name,
+        typ: data.domain_types[name] || fn.param_types[name] || 'int',
+        lo: '', hi: '', boolRestrict: 'any',
+        nameEditable: false,
+        isFreeVar: freeVars.has(name),
+      });
+    });
     document.querySelectorAll('#param-table tbody tr').forEach((row) => {
       const typeSel = row.querySelector('.param-type');
       const name = typeSel.dataset.param;
@@ -1896,13 +2718,33 @@ $('btn-suggest-params').onclick = async () => {
       const bounds = data.domain_bounds[name];
       renderParamRowCells(row, {
         name, typ,
-        lo: bounds ? bounds[0] : 0,
-        hi: bounds ? bounds[1] : 100,
+        lo: bounds ? bounds[0] : '',
+        hi: bounds ? bounds[1] : '',
         boolRestrict: boundsToBoolRestrict(bounds),
         nameEditable: !!row.querySelector('.param-name-input'),
         isFreeVar: !!row.querySelector('.gap-status-badge'),
       });
     });
+    // 既有環境在 AI 轉換完成當下就建立需求＋參數快照，不必等到按下開始測試。
+    if (currentEnvId) {
+      const snapshot = collectParamState();
+      const saveResp = await fetch(`/api/environments/${currentEnvId}/source`, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          source_code:lockedSourceCode || $('source-code').value,
+          func_name:fn.name, func_signature:fn.signature,
+          domain_context:requirements,
+          domain_types:snapshot.domain_types,
+          domain_bounds:snapshot.domain_bounds,
+          parsed_requirements:parsedRequirements,
+        }),
+      });
+      if (!saveResp.ok) {
+        const saveData=await saveResp.json();
+        throw new Error(saveData.detail || '儲存需求版本失敗');
+      }
+      await refreshRequirementVersionsPicker(currentEnvId);
+    }
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove('hidden');
@@ -1913,7 +2755,25 @@ $('btn-suggest-params').onclick = async () => {
 };
 
 // ── Step 2 → 3 ───────────────────────────────────────────────────────────
-$('btn-to-llm').onclick = () => goToStep(3);
+$('btn-to-llm').onclick = () => {
+  const errEl = $('suggest-params-error');
+  errEl.classList.add('hidden');
+  const missing = [];
+  document.querySelectorAll('#param-table tbody tr').forEach((row) => {
+    const typeEl = row.querySelector('.param-type');
+    const name = typeEl.dataset.param.trim();
+    if (!name || typeEl.value === 'bool') return;
+    const lo = row.querySelector('.param-min').value.trim();
+    const hi = row.querySelector('.param-max').value.trim();
+    if (lo === '' || hi === '') missing.push(name);
+  });
+  if (missing.length) {
+    errEl.textContent = `需求尚未定義以下參數的範圍：${missing.join('、')}。請補充需求後重新轉換，或人工填寫。`;
+    errEl.classList.remove('hidden');
+    return;
+  }
+  goToStep(3);
+};
 $('btn-back-config').onclick = () => goToStep(2);
 
 function collectParamState() {
@@ -1931,8 +2791,11 @@ function collectParamState() {
       if (restrict === 'true') domain_bounds[name] = [1, 1];
       else if (restrict === 'false') domain_bounds[name] = [0, 0];
     } else {
-      const lo = Number(row.querySelector('.param-min').value);
-      const hi = Number(row.querySelector('.param-max').value);
+      const loText = row.querySelector('.param-min').value.trim();
+      const hiText = row.querySelector('.param-max').value.trim();
+      if (loText === '' || hiText === '') return;
+      const lo = Number(loText);
+      const hi = Number(hiText);
       domain_bounds[name] = [lo, hi];
     }
   });
@@ -1981,6 +2844,7 @@ $('btn-generate').onclick = async () => {
           domain_context: domainContext,
           domain_types,
           domain_bounds,
+          parsed_requirements: parsedRequirements,
           test_type: selectedTestType,
         }),
       });
@@ -1998,6 +2862,7 @@ $('btn-generate').onclick = async () => {
           domain_context: domainContext,
           domain_types,
           domain_bounds,
+          parsed_requirements: parsedRequirements,
         }),
       });
       const putData = await putResp.json();
@@ -2017,6 +2882,8 @@ $('btn-generate').onclick = async () => {
     currentJobId = data.ifl_job_id;
     currentRunId = data.run_id;
     await showPersistentReportForEnv(currentEnvId);
+    loadVizEvents([], 'live');
+    switchCodeTab('locked');
     goToStep(4);
     openStream(currentJobId);
   } catch (err) {
@@ -2047,7 +2914,18 @@ function openStream(jobId) {
     let msg;
     try { msg = JSON.parse(ev.data); } catch { logToConsole(ev.data); return; }
     logToConsole(JSON.stringify(msg));
-    if (msg.type === 'progress') {
+    if (msg.type === 'pipeline_event') {
+      const event = msg.event || {};
+      appendLiveVizEvent({
+        schema_version:1,
+        sequence:event.sequence,
+        type:event.event_type,
+        layer:event.layer,
+        stage:event.stage,
+        iteration:event.payload?.iteration ?? 0,
+        payload:event.payload || {},
+      });
+    } else if (msg.type === 'progress') {
       // iteration/max_iterations 是「修正輪數」（跟後端主迴圈同一顆計數器，
       // 一定 <= max_iterations）；test_case_count 是額外資訊，累計實際跑過幾組
       // 測試（含一開始的隨機測試、單輪內的 true/false 配對），本來就會比
@@ -2064,7 +2942,7 @@ function openStream(jobId) {
       $('progress-text').textContent = '引擎啟動中…';
     } else if (msg.type === 'done') {
       if (msg.status === 'succeeded') {
-        loadResult(jobId);
+        finishLiveVisualization(jobId);
       } else {
         showProgressError(`生成未完成：${msg.error || msg.status}`);
       }
@@ -2081,6 +2959,7 @@ function openStream(jobId) {
 function showProgressError(text) {
   $('progress-text').textContent = text;
   $('pbar').classList.remove('indeterminate');
+  if (vizReplay.mode === 'live') appendLiveVizEvent(vizEvent('run_failed', null, 'failed', vizReplay.state.iteration, {message:text}));
 }
 
 $('btn-cancel').onclick = async () => {
@@ -2102,10 +2981,21 @@ async function loadResult(jobId) {
     showProgressError(data.detail || '取得結果失敗');
     return;
   }
-  goToStep(5);
   renderRunData(data.summary, data.raw);
+  vizReplay.latestRaw = data.raw;
   $('code-tab-report').classList.remove('hidden');
-  switchCodeTab('report'); // 到結果頁一定順便切到測試報告分頁，不用使用者自己再點一次
+  const hadRealtimeEvents = vizReplay.mode === 'live' &&
+    vizReplay.events.some((event) => event.type === 'obligations_created');
+  if (hadRealtimeEvents) {
+    // 初次執行期間已經看過真實動畫；結果可用時直接進入正式報告。
+    goToStep(5);
+    switchCodeTab('report');
+  } else {
+    // 相容尚未提供 pipeline_event 的舊核心服務。
+    loadVizEvents(synthesizeVizEvents(data.raw), 'evidence', true);
+    switchCodeTab('locked');
+    goToStep(4);
+  }
   // 有作用中環境時，常駐報告分頁的執行紀錄選單也要跟著刷新——開始這次執行時
   // 選單裡還是「running」，現在真的跑完了，要讓它換成這次的最終結果（列表裡
   // 要出現這一筆）。refreshRunPicker 內部會再呼叫 loadRunIntoReport 把最新一筆
@@ -2118,23 +3008,121 @@ async function loadResult(jobId) {
 // （loadRunIntoReport），還是假資料預覽（loadMockResult），右側 Step 5「結果」
 // 面板跟「測試報告」分頁看到的都要是同一份資料，不能各自為政、切歷史紀錄時
 // 只有報告分頁的缺口卡片換了、右側統計數字卻還停在舊的那次。
-function renderRunData(summary, raw) {
+// requirementsList 預設是「目前」的需求（正在編輯中的那份），但看歷史執行
+// 紀錄時要改傳那次執行當下實際生效的需求快照——不然舊 run 的追溯結果會被
+// 之後才改過的需求文字污染，見 loadRunIntoReport。
+function conditionRequirementMatches(expression, requirementsList = parsedRequirements) {
+  const identifiers = (expression.match(/[A-Za-z_]\w*/g) || [])
+    .filter((x) => !['and', 'or', 'not', 'true', 'false', 'True', 'False'].includes(x));
+  const variables = [...new Set(identifiers)];
+  const expressionNumbers = expression.match(/-?\d+(?:\.\d+)?/g) || [];
+  return requirementsList.filter((req) => {
+    if (req.category !== 'behavior') return false;
+    const reqParams = req.parameters || [];
+    if (!variables.length || !variables.every((name) => reqParams.includes(name))) return false;
+    if (!expressionNumbers.length) return true;
+    const reqText = `${req.statement || ''} ${req.source_quote || ''}`;
+    const reqNumbers = reqText.match(/-?\d+(?:\.\d+)?/g) || [];
+    return expressionNumbers.every((n) => reqNumbers.includes(n));
+  });
+}
+
+function buildRequirementTrace(raw, requirementsList = parsedRequirements) {
+  const gaps = Object.entries(raw.gap_coverage_map || {}).map(([key, info]) => ({ key, ...info }));
+  const byCondition = {};
+  gaps.forEach((gap) => {
+    const cid = gap.condition_id || gap.key;
+    (byCondition[cid] ||= []).push(gap);
+  });
+  const traceByGap = {};
+  let traceCovered = 0;
+  Object.values(byCondition).forEach((conditionGaps) => {
+    const expression = conditionGaps[0].condition_expr || conditionGaps[0].condition_id || '';
+    const requirements = conditionRequirementMatches(expression, requirementsList);
+    const structurallyCovered = conditionGaps.every((gap) => gap.status === 'covered');
+    if (structurallyCovered && requirements.length) traceCovered += 1;
+    conditionGaps.forEach((gap) => { traceByGap[gap.key] = requirements; });
+  });
+  const total = Object.keys(byCondition).length;
+  return {
+    traceByGap, total, traceCovered,
+    percentage: total ? Math.round((traceCovered / total) * 1000) / 10 : 0,
+  };
+}
+
+function renderRunData(summary, raw, requirementsList = parsedRequirements) {
+  const requirementTrace = buildRequirementTrace(raw, requirementsList);
   const headlineEl = $('result-headline');
-  headlineEl.textContent = summary.headline;
-  headlineEl.className = 'headline ' + (summary.converged ? 'ok' : 'warn');
+  const traceComplete = requirementTrace.total === 0 || requirementTrace.traceCovered === requirementTrace.total;
+  const rawComplete = summary.coverage_pct >= 100;
+  headlineEl.textContent = summary.converged && (!rawComplete || !traceComplete)
+    ? `可行 obligations 已完成；Raw MC/DC ${summary.coverage_pct}%，需求追溯 ${requirementTrace.percentage}%`
+    : summary.headline;
+  headlineEl.className = 'headline ' +
+    (summary.converged && rawComplete && traceComplete ? 'ok' : 'warn');
   $('stat-coverage').textContent = summary.coverage_pct + '%';
+  $('stat-feasible-coverage').textContent =
+    (summary.feasible_coverage_pct ?? summary.coverage_pct) + '%';
+  $('stat-trace-coverage').textContent = requirementTrace.total ? requirementTrace.percentage + '%' : '—';
   $('stat-cases').textContent = summary.test_case_count;
   $('stat-iters').textContent = summary.iteration_count;
 
   renderCasesTable(raw.test_suite || []);
   $('advanced-json').textContent = JSON.stringify(raw, null, 2);
 
-  renderTestReport(raw);
+  renderTestReport(raw, requirementTrace);
 }
 
 // ── 測試報告分頁：逐一列出每個 MC/DC 缺口的覆蓋狀態，未覆蓋的可以叫 AI 猜
 // 原因；下面再畫一個長條圖，顯示每個缺口總共花了幾輪迭代（不是全域第幾輪，
 // 是「這個缺口從開始被嘗試到結束（成功或放棄）總共用掉幾次」）。────────────
+// 表格裡一個方向的狀態徽章（可點擊，點下去展開/收合同一列底下的詳情）。
+function renderGapCellButton(gap) {
+  if (!gap) return '<span class="report-hint" style="margin:0;">—</span>';
+  const statusLabel = GAP_STATUS_LABELS[gap.status] || gap.status;
+  return (
+    `<button type="button" class="gap-cell-btn gap-status-badge ${gap.status}" ` +
+    `data-gap-direction="${gap.flip_direction}">${statusLabel}</button>`
+  );
+}
+
+// 展開列的內容：對應功能需求追溯，加上已覆蓋時滿足的測試案例／未覆蓋時的
+// 「AI 建議」按鈕——邏輯跟舊版卡片一模一樣，只是搬進表格的展開列裡。
+function renderGapDetailBody(gap, bodyEl, requirementTrace) {
+  bodyEl.innerHTML = '';
+  const matchedRequirements = requirementTrace.traceByGap[gap.key] || [];
+  const trace = document.createElement('div');
+  trace.className = 'gap-testcase';
+  if (matchedRequirements.length) {
+    trace.textContent = '對應功能需求：' + matchedRequirements
+      .map((req) => `${req.id}（${req.statement}）`).join('、');
+  } else {
+    trace.textContent = '需求追溯：未建立（找不到對應的 REQ-FN，屬於需求缺口候選）';
+  }
+  bodyEl.appendChild(trace);
+
+  if (gap.status === 'covered' && gap.test_case) {
+    const tc = document.createElement('div');
+    tc.className = 'gap-testcase';
+    const parts = Object.entries(gap.test_case).map(
+      ([k, v]) => `<code>${escapeHtml(k)}=${escapeHtml(String(v))}</code>`
+    );
+    tc.innerHTML = '由這組測試案例滿足：' + parts.join(' ');
+    bodyEl.appendChild(tc);
+  } else {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-text-icon';
+    btn.style.marginTop = '8px';
+    btn.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 ' +
+      '12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> AI 建議';
+    btn.onclick = () => explainGap(gap, bodyEl, btn);
+    bodyEl.appendChild(btn);
+  }
+}
+
 const GAP_STATUS_LABELS = {
   covered: '已覆蓋',
   infeasible: '結構性不可行',
@@ -2142,7 +3130,7 @@ const GAP_STATUS_LABELS = {
   uncovered: '尚未嘗試',
 };
 
-function renderTestReport(raw) {
+function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
   const gapMap = raw.gap_coverage_map || {};
   const iterationDetails = raw.iteration_details || [];
   const gaps = Object.entries(gapMap).map(([key, info]) => ({ key, ...info }));
@@ -2168,43 +3156,56 @@ function renderTestReport(raw) {
   title1.textContent = `缺口覆蓋明細（共 ${gaps.length} 組）`;
   container.appendChild(title1);
 
+  // 依 condition_id 分組：同一個條件的 T2F／F2T 兩個方向收在同一列的兩欄，
+  // 而不是像卡片版那樣拆成兩張獨立卡片各自重複一次條件式。
+  const byCondition = new Map();
   gaps.forEach((gap) => {
-    const card = document.createElement('div');
-    card.className = 'gap-card';
-    const directionLabel = gap.flip_direction === 'T2F' ? 'True → False' : 'False → True';
-    const statusLabel = GAP_STATUS_LABELS[gap.status] || gap.status;
-
-    const head = document.createElement('div');
-    head.className = 'gap-card-head';
-    head.innerHTML =
-      `<span><span class="gap-expr">${escapeHtml(gap.condition_expr || gap.condition_id || '')}</span>` +
-      `<span class="gap-direction">${directionLabel}</span></span>` +
-      `<span class="gap-status-badge ${gap.status}">${statusLabel}</span>`;
-    card.appendChild(head);
-
-    if (gap.status === 'covered' && gap.test_case) {
-      const tc = document.createElement('div');
-      tc.className = 'gap-testcase';
-      const parts = Object.entries(gap.test_case).map(
-        ([k, v]) => `<code>${escapeHtml(k)}=${escapeHtml(String(v))}</code>`
-      );
-      tc.innerHTML = '由這組測試案例滿足：' + parts.join(' ');
-      card.appendChild(tc);
-    } else {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-text-icon';
-      btn.style.marginTop = '8px';
-      btn.innerHTML =
-        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 ' +
-        '12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> AI 建議';
-      btn.onclick = () => explainGap(gap, card, btn);
-      card.appendChild(btn);
+    const condId = gap.condition_id || gap.key;
+    if (!byCondition.has(condId)) {
+      byCondition.set(condId, { expr: gap.condition_expr || condId, dirs: {} });
     }
-
-    container.appendChild(card);
+    byCondition.get(condId).dirs[gap.flip_direction] = gap;
   });
+
+  const table = document.createElement('table');
+  table.className = 'gap-table';
+  table.innerHTML =
+    '<thead><tr><th>條件</th><th>True → False</th><th>False → True</th></tr></thead><tbody></tbody>';
+  const tbody = table.querySelector('tbody');
+
+  byCondition.forEach((group) => {
+    const row = document.createElement('tr');
+    row.className = 'gap-row';
+    row.innerHTML =
+      `<td class="gap-row-expr">${escapeHtml(group.expr)}</td>` +
+      `<td>${renderGapCellButton(group.dirs.T2F)}</td>` +
+      `<td>${renderGapCellButton(group.dirs.F2T)}</td>`;
+    tbody.appendChild(row);
+
+    const detailRow = document.createElement('tr');
+    detailRow.className = 'gap-detail-row hidden';
+    detailRow.innerHTML = '<td colspan="3"><div class="gap-detail-body"></div></td>';
+    tbody.appendChild(detailRow);
+
+    let openDirection = null;
+    row.querySelectorAll('.gap-cell-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const direction = btn.dataset.gapDirection;
+        const gap = group.dirs[direction];
+        if (!gap) return;
+        if (openDirection === direction && !detailRow.classList.contains('hidden')) {
+          detailRow.classList.add('hidden');
+          openDirection = null;
+          return;
+        }
+        openDirection = direction;
+        detailRow.classList.remove('hidden');
+        renderGapDetailBody(gap, detailRow.querySelector('.gap-detail-body'), requirementTrace);
+      });
+    });
+  });
+
+  container.appendChild(table);
 
   const title2 = document.createElement('div');
   title2.className = 'report-section-title';
@@ -2309,6 +3310,8 @@ function loadMockResult() {
     job_id: 'mock-' + Date.now(),
     converged: true,
     final_coverage: 1.0,
+    raw_coverage: 1.0,
+    feasible_coverage: 1.0,
     test_suite: testSuite,
     iteration_count: testSuite.length,
     total_tokens: 0,
@@ -2325,14 +3328,18 @@ function loadMockResult() {
   const summary = {
     converged: true,
     coverage_pct: 100.0,
+    raw_coverage_pct: 100.0,
+    feasible_coverage_pct: 100.0,
     test_case_count: testSuite.length,
     iteration_count: testSuite.length,
     headline: `已產生 ${testSuite.length} 組測試資料，達成 100% MC/DC 覆蓋率`,
   };
   goToStep(5);
   renderRunData(summary, raw);
-  $('code-tab-report').classList.remove('hidden');
-  switchCodeTab('report');
+  vizReplay.latestRaw = raw;
+  loadVizEvents(synthesizeVizEvents(raw), 'evidence', true);
+  switchCodeTab('locked');
+  goToStep(4);
   // 假資料預覽不對應任何真的環境／執行紀錄，不用（也不能）刷新常駐報告分頁的
   // 執行紀錄選單。
 }
@@ -2386,9 +3393,13 @@ function resetAll() {
   currentJobId = null;
   currentRunId = null;
   currentEnvId = null;
+  vizReplay.latestRaw = null;
+  loadVizEvents([], 'idle');
+  $('btn-replay-report-run').disabled = true;
   analyzeResult = null;
   lockedSourceCode = null;
   $('code-tab-locked').classList.add('hidden');
+  $('code-tab-requirements').classList.add('hidden');
   $('code-tab-versions').classList.add('hidden');
   $('code-tab-report').classList.add('hidden');
   $('report-content').innerHTML = '';
@@ -2509,7 +3520,6 @@ function enterTestFlow() {
   // （從程式庫開啟既有環境）的話，接下來 openEnvironment 會呼叫
   // showPersistentReportForEnv 填入真正的資料，這裡先不覆蓋。
   $('code-tab-versions').classList.remove('hidden');
-  $('code-tab-report').classList.remove('hidden');
   if (!currentEnvId) {
     $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
     $('versions-diff-area').innerHTML = '';
@@ -2583,23 +3593,25 @@ $('btn-env-picker-open').onclick = () => {
   if (envId) openEnvironment(envId);
 };
 
-// 把環境存的 domain_context／domain_types／domain_bounds 覆蓋回參數表——
-// 環境載入時是先跑一次 /api/analyze 拿到型別猜測的骨架，再用這裡存的實際設定
-// （使用者當初調過的上下限、AI 建議過的值）蓋掉分析器的預設猜測。
+// 只有載入既有環境時，才直接用紀錄建立參數列。
 function applyEnvironmentConfigToParamTable(env) {
   $('domain-context').value = env.domain_context || '';
-  document.querySelectorAll('#param-table tbody tr').forEach((row) => {
-    const typeSel = row.querySelector('.param-type');
-    const name = typeSel.dataset.param;
-    const typ = env.domain_types[name] || typeSel.value;
+  parsedRequirements = env.parsed_requirements || [];
+  requirementAmbiguities = [];
+  renderParsedRequirements();
+  $('param-table').querySelector('tbody').innerHTML = '';
+  const fn = analyzeResult.functions[selectedFuncIdx];
+  const freeVars = new Set(fn.free_vars || []);
+  const savedTypes = Object.keys(env.domain_types || {}).length ? env.domain_types : fn.param_types;
+  Object.entries(savedTypes || {}).forEach(([name, typ]) => {
     const bounds = env.domain_bounds[name];
-    renderParamRowCells(row, {
+    addParamRow({
       name, typ,
-      lo: bounds ? bounds[0] : 0,
-      hi: bounds ? bounds[1] : 100,
+      lo: bounds ? bounds[0] : '',
+      hi: bounds ? bounds[1] : '',
       boolRestrict: boundsToBoolRestrict(bounds),
-      nameEditable: !!row.querySelector('.param-name-input'),
-      isFreeVar: !!row.querySelector('.gap-status-badge'),
+      nameEditable: false,
+      isFreeVar: freeVars.has(name),
     });
   });
 }
@@ -2658,7 +3670,9 @@ function renderVersionsTimeline(versions) {
   // versions 是時間正序（storage.list_versions ORDER BY created_at ASC）；
   // git log 習慣新的在上面，畫的時候反過來。
   const container = $('versions-timeline');
+  const ticks = $('versions-rail-ticks');
   container.innerHTML = '';
+  ticks.innerHTML = '';
   const ordered = versions.slice().reverse();
   ordered.forEach((v, displayIdx) => {
     const realIdx = versions.length - 1 - displayIdx; // 對回 versions 原本的時間正序索引
@@ -2678,14 +3692,53 @@ function renderVersionsTimeline(versions) {
     `;
     row.onclick = () => showVersionDiff(realIdx);
     container.appendChild(row);
+    // 收合時只顯示一排細灰線（每版一條），HEAD 那條用 brand color 標出。
+    const tick = document.createElement('div');
+    tick.className = 'versions-rail-tick' + (isHead ? ' tick-head' : '');
+    ticks.appendChild(tick);
   });
+  resetVersionRowScale();
   if (versions.length) showVersionDiff(versions.length - 1);
 }
+
+// 被選中的版本平常就比其他略大（1.05 倍）；游標懸停在時間軸上時另外疊加
+// 「離游標近的那一筆放大」的錶盤效果（見 attachVersionsRailMagnify）。
+// 放大倍率刻意壓低（ACTIVE_BASE + MAX_BOOST 疊加最高約 1.2 倍）——面板拿掉
+// 白底框之後改用 overflow-y:auto／overflow-x:visible，放太大還是會被自己的
+// 捲動邊界裁掉，寧可放大幅度保守一點也不要選中的那筆被切掉看不到。
+const VERSIONS_ROW_ACTIVE_BASE = 1.05;
+function resetVersionRowScale() {
+  document.querySelectorAll('#versions-rail-panel .version-row').forEach((row) => {
+    row.style.transform = row.classList.contains('active')
+      ? `scale(${VERSIONS_ROW_ACTIVE_BASE})` : 'scale(1)';
+  });
+}
+
+let versionsRailMagnifyBound = false;
+function attachVersionsRailMagnify() {
+  if (versionsRailMagnifyBound) return;
+  versionsRailMagnifyBound = true;
+  const panel = $('versions-rail-panel');
+  const RADIUS = 60; // 游標超過這個距離（px）就不再放大
+  const MAX_BOOST = 0.14; // 貼著游標的那一筆最多再放大 14%
+  panel.addEventListener('mousemove', (e) => {
+    panel.querySelectorAll('.version-row').forEach((row) => {
+      const rect = row.getBoundingClientRect();
+      const dist = Math.abs(e.clientY - (rect.top + rect.height / 2));
+      const boost = Math.max(0, 1 - dist / RADIUS) * MAX_BOOST;
+      const base = row.classList.contains('active') ? VERSIONS_ROW_ACTIVE_BASE : 1;
+      row.style.transform = `scale(${(base + boost).toFixed(3)})`;
+    });
+  });
+  panel.addEventListener('mouseleave', resetVersionRowScale);
+}
+attachVersionsRailMagnify();
 
 async function showVersionDiff(idx) {
   document.querySelectorAll('.version-row').forEach((el) => {
     el.classList.toggle('active', Number(el.dataset.versionIdx) === idx);
   });
+  resetVersionRowScale();
   const out = $('versions-diff-area');
   if (idx <= 0) {
     out.innerHTML = '<div class="report-hint" style="margin:0;">這是最早的版本，沒有更早的版本可以比較。</div>';
@@ -2698,16 +3751,66 @@ async function showVersionDiff(idx) {
     const resp = await fetch(`/api/environments/${currentEnvId}/diff?from=${from}&to=${to}`);
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '比較失敗');
-    out.innerHTML = `<pre>${escapeHtml(data.diff || '（跟上一版完全相同）')}</pre>`;
+    out.innerHTML = renderDiffHtml(data.diff);
   } catch (err) {
     out.innerHTML = `<div class="report-hint" style="margin:0;">載入失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 
+// unified diff 文字（difflib.unified_diff 產出，見 storage.diff_versions）逐行還原成
+// 跟「原始碼」分頁同一套排版：行號欄＋highlightPython() 語法上色，額外疊一層
+// +開頭綠底、-開頭紅底（marker 字元獨立一欄，不混進程式碼內容裡上色）。
+// '---'/'+++' 檔頭沒有實質內容，略過不顯示；'@@...@@' hunk 標頭拿來推算行號、
+// 用弱化的分隔列標出區塊。
+function renderDiffHtml(diffText) {
+  if (!diffText) {
+    return '<div class="report-hint" style="margin:0;">（跟上一版完全相同）</div>';
+  }
+  const lines = diffText.replace(/\n$/, '').split('\n');
+  let oldNo = 0;
+  let newNo = 0;
+  const rows = [];
+  for (const line of lines) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue;
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      oldNo = Number(hunk[1]);
+      newNo = Number(hunk[2]);
+      rows.push(`<div class="diff-hunk-row">${escapeHtml(line)}</div>`);
+      continue;
+    }
+    const marker = line.slice(0, 1) || ' ';
+    const content = line.slice(1);
+    let rowCls = 'diff-row';
+    let lOld = '';
+    let lNew = '';
+    if (marker === '+') {
+      rowCls += ' diff-row-add';
+      lNew = String(newNo++);
+    } else if (marker === '-') {
+      rowCls += ' diff-row-del';
+      lOld = String(oldNo++);
+    } else {
+      lOld = String(oldNo++);
+      lNew = String(newNo++);
+    }
+    const code = highlightPython(content) || '&nbsp;';
+    rows.push(
+      `<div class="${rowCls}">` +
+        `<div class="diff-lineno">${lOld}</div>` +
+        `<div class="diff-lineno">${lNew}</div>` +
+        `<div class="diff-marker">${marker === ' ' ? '' : marker}</div>` +
+        `<div class="diff-code">${code}</div>` +
+      `</div>`
+    );
+  }
+  return `<div class="diff-viewer">${rows.join('')}</div>`;
+}
+
 // ── 常駐報告分頁：不用等剛跑完，只要環境開著就能看任何一次執行紀錄的報告 ──────
 async function showPersistentReportForEnv(envId) {
-  $('code-tab-report').classList.remove('hidden');
   await refreshVersionsTab(envId);
+  await refreshRequirementVersionsPicker(envId);
   await refreshRunPicker(envId);
 }
 
@@ -2716,6 +3819,42 @@ function runStatusLabel(status) {
 }
 
 let currentEnvRuns = [];
+let selectedReportRun = null;
+
+function configureRunVisualizationButton(run, raw) {
+  const btn = $('btn-replay-report-run');
+  const actionBtn = $('btn-report-run-action');
+  selectedReportRun = run || null;
+  if (!run) {
+    btn.textContent = '重播';
+    btn.disabled = true;
+    actionBtn.disabled = true;
+    actionBtn.innerHTML = trashIconSvg();
+    return;
+  }
+  if (run.status === 'running' || run.status === 'queued') {
+    btn.textContent = '查看';
+    btn.disabled = !run.ifl_job_id;
+    actionBtn.title = '停止測試';
+    actionBtn.setAttribute('aria-label', '停止測試');
+    actionBtn.innerHTML = stopIconSvg();
+  } else {
+    btn.textContent = '重播';
+    btn.disabled = !raw;
+    actionBtn.title = '刪除測試';
+    actionBtn.setAttribute('aria-label', '刪除測試');
+    actionBtn.innerHTML = trashIconSvg();
+  }
+  actionBtn.disabled = false;
+}
+
+function stopIconSvg() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
+}
+
+function trashIconSvg() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l1 2h4v2H3V5h4l1-2Zm-2 6h12l-1 12H7L6 9Zm3 2v7h2v-7H9Zm4 0v7h2v-7h-2Z"></path></svg>';
+}
 
 async function refreshRunPicker(envId) {
   let runs = [];
@@ -2728,8 +3867,14 @@ async function refreshRunPicker(envId) {
     return;
   }
   currentEnvRuns = runs;
+  $('code-tab-report').classList.toggle('hidden', runs.length === 0);
+  if (!runs.length && codeTab === 'report') switchCodeTab(lockedSourceCode ? 'locked' : 'edit');
   renderReportRunPicker(runs);
   renderCoverageTrendChart(runs);
+  if (!runs.length) {
+    configureRunVisualizationButton(null, null);
+    vizReplay.latestRaw = null;
+  }
   if (runs.length) {
     await loadRunIntoReport(runs[0].id); // list_runs 依 created_at 遞減排序，第一筆就是最新
   } else {
@@ -2754,6 +3899,23 @@ function renderReportRunPicker(runs) {
   sel.onchange = () => loadRunIntoReport(sel.value);
 }
 
+// 這次執行當下實際生效的需求快照（不是「現在」正在編輯的那份）——沒有
+// requirement_version_id（舊資料、這次遷移之前建立的 run）或查詢失敗時，
+// 退回目前的 parsedRequirements，至少不會整個報告頁面掛掉。
+async function getRequirementsForRun(run) {
+  if (!run.requirement_version_id) return parsedRequirements;
+  try {
+    const resp = await fetch(
+      `/api/environments/${run.env_id}/requirement-versions/${run.requirement_version_id}`
+    );
+    if (!resp.ok) return parsedRequirements;
+    const data = await resp.json();
+    return data.requirements || parsedRequirements;
+  } catch (err) {
+    return parsedRequirements;
+  }
+}
+
 async function loadRunIntoReport(runId) {
   currentRunId = runId;
   $('report-run-picker').value = runId;
@@ -2765,13 +3927,65 @@ async function loadRunIntoReport(runId) {
       $('report-content').innerHTML = `<div class="report-hint">${escapeHtml(data.detail || '這次執行還沒有結果')}</div>`;
       return;
     }
+    configureRunVisualizationButton(data.run, data.raw);
+    if (!data.raw) {
+      $('report-content').innerHTML = data.run.status === 'running' || data.run.status === 'queued'
+        ? '<div class="report-hint">這次測試仍在執行。按「查看生成測試」可回到即時生成畫面。</div>'
+        : `<div class="report-hint">這次測試沒有可用的最終結果（${escapeHtml(data.run.status)}）。</div>`;
+      return;
+    }
     // 切換到某次歷史紀錄時，右側 Step 5「結果」面板要跟著換成同一份資料，不能
     // 只有這裡的缺口卡片換了、右側統計數字／測試案例表還停在最後一次剛跑完的。
-    renderRunData(data.summary, data.raw);
+    const requirementsForRun = await getRequirementsForRun(data.run);
+    renderRunData(data.summary, data.raw, requirementsForRun);
+    vizReplay.latestRaw = data.raw;
   } catch (err) {
     $('report-content').innerHTML = `<div class="report-hint">載入失敗：${escapeHtml(err.message)}</div>`;
   }
 }
+
+$('btn-replay-report-run').onclick = () => {
+  if (!selectedReportRun) return;
+  if (selectedReportRun.status === 'running' || selectedReportRun.status === 'queued') {
+    if (!selectedReportRun.ifl_job_id) return;
+    if (ws) { ws.close(); ws = null; }
+    currentRunId = selectedReportRun.id;
+    currentJobId = selectedReportRun.ifl_job_id;
+    loadVizEvents([], 'live');
+    switchCodeTab('locked');
+    goToStep(4);
+    openStream(currentJobId);
+    return;
+  }
+  if (!vizReplay.latestRaw) return;
+  loadVizEvents(visualizationEventsForResult(vizReplay.latestRaw), 'replay', true);
+  switchCodeTab('locked');
+  goToStep(4);
+};
+
+$('btn-report-run-action').onclick = async () => {
+  const run = selectedReportRun;
+  if (!run) return;
+  const actionBtn = $('btn-report-run-action');
+  actionBtn.disabled = true;
+  try {
+    const active = run.status === 'running' || run.status === 'queued';
+    const resp = await fetch(
+      active ? `/api/runs/${run.id}/cancel` : `/api/runs/${run.id}`,
+      { method: active ? 'POST' : 'DELETE' }
+    );
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || (active ? '停止測試失敗' : '刪除測試失敗'));
+    if (active && currentJobId === run.ifl_job_id && ws) {
+      ws.close();
+      ws = null;
+    }
+    await refreshRunPicker(run.env_id);
+  } catch (err) {
+    actionBtn.disabled = false;
+    alert(err.message);
+  }
+};
 
 // ── 覆蓋率趨勢折線圖：單一序列（這個環境的歷次執行覆蓋率），不需要圖例，用
 // brand color 畫線＋資料點；點擊資料點＝切換到那次執行紀錄（跟下拉選單同步）。
@@ -2829,6 +4043,16 @@ function renderCoverageTrendChart(runs) {
     el.addEventListener('mouseleave', () => { $('trend-tooltip').textContent = ''; });
   });
 }
+
+// 圖表寬度是用 container.clientWidth 即時量出來的（見上方），但「測試報告」
+// 分頁剛載入資料時，這個分頁往往還不是使用中的分頁（.hidden 底下 clientWidth
+// 量到 0，退回硬寫的 560px 預設值）；等使用者切過去或點了圖上的點觸發重畫，
+// 才會量到容器真正的寬度，畫面上就變成「突然變寬」。用 ResizeObserver 盯著
+// 容器本身的實際尺寸變化（從 0 變成可見時的寬度、或視窗被拉動），一變就直接
+// 重畫，寬度永遠跟容器當下的真實可見尺寸一致，不會有這種切分頁才跳一次的落差。
+new ResizeObserver(() => {
+  if (currentEnvRuns.length) renderCoverageTrendChart(currentEnvRuns);
+}).observe($('coverage-trend-chart'));
 </script>
 
 </body>

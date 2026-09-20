@@ -68,6 +68,7 @@ async def create_environment(req: CreateEnvironmentRequest) -> dict:
         domain_context=req.domain_context,
         domain_types=req.domain_types,
         domain_bounds=req.domain_bounds,
+        parsed_requirements=[item.model_dump() for item in req.parsed_requirements],
         source_code=req.source_code,
         test_type=req.test_type,
     )
@@ -95,6 +96,7 @@ async def update_environment_source(env_id: str, req: UpdateEnvironmentSourceReq
         domain_context=req.domain_context,
         domain_types=req.domain_types,
         domain_bounds=req.domain_bounds,
+        parsed_requirements=[item.model_dump() for item in req.parsed_requirements],
     )
     return {"env_id": env_id, "version_id": version_id, "is_new_version": is_new_version}
 
@@ -122,6 +124,28 @@ async def diff_versions(
     return {"diff": storage.diff_versions(from_version, to_version)}
 
 
+@router.get("/{env_id}/requirement-versions")
+async def list_requirement_versions(env_id: str) -> list[dict]:
+    _require_environment(env_id)
+    return storage.list_requirement_versions(env_id)
+
+
+@router.get("/{env_id}/requirement-versions/{requirement_version_id}")
+async def get_requirement_version(env_id: str, requirement_version_id: str) -> dict:
+    """單一需求快照的完整內容，附上這個快照實際被哪些程式碼版本的執行紀錄用過
+    （見 storage.list_source_versions_for_requirement_version：透過 runs 表關聯，
+    不是單純比對時間先後）。"""
+    _require_environment(env_id)
+    snapshot = storage.get_requirement_version(requirement_version_id)
+    if snapshot is None:
+        raise HTTPException(404, "找不到這個需求快照")
+    return {
+        "id": requirement_version_id,
+        **snapshot,
+        "used_in_versions": storage.list_source_versions_for_requirement_version(requirement_version_id),
+    }
+
+
 @router.post("/{env_id}/runs")
 async def create_environment_run(env_id: str, req: CreateRunRequest) -> dict:
     env = _require_environment(env_id)
@@ -138,7 +162,8 @@ async def create_environment_run(env_id: str, req: CreateRunRequest) -> dict:
         raise HTTPException(502, f"無法連線到核心引擎 API：{exc}") from exc
 
     run_id = storage.create_run(
-        env_id, env["current_version_id"], job["job_id"], req.llm.provider, req.llm.model
+        env_id, env["current_version_id"], env["current_requirement_version_id"],
+        job["job_id"], req.llm.provider, req.llm.model,
     )
     return {"run_id": run_id, "ifl_job_id": job["job_id"]}
 
@@ -157,7 +182,12 @@ async def list_environment_runs(env_id: str) -> list[dict]:
                 "status": full["status"],
                 "finished_at": full["finished_at"],
                 "coverage_pct": (
-                    round(full["result"].get("final_coverage", 0.0) * 100, 1)
+                    round(
+                        full["result"].get(
+                            "raw_coverage", full["result"].get("final_coverage", 0.0)
+                        ) * 100,
+                        1,
+                    )
                     if full["result"] else None
                 ),
             }
@@ -178,6 +208,43 @@ async def get_run(run_id: str) -> dict:
         response["run"] = {k: v for k, v in run.items() if k != "result"}
         return response
 
-    if not run["ifl_job_id"]:
-        raise HTTPException(409, "這次執行尚未產生結果")
-    raise HTTPException(409, f"這次執行尚未完成（目前狀態：{run['status']}）")
+    # 未完成的 Run 仍需回傳 Job ID，前端才能把「重播」切換成「查看生成測試」
+    # 並重新接上核心 WebSocket。raw=None 明確表示目前尚無最終報告。
+    return {
+        "summary": None,
+        "raw": None,
+        "run": {k: v for k, v in run.items() if k != "result"},
+    }
+
+
+@runs_router.post("/{run_id}/cancel")
+async def cancel_run(run_id: str) -> dict:
+    run = storage.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "找不到測試紀錄")
+    if run["status"] not in ("queued", "running"):
+        return {"run_id": run_id, "status": run["status"]}
+
+    if run["ifl_job_id"]:
+        try:
+            await ifl_client.cancel_job(run["ifl_job_id"])
+        except httpx.HTTPStatusError as exc:
+            # 8100 重啟後記憶體中的 Job 會消失；本地 Run 仍須結束。
+            if exc.response.status_code != 404:
+                raise HTTPException(exc.response.status_code, exc.response.text) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(502, f"無法停止測試：{exc}") from exc
+
+    storage.update_run_status(run_id, "cancelled")
+    return {"run_id": run_id, "status": "cancelled"}
+
+
+@runs_router.delete("/{run_id}")
+async def delete_run(run_id: str) -> dict:
+    run = storage.get_run(run_id)
+    if run is None:
+        raise HTTPException(404, "找不到測試紀錄")
+    if run["status"] in ("queued", "running"):
+        raise HTTPException(409, "請先停止執行中的測試")
+    storage.delete_run(run_id)
+    return {"run_id": run_id, "deleted": True}

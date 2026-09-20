@@ -17,6 +17,7 @@ import json
 import re
 import time
 from abc import ABC, abstractmethod
+from typing import Callable
 
 from ifl_mcdc.exceptions import LLMSamplingError
 from ifl_mcdc.models.validation import ValidationResult
@@ -140,7 +141,10 @@ class AnthropicBackend(LLMBackend):
     def complete(self, prompt: str, max_tokens: int = 512) -> str:
         """呼叫 Anthropic API。需安裝 anthropic 套件並設定 ANTHROPIC_API_KEY。"""
         import anthropic
-        client = anthropic.Anthropic(api_key=self.api_key or None)
+        # 沒有明確 timeout 時 SDK 預設可能長達數分鐘，金鑰錯誤或網路不通時
+        # 會讓單次呼叫卡住老半天，跟其他後端（OpenAI/Groq 都設 60s）行為不一致，
+        # 也會讓 MAX_RETRIES 次重試疊加成看起來像「掛掉」的超長等待。
+        client = anthropic.Anthropic(api_key=self.api_key or None, timeout=60.0)
         msg = client.messages.create(
             model=self.model,
             max_tokens=max_tokens,
@@ -262,6 +266,7 @@ class LLMSampler:
         self,
         prompt: str,
         fallback_values: dict[str, object] | None = None,
+        on_attempt: Callable[[dict[str, object]], None] | None = None,
     ) -> tuple[dict[str, object], ValidationResult]:
         """最多重試 MAX_RETRIES 次，回傳第一個通過 DomainValidator 的 (dict, ValidationResult)。
 
@@ -276,6 +281,12 @@ class LLMSampler:
             prompt: Gap-Guided Prompt。
             fallback_values: 保底值（欄位名 → 合法值），僅在全部重試失敗時，
                 針對違規欄位使用。None 表示不啟用最後防線（沿用舊行為）。
+            on_attempt: 每次嘗試（含重試）呼叫一次的回呼，收到
+                {"attempt", "max_attempts", "status", ...}——status 為
+                "calling"/"network_error"/"parse_error"/"validation_failed"/
+                "success"。單次 LLM 呼叫 + 內部重試退避可能耗時數十秒，
+                呼叫端（IFLOrchestrator）用它把過程餵給視覺化事件流，
+                避免這段沉默期讓前端看起來卡住。None 表示不回報（沿用舊行為）。
 
         Returns:
             (parsed_dict, validation_result)。
@@ -294,6 +305,9 @@ class LLMSampler:
                 time.sleep(self.retry_delay * (attempt - 1))
                 current_prompt = self._build_retry_prompt(prompt, last_error)
 
+            if on_attempt:
+                on_attempt({"attempt": attempt, "max_attempts": self.MAX_RETRIES, "status": "calling"})
+
             t_start = time.time()
             self.backend.last_usage = None  # 避免讀到上一次呼叫留下的舊值
             try:
@@ -310,6 +324,11 @@ class LLMSampler:
                         "total_tokens": 0,
                     }
                 )
+                if on_attempt:
+                    on_attempt({
+                        "attempt": attempt, "max_attempts": self.MAX_RETRIES,
+                        "status": "network_error", "error": last_error[:160],
+                    })
                 continue
 
             elapsed = time.time() - t_start
@@ -335,6 +354,11 @@ class LLMSampler:
             data, parse_error = self._parse_json(raw)
             if data is None:
                 last_error = f"JSON 解析失敗：{parse_error}"
+                if on_attempt:
+                    on_attempt({
+                        "attempt": attempt, "max_attempts": self.MAX_RETRIES,
+                        "status": "parse_error", "error": last_error[:160],
+                    })
                 continue
 
             # ==========================================
@@ -373,8 +397,15 @@ class LLMSampler:
             if not val_result.passed:
                 last_error = f"領域驗證失敗：{val_result.to_corrective_prompt()}"
                 last_data, last_val_result = data, val_result
+                if on_attempt:
+                    on_attempt({
+                        "attempt": attempt, "max_attempts": self.MAX_RETRIES,
+                        "status": "validation_failed", "error": last_error[:160],
+                    })
                 continue
 
+            if on_attempt:
+                on_attempt({"attempt": attempt, "max_attempts": self.MAX_RETRIES, "status": "success"})
             return data, val_result
 
         # 🌟 最後防線：MAX_RETRIES 次全部失敗，且最後一次至少解析出合法 JSON

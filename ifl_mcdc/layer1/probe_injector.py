@@ -18,7 +18,7 @@ import ast
 import re
 import threading
 
-from ifl_mcdc.models.decision_node import DecisionNode
+from ifl_mcdc.models.decision_node import AtomicCondition, DecisionNode
 from ifl_mcdc.models.probe_record import ProbeLog, ProbeRecord
 
 # ──────────────────────────────────────────
@@ -27,6 +27,50 @@ from ifl_mcdc.models.probe_record import ProbeLog, ProbeRecord
 
 _GLOBAL_LOG: ProbeLog | None = None
 _CURRENT_TEST_ID: threading.local = threading.local()
+
+
+def _ifl_record_line(line_no: int) -> None:
+    """Record an executed line using its location in the original source."""
+    if _GLOBAL_LOG is None:
+        return
+    test_id = getattr(_CURRENT_TEST_ID, "value", None)
+    if test_id:
+        _GLOBAL_LOG.record_line(test_id, line_no)
+
+
+class _LineProbeInjector:
+    """Insert line probes into function blocks before condition rewriting."""
+
+    @staticmethod
+    def _probe(line_no: int, template: ast.stmt) -> ast.Expr:
+        call = ast.Expr(value=ast.Call(
+            func=ast.Name(id="_ifl_record_line", ctx=ast.Load()),
+            args=[ast.Constant(value=line_no)], keywords=[],
+        ))
+        return ast.copy_location(call, template)
+
+    def instrument_block(self, statements: list[ast.stmt]) -> list[ast.stmt]:
+        result: list[ast.stmt] = []
+        for stmt in statements:
+            self._instrument_children(stmt)
+            result.extend([self._probe(getattr(stmt, "lineno", 0), stmt), stmt])
+        return result
+
+    def _instrument_children(self, node: ast.AST) -> None:
+        for field in ("body", "orelse", "finalbody"):
+            block = getattr(node, field, None)
+            if isinstance(block, list) and block and all(isinstance(x, ast.stmt) for x in block):
+                setattr(node, field, self.instrument_block(block))
+        for handler in getattr(node, "handlers", []):
+            handler.body = self.instrument_block(handler.body)
+        for case in getattr(node, "cases", []):
+            case.body = self.instrument_block(case.body)
+
+    def instrument(self, tree: ast.Module) -> ast.Module:
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                node.body = self.instrument_block(node.body)
+        return tree
 
 
 import typing
@@ -107,7 +151,11 @@ class ProbeInjector(ast.NodeTransformer):
     回傳 list[ast.stmt] 時，會展開插入到父節點的 body 中。
     """
 
-    def __init__(self, decision_nodes: list[DecisionNode]) -> None:
+    def __init__(
+        self,
+        decision_nodes: list[DecisionNode],
+        on_condition_instrumented: typing.Callable[[AtomicCondition], None] | None = None,
+    ) -> None:
         # line_no → DecisionNode（first-wins：同行多節點時以先登記者為準）
         # 鏈式 IfExp（400 if A else 500 if B else ...）各節點同行，first-wins 取最外層。
         self._node_map: dict[int, DecisionNode] = {}
@@ -115,6 +163,16 @@ class ProbeInjector(ast.NodeTransformer):
             if dn.line_no not in self._node_map:
                 self._node_map[dn.line_no] = dn
         self._injected_count: int = 0
+        self._on_condition_instrumented = on_condition_instrumented
+        self._notified_conditions: set[str] = set()
+
+    def _notify_conditions(self, dn: DecisionNode) -> None:
+        if self._on_condition_instrumented is None:
+            return
+        for condition in dn.condition_set.conditions:
+            if condition.cond_id not in self._notified_conditions:
+                self._notified_conditions.add(condition.cond_id)
+                self._on_condition_instrumented(condition)
 
     def inject(self, source: str) -> str:
         """主入口：回傳注入探針後的 Python 原始碼字串。
@@ -125,7 +183,7 @@ class ProbeInjector(ast.NodeTransformer):
         Returns:
             注入探針後的 Python 原始碼字串。
         """
-        tree = ast.parse(source)
+        tree = _LineProbeInjector().instrument(ast.parse(source))
         new_tree = self.visit(tree)
         ast.fix_missing_locations(new_tree)
         return ast.unparse(new_tree)
@@ -135,6 +193,7 @@ class ProbeInjector(ast.NodeTransformer):
         dn = self._node_map.get(node.lineno)
         if dn is None:
             return self.generic_visit(node)
+        self._notify_conditions(dn)
 
         assignments = self._build_assignments(dn)
         decision_assign = self._build_decision_assign(dn)
@@ -155,6 +214,7 @@ class ProbeInjector(ast.NodeTransformer):
         dn = self._node_map.get(node.lineno)
         if dn is None:
             return self.generic_visit(node)
+        self._notify_conditions(dn)
 
         assignments = self._build_assignments(dn)
         decision_assign = self._build_decision_assign(dn)
@@ -170,6 +230,7 @@ class ProbeInjector(ast.NodeTransformer):
         dn = self._node_map.get(node.lineno)
         if dn is None:
             return self.generic_visit(node)
+        self._notify_conditions(dn)
 
         assignments = self._build_assignments(dn)
         decision_assign = self._build_decision_assign(dn)
@@ -242,6 +303,7 @@ class ProbeInjector(ast.NodeTransformer):
         dn = self._node_map.get(node.lineno)
         if dn is None or dn.node_type != "IfExp":
             return self.generic_visit(node)
+        self._notify_conditions(dn)
 
         # 先遞迴處理 body 與 orelse（內層 IfExp 優先轉換）
         node.body  = self.visit(node.body)

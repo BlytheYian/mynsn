@@ -81,8 +81,25 @@ class CIFLOrchestrator(IFLOrchestrator):
             raise ValueError(f"在 {filepath} 中找不到任何決策節點（函數：{self._c_func_name}）")
 
         # Step 2: 探針注入
+        conditions = [c for node in decision_nodes for c in node.condition_set.conditions]
+        self._emit_visualization_event(
+            "instrumentation_started", 1, "instrumentation", total=len(conditions)
+        )
         injector = CProbeInjector()
         instrumented_src = injector.inject(filepath, decision_nodes)
+        for index, condition in enumerate(conditions, 1):
+            node = next(n for n in decision_nodes if condition in n.condition_set.conditions)
+            self._emit_visualization_event(
+                "condition_instrumented", 1, "instrumentation",
+                condition_id=condition.cond_id,
+                expression=condition.expression,
+                line_no=getattr(condition.ast_node, "lineno", None) or node.line_no,
+                index=index,
+                total=len(conditions),
+            )
+        self._emit_visualization_event(
+            "instrumentation_completed", 1, "instrumentation_done", total=len(conditions)
+        )
 
         # Step 3: 編譯一次，取得 CRuntime
         self._c_work_dir = Path(tempfile.mkdtemp(prefix='ifl_c_orch_'))

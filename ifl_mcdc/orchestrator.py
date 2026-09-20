@@ -36,6 +36,8 @@ class IFLResult:
 
     converged: bool                       # True = 有效覆蓋率 100%（compute_effective_loss == 0，不計 infeasible）
     final_coverage: float                 # 有效覆蓋率（已覆蓋可行對 / 可行對總數，排除 infeasible）
+    raw_coverage: float                   # 原始覆蓋率（已覆蓋 / 全部 2k，包含 infeasible）
+    feasible_coverage: float              # 可行覆蓋率（排除 Z3 已證明 infeasible）
     test_suite: list[dict[str, object]]   # 通過 AcceptanceGate 的案例
     iteration_count: int
     total_tokens: int                     # LLM API 消耗的估算 token 數
@@ -89,6 +91,42 @@ class IFLOrchestrator:
         # 決策可達性修正紀錄：{"gap", "iteration", "patched_fields"}
         # 每筆代表 LLM 生成的非目標欄位遮蔽了目標條件的獨立效果，事後用 SMT 值補正
 
+    def _on_visualization_event(self, event: dict) -> None:
+        """執行期視覺化掛鉤；同步核心預設不處理，API 子類別負責串流。"""
+
+    def _emit_visualization_event(self, event_type: str, layer: int | None, stage: str, **payload) -> None:
+        self._on_visualization_event({
+            "event_type": event_type,
+            "layer": layer,
+            "stage": stage,
+            "payload": payload,
+        })
+
+    def _emit_gap_retry(self, iteration: int, gap, reason: str) -> None:
+        """回報「這個 gap 這次沒能推進」的視覺化事件。
+
+        這些分支（Z3 UNSAT/Timeout、gate 模式升級耗盡等）都會直接 continue
+        回主迴圈重選 gap，中間完全不會產生 candidate_generated 之類的事件，
+        沒有這個事件的話前端會誤以為 Layer 2 卡住而非正在嘗試別的模式/縮小解空間。
+        """
+        self._emit_visualization_event(
+            "smt_retry", 2, "gap_analysis", iteration=iteration,
+            obligation_id=f"{gap.condition_id}_{gap.flip_direction}", reason=reason,
+        )
+
+    def _llm_attempt_hook(self, iteration: int, obligation_id: str, **extra):
+        """建構 LLMSampler.sample() 的 on_attempt 回呼，轉發成 llm_attempt 視覺化事件。
+
+        單次 sample() 呼叫（含內部重試退避）可能耗時數十秒，且完全不會產生
+        任何其他視覺化事件——沒有這層轉發，前端會在這段期間看起來像是卡住。
+        """
+        def _hook(info: dict) -> None:
+            self._emit_visualization_event(
+                "llm_attempt", 3, "test_generation", iteration=iteration,
+                obligation_id=obligation_id, **extra, **info,
+            )
+        return _hook
+
     def run(self, source_path: str | Path) -> IFLResult:
         """執行 IFL 主流程。
 
@@ -110,9 +148,20 @@ class IFLOrchestrator:
             ValueError: 原始碼中找不到任何決策節點。
         """
         # ── 步驟 1+2：解析 & 探針注入（語言相關，由 _prepare 封裝可被子類別覆寫）──
+        self._emit_visualization_event("run_started", 1, "structure")
         decision_nodes, runtime, log = self._prepare(source_path)
         if not decision_nodes:
             raise ValueError(f"在 {source_path} 中找不到任何決策節點")
+
+        _conditions = [c for node in decision_nodes for c in node.condition_set.conditions]
+        self._emit_visualization_event(
+            "obligations_created", 1, "structure",
+            obligations=[
+                {"id": f"{c.cond_id}_{flip}", "condition_id": c.cond_id,
+                 "expression": c.expression, "direction": flip, "status": "pending"}
+                for c in _conditions for flip in ("T2F", "F2T")
+            ],
+        )
 
         # 保留 decision_nodes[0] 供初始隨機測試生成使用（_generate_random_test 主要靠 domain_types）
         dn = decision_nodes[0]
@@ -239,10 +288,33 @@ class IFLOrchestrator:
             # 故分子不需調整——它們就是分母中「未覆蓋」的部分
             return covered_feasible / total_feasible
 
+        def _raw_coverage() -> float:
+            total_obligations = sum(2 * m.k for m in matrices)
+            if total_obligations == 0:
+                return 1.0
+            return sum(len(m._covered) for m in matrices) / total_obligations
+
         # ── 步驟 4.5：Z3 預算結構性不可行（確保 infeasible_paths 固定不浮動）──
         self._precompute_structural_infeasible(decision_nodes, matrices)
 
         loss_history: list[int] = [_total_loss()]
+        # 初始隨機案例與 Z3 預掃描已經形成的證據也要即時反映；否則完全由
+        # 初始案例覆蓋的函式會直接結束，前端永遠收不到一次 coverage 更新。
+        for _matrix in matrices:
+            for _cid, _flip in sorted(_matrix._covered):
+                self._emit_visualization_event(
+                    "obligation_resolved", 2, "validation", iteration=0,
+                    obligation_id=f"{_cid}_{_flip}", status="covered",
+                )
+            for _cid, _flip in sorted(_matrix._infeasible - _matrix._covered):
+                self._emit_visualization_event(
+                    "obligation_resolved", 2, "validation", iteration=0,
+                    obligation_id=f"{_cid}_{_flip}", status="infeasible",
+                )
+        self._emit_visualization_event(
+            "coverage_updated", 2, "validation", iteration=0,
+            raw=_raw_coverage(), feasible=_total_coverage(),
+        )
 
         # ── 步驟 5：IFL 迭代迴圈 ──
         iteration = 0
@@ -301,6 +373,14 @@ class IFLOrchestrator:
             gap = best_gap
             dn = best_dn
             target_matrix = best_matrix
+            _covered_before_iteration = {
+                (cid, flip) for matrix in matrices for cid, flip in matrix._covered
+            }
+            self._emit_visualization_event(
+                "gap_selected", 2, "gap_analysis", iteration=iteration,
+                obligation_id=f"{gap.condition_id}_{gap.flip_direction}",
+                condition_id=gap.condition_id, direction=gap.flip_direction,
+            )
 
             # 步驟 2：Z3 合成約束 Φ_gap（含前置路徑約束，確保函數可達目標決策節點）
             # none 模式：模式漸進（mode escalation）以處理多層巢狀 if
@@ -323,6 +403,7 @@ class IFLOrchestrator:
                     failure_log.append(f"GATE_EXHAUSTED:{gap.condition_id}")
                     self._gap_map[f"{gap.condition_id}_T2F"] = {"status": "gate_exhausted", "condition_id": gap.condition_id, "flip_direction": "T2F"}
                     self._gap_map[f"{gap.condition_id}_F2T"] = {"status": "gate_exhausted", "condition_id": gap.condition_id, "flip_direction": "F2T"}
+                    self._emit_gap_retry(iteration, gap, "GATE_EXHAUSTED")
                 else:
                     # 先放著，讓其他缺口優先，之後再回來重試
                     self._skip_retry_count[gap.condition_id] = _retry_cnt + 1
@@ -332,6 +413,7 @@ class IFLOrchestrator:
                         f"GATE_TEMP_SKIP:{gap.condition_id}"
                         f"({_retry_cnt + 1}/{self._MAX_SKIP_RETRIES})"
                     )
+                    self._emit_gap_retry(iteration, gap, "GATE_TEMP_SKIP")
                 loss_history.append(_total_loss())
                 continue
 
@@ -372,11 +454,13 @@ class IFLOrchestrator:
                         self._gate_failures.get(gap.condition_id, 0) + 3
                     )
                     failure_log.append(f"PATH_UNSAT:{gap.condition_id}")
+                    self._emit_gap_retry(iteration, gap, "PATH_UNSAT")
                 else:
                     # sequential 模式：可能是 excluded_solutions 耗盡，清空後 temp_skip 重試
                     self._solution_history.pop(gap.condition_id, None)
                     self._temp_skipped.add(gap.condition_id)
                     failure_log.append(f"SMT_UNSAT_SKIPPED:{gap.condition_id}")
+                    self._emit_gap_retry(iteration, gap, "SMT_UNSAT_SKIPPED")
                 loss_history.append(_total_loss())
                 continue
             except Z3TimeoutError as _smt_exc:
@@ -384,6 +468,7 @@ class IFLOrchestrator:
                 self._solution_history.pop(gap.condition_id, None)
                 self._temp_skipped.add(gap.condition_id)
                 failure_log.append(f"SMT_TIMEOUT_SKIPPED:{gap.condition_id}")
+                self._emit_gap_retry(iteration, gap, "SMT_TIMEOUT_SKIPPED")
                 loss_history.append(_total_loss())
                 continue
 
@@ -398,10 +483,12 @@ class IFLOrchestrator:
                         self._gate_failures.get(gap.condition_id, 0) + 3
                     )
                     failure_log.append(f"PATH_UNSAT:{gap.condition_id}")
+                    self._emit_gap_retry(iteration, gap, "PATH_UNSAT")
                 else:
                     self._solution_history.pop(gap.condition_id, None)
                     self._temp_skipped.add(gap.condition_id)
                     failure_log.append(f"SMT_UNSAT_SKIPPED:{gap.condition_id}")
+                    self._emit_gap_retry(iteration, gap, "SMT_UNSAT_SKIPPED")
                 loss_history.append(_total_loss())
                 continue
 
@@ -429,7 +516,7 @@ class IFLOrchestrator:
                 and self.config.domain_types.get(_target_group_vars[0]) == "bool"
             ):
                 _preresolved = self._resolve_coupled_group(
-                    dn, gap, _target_group_vars, smt_result, _positive, _negative,
+                    dn, gap, _target_group_vars, smt_result, _positive, _negative, iteration,
                 )
 
             # 步驟 3：將 Ω 轉化為自然語言提示，呼叫 LLM 產生測試案例
@@ -465,7 +552,8 @@ class IFLOrchestrator:
             }
             try:
                 new_case, _ = self.sampler.sample(
-                    p_prompt, fallback_values=smt_result.model_python
+                    p_prompt, fallback_values=smt_result.model_python,
+                    on_attempt=self._llm_attempt_hook(iteration, f"{gap.condition_id}_{gap.flip_direction}"),
                 )
 
                 # 耦合變數已事先解好、從主提示詞排除，這裡直接套用決定值
@@ -640,11 +728,19 @@ class IFLOrchestrator:
                                     _required_bools, _bound_by_var,
                                     self.config.func_signature, self.config.domain_context,
                                 )
+                                self._emit_visualization_event(
+                                    "mask_patch_progress", 2, "mask_patch", iteration=iteration,
+                                    obligation_id=f"{gap.condition_id}_{gap.flip_direction}",
+                                    variable=_var, index=len(_patched_fields) + 1, total=len(_masked_vars),
+                                )
                                 _repair_before = len(self.sampler.repair_log)
                                 self.sampler.validator = DomainValidator(_patch_rules)
                                 try:
                                     _partial, _ = self.sampler.sample(
-                                        _patch_prompt, fallback_values={_var: _exact_value}
+                                        _patch_prompt, fallback_values={_var: _exact_value},
+                                        on_attempt=self._llm_attempt_hook(
+                                            iteration, f"{gap.condition_id}_{gap.flip_direction}", variable=_var,
+                                        ),
                                     )
                                     _llm_attempts += 1
                                     _used_fallback = len(self.sampler.repair_log) > _repair_before
@@ -699,6 +795,12 @@ class IFLOrchestrator:
                     "type": "llm_true",
                     "values": new_case,
                 })
+                self._emit_visualization_event(
+                    "candidate_generated", 3, "test_generation", iteration=iteration,
+                    test_id=f"candidate-{iteration}", inputs={
+                        k: v for k, v in new_case.items() if not str(k).startswith("__")
+                    }, status="候選",
+                )
 
                 # 記錄此次 true 側解（以 model_python 為錨點，因為它是 SMT 的合法解）
                 # 下次同一 gap 的 synthesize 會排除此錨點的鄰域，確保多樣性
@@ -857,6 +959,18 @@ class IFLOrchestrator:
                 iteration_details.append(iter_detail)
 
             loss_history.append(_total_loss())
+            _covered_after_iteration = {
+                (cid, flip) for matrix in matrices for cid, flip in matrix._covered
+            }
+            for _cid, _flip in sorted(_covered_after_iteration - _covered_before_iteration):
+                self._emit_visualization_event(
+                    "obligation_resolved", 2, "validation", iteration=iteration,
+                    obligation_id=f"{_cid}_{_flip}", status="covered",
+                )
+            self._emit_visualization_event(
+                "coverage_updated", 2, "validation", iteration=iteration,
+                raw=_raw_coverage(), feasible=_total_coverage(),
+            )
 
         # ── 步驟 5.5：重播 all_generated，取得完整地面真相 + 每個缺口的真實佐證 ──
         # 從空矩陣重新播放全部案例（含隨機初始、LLM True 側、Z3 補集 False 側，
@@ -994,6 +1108,8 @@ class IFLOrchestrator:
         return IFLResult(
             converged=_total_loss() == 0 and not self._gate_exhausted,
             final_coverage=_total_coverage(),
+            raw_coverage=_raw_coverage(),
+            feasible_coverage=_total_coverage(),
             test_suite=test_suite,
             iteration_count=iteration,
             total_tokens=total_tokens,
@@ -1079,8 +1195,45 @@ class IFLOrchestrator:
         """
         decision_nodes = self.parser.parse_file(str(source_path))
         source = Path(source_path).read_text(encoding="utf-8")
-        injector = ProbeInjector(decision_nodes)
+        conditions = [c for node in decision_nodes for c in node.condition_set.conditions]
+        # col_offset/end_col_offset 讓前端能把插樁標記直接疊在條件表達式的原始碼
+        # 位置上（而不是固定貼右側）；ast 節點本身就有這兩個屬性，只是先前沒有
+        # 往下傳。UTF-8 多位元組字元下 col_offset 是位元組偏移量而非字元數，但
+        # 決策條件的來源文字幾乎都是 ASCII（變數名／運算子／數字），這裡不特別
+        # 處理這個邊界情況。
+        condition_spans = {
+            c.cond_id: (
+                getattr(c.ast_node, "lineno", None) or node.line_no,
+                getattr(c.ast_node, "col_offset", None),
+                getattr(c.ast_node, "end_col_offset", None),
+            )
+            for node in decision_nodes for c in node.condition_set.conditions
+        }
+        self._emit_visualization_event(
+            "instrumentation_started", 1, "instrumentation", total=len(conditions)
+        )
+        instrumented_count = 0
+
+        def on_condition_instrumented(condition) -> None:
+            nonlocal instrumented_count
+            instrumented_count += 1
+            _line_no, _col_offset, _col_end = condition_spans[condition.cond_id]
+            self._emit_visualization_event(
+                "condition_instrumented", 1, "instrumentation",
+                condition_id=condition.cond_id,
+                expression=condition.expression,
+                line_no=_line_no,
+                col_offset=_col_offset,
+                col_end=_col_end,
+                index=instrumented_count,
+                total=len(conditions),
+            )
+
+        injector = ProbeInjector(decision_nodes, on_condition_instrumented)
         instrumented_source = injector.inject(source)
+        self._emit_visualization_event(
+            "instrumentation_completed", 1, "instrumentation_done", total=len(conditions)
+        )
         module_name = f"_ifl_inst_{Path(str(source_path)).stem}"
         runtime = self._load_from_string(instrumented_source, module_name)
         log = ProbeLog()
@@ -1106,6 +1259,8 @@ class IFLOrchestrator:
         test_id = f"T{uuid.uuid4().hex[:8]}"
         setattr(pi._CURRENT_TEST_ID, "value", test_id)
         func = getattr(module, self.config.func_name)
+        result: object | None = None
+        error: str | None = None
         try:
             # test_case 可能含函式簽名沒有宣告的自由變數（例如條件式引用的模組層級
             # 常數，如 THRESHOLD）。這種名字不能當關鍵字參數傳給函式——簽名沒有
@@ -1123,9 +1278,18 @@ class IFLOrchestrator:
                     call_kwargs[k] = v
                 elif hasattr(module, k):
                     setattr(module, k, v)
-            func(**call_kwargs)
+            result = func(**call_kwargs)
         except Exception as _exc:  # noqa: BLE001  # 使用者函式可能拋出任意例外
             pass  # 測試失敗不影響探針記錄（已在 if 前記錄）
+            error = f"{type(_exc).__name__}: {_exc}"
+        self._emit_visualization_event(
+            "test_executed", 2, "execution",
+            test_id=test_id,
+            inputs={k: v for k, v in test_case.items() if not str(k).startswith("__")},
+            executed_lines=log.get_lines_by_test(test_id),
+            result=result,
+            error=error,
+        )
         return test_id
 
     @staticmethod
@@ -1145,6 +1309,7 @@ class IFLOrchestrator:
         setattr(module, "_ifl_probe", pi._ifl_probe)
         setattr(module, "_ifl_record_decision", pi._ifl_record_decision)
         setattr(module, "_ifl_probe_ifexp", pi._ifl_probe_ifexp)
+        setattr(module, "_ifl_record_line", pi._ifl_record_line)
 
     @staticmethod
     def _random_bool(var_name: str, domain_bounds: dict[str, list[int]] | None) -> bool:
@@ -1210,6 +1375,7 @@ class IFLOrchestrator:
         smt_result,
         positive: list[DecisionNode] | None,
         negative: list[DecisionNode] | None,
+        iteration: int,
     ) -> dict[str, object]:
         """解決「同一條件用到 2 個以上變數」的耦合群組，回傳這些變數的決定值。
 
@@ -1282,7 +1448,13 @@ class IFLOrchestrator:
                 orig_validator = self.sampler.validator
                 self.sampler.validator = DomainValidator(rules)
                 try:
-                    partial, _ = self.sampler.sample(prompt, fallback_values=fallback)
+                    partial, _ = self.sampler.sample(
+                        prompt, fallback_values=fallback,
+                        on_attempt=self._llm_attempt_hook(
+                            iteration, f"{gap.condition_id}_{gap.flip_direction}",
+                            variable=f"{enum_var}+{range_var}",
+                        ),
+                    )
                     chosen_e = partial.get(enum_var)
                     chosen_r = partial.get(range_var)
                     zone = next(
@@ -1300,7 +1472,7 @@ class IFLOrchestrator:
         # 沒有可窮舉的變數（例如兩邊都是大範圍連續整數）：逐一問＋條件式重算
         candidate: dict[str, object] = {}
         fixed_so_far: dict[str, object] = {}
-        for v in group_vars:
+        for _idx, v in enumerate(group_vars):
             step_result = smt_result
             if fixed_so_far:
                 try:
@@ -1341,10 +1513,20 @@ class IFLOrchestrator:
                 merged_context, [v], domain_types, {}, bound_by_var,
                 self.config.func_signature, self.config.domain_context,
             )
+            self._emit_visualization_event(
+                "mask_patch_progress", 2, "mask_patch", iteration=iteration,
+                obligation_id=f"{gap.condition_id}_{gap.flip_direction}",
+                variable=v, index=_idx + 1, total=len(group_vars),
+            )
             orig_validator = self.sampler.validator
             self.sampler.validator = DomainValidator(rules)
             try:
-                partial, _ = self.sampler.sample(prompt, fallback_values={v: exact_value})
+                partial, _ = self.sampler.sample(
+                    prompt, fallback_values={v: exact_value},
+                    on_attempt=self._llm_attempt_hook(
+                        iteration, f"{gap.condition_id}_{gap.flip_direction}", variable=v,
+                    ),
+                )
                 val = partial.get(v, exact_value)
             except LLMSamplingError:
                 val = exact_value

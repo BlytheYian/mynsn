@@ -42,28 +42,58 @@ async def generate_from_description(
 
 
 _SUGGEST_PARAMS_SYSTEM_PROMPT = (
-    "你是程式測試助手。使用者會給你一個 Python 函式的原始碼，以及要判斷的參數名稱清單。"
-    "針對「每一個」列出的參數，判斷它的型別（int / bool / float）與適合拿來做邊界測試的"
-    "整數最小值、最大值，並用一句話描述這個函式在做什麼樣的判斷（給另一個 AI 產生測試案例"
-    "時當背景資訊用）。只回傳以下格式的 JSON，不要任何說明文字、不要 markdown code fence："
-    '{"domain_context": "一句話描述", "params": {"參數名": {"type": "int", "min": 0, "max": 100}}}'
-    "（布林參數的 min/max 固定填 0、1）。"
+    "你是需求導向的測試分析助手。你只能依據使用者提供的自然語言需求規格，將其中明確寫出的"
+    "參數型別與有效輸入範圍轉成結構化資料。你看不到也不可推測受測程式的實作。"
+    "需求沒有明確定義範圍時，保留該參數但省略 min 與 max，不可自行填入預設值。"
+    "只回傳以下格式的 JSON，不要說明文字或 markdown code fence："
+    '{"params": {"參數名": {"type": "int", "min": 0, "max": 100}}}'
+    "型別只能是 int、bool 或 float；布林參數若需求沒有限制真或假，也省略 min 與 max。"
 )
 
 
-async def suggest_params_from_code(
-    source_code: str,
-    func_name: str,
-    param_names: list[str],
+_PARSE_REQUIREMENTS_SYSTEM_PROMPT = (
+    "你是需求規格解析器。你只能忠實整理使用者提供的文字，看不到程式碼，也禁止根據常識、參數名稱、"
+    "邏輯推論或典型業務規則補寫原文未陳述的條件。需求故意殘缺是合法輸入，缺漏必須原樣保留。"
+    "將需求分成 input、behavior、boundary。input 是型別與合法值域；behavior 是輸入到結果的規則；"
+    "boundary 只能收錄原文明確列出的邊界案例。不得從『大於 180』自行衍生『180 失敗』或『181 成功』。"
+    "同一行為規則內的 AND、OR、NOT、全部、任一、只有與否則關係必須保存在同一需求及 logic 中，"
+    "不得把 OR 或 AND 的 operands 拆成獨立需求。每條需求必須附上原文逐字片段 source_quote。"
+    "識別碼依出現順序使用 REQ-IN-001、REQ-FN-001、REQ-BD-001。語意不明但原文確實提到的內容放入"
+    "ambiguities；不要把原文完全沒提到的規則列入 ambiguities，因為你無從知道它是否缺漏。"
+    "logic 必須是 JSON 物件或 null，禁止直接填字串。單一條件使用"
+    "{\"operator\":\"ATOM\",\"expression\":\"age >= 65\"}；複合條件使用巢狀 JSON，例如"
+    "{\"operator\":\"OR\",\"operands\":[\"age >= 65\","
+    "{\"operator\":\"AND\",\"operands\":[\"age >= 18\",\"high_risk = true\"]}]}。"
+    "沒有邏輯運算的需求將 logic 設為 null。只回傳 JSON，不要 markdown 或說明文字："
+    '{"requirements":[{"id":"REQ-IN-001","category":"input","statement":"age 為整數，有效範圍為 0 到 120",'
+    '"source_quote":"age 表示申請人的年齡，型別為整數，有效範圍為 0 到 120",'
+    '"parameters":["age"],"logic":null}],"ambiguities":[]}'
+)
+
+
+async def suggest_params_from_requirements(
+    requirements: str,
+    parameter_names: list[str],
     provider: str,
     model: str,
     api_key: str,
     base_url: str,
 ) -> dict:
-    user_content = (
-        f"函式：\n{source_code}\n\n只需要判斷這幾個參數：{', '.join(param_names)}"
-    )
+    user_content = f"需求規格：\n{requirements}\n\n請對應這些參數：{', '.join(parameter_names)}"
     raw = await _call_llm(user_content, provider, model, api_key, base_url, _SUGGEST_PARAMS_SYSTEM_PROMPT)
+    return json.loads(_strip_code_fence(raw))
+
+
+async def parse_requirements(
+    requirements: str,
+    parameter_names: list[str],
+    provider: str,
+    model: str,
+    api_key: str,
+    base_url: str,
+) -> dict:
+    user_content = f"需求規格：\n{requirements}\n\n已知參數名稱：{', '.join(parameter_names)}"
+    raw = await _call_llm(user_content, provider, model, api_key, base_url, _PARSE_REQUIREMENTS_SYSTEM_PROMPT)
     return json.loads(_strip_code_fence(raw))
 
 
@@ -118,7 +148,7 @@ async def _call_llm(
 
 
 async def _call_openai(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
         resp = await client.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
@@ -138,7 +168,7 @@ async def _call_openai(content: str, model: str, api_key: str, system_prompt: st
 # Groq 的 REST API 跟 OpenAI 相容（同一套 chat/completions 格式），只是換一個 base URL，
 # 所以請求／回應解析直接照抄 _call_openai，不需要另外寫一套解析邏輯。
 async def _call_groq(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
         resp = await client.post(
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
@@ -156,7 +186,7 @@ async def _call_groq(content: str, model: str, api_key: str, system_prompt: str)
 
 
 async def _call_anthropic(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
         resp = await client.post(
             "https://api.anthropic.com/v1/messages",
             headers={
@@ -176,7 +206,7 @@ async def _call_anthropic(content: str, model: str, api_key: str, system_prompt:
 
 
 async def _call_ollama(content: str, model: str, base_url: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
         resp = await client.post(
             f"{base_url.rstrip('/')}/api/chat",
             json={
@@ -199,7 +229,7 @@ _TEST_TIMEOUT = httpx.Timeout(15.0, read=15.0)
 async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[bool, str]:
     try:
         if provider == "openai":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
                 resp = await client.get(
                     "https://api.openai.com/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
@@ -207,7 +237,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "anthropic":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
                 resp = await client.get(
                     "https://api.anthropic.com/v1/models",
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
@@ -215,7 +245,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "groq":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
                 resp = await client.get(
                     "https://api.groq.com/openai/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
@@ -223,7 +253,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "ollama":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
                 resp = await client.get(f"{base_url.rstrip('/')}/api/tags")
                 resp.raise_for_status()
             return True, "連線成功，Ollama 伺服器有回應"

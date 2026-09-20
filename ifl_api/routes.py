@@ -117,12 +117,20 @@ async def stream_job(ws: WebSocket, job_id: str) -> None:
     job.subscribers.append(queue)
     try:
         await ws.send_json({"type": "status", **_to_status_response(job).model_dump()})
+        # Job 可能在瀏覽器建立 WebSocket 前就已完成 Layer 1；先補送已保存事件，
+        # 讓初次執行仍能從插樁開始即時播放。queue 端再依 sequence 去除競態重複。
+        replay_through = len(job.visualization_events)
+        for event in job.visualization_events[:replay_through]:
+            await ws.send_json({"type": "pipeline_event", "event": event})
         if job.status in ("succeeded", "failed", "cancelled"):
             # job 在訂閱前就已跑完：不會再有人發佈事件，直接補一個 done 收尾。
             await ws.send_json({"type": "done", "status": job.status, "error": job.error})
             return
         while True:
             event = await queue.get()
+            if (event.get("type") == "pipeline_event"
+                    and event.get("event", {}).get("sequence", 0) <= replay_through):
+                continue
             await ws.send_json(event)
             if event.get("type") == "done":
                 break

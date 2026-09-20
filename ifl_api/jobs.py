@@ -44,13 +44,18 @@ class _TrackedOrchestrator(IFLOrchestrator):
         self,
         config: IFLConfig,
         on_progress: Callable[[dict[str, Any]], None],
+        on_visualization_event: Callable[[dict[str, Any]], None],
         cancel_event: threading.Event,
     ) -> None:
         super().__init__(config)
         self._on_progress = on_progress
+        self._publish_visualization_event = on_visualization_event
         self._cancel_event = cancel_event
         self._test_case_count = 0
         self._iteration = 0
+
+    def _on_visualization_event(self, event: dict) -> None:
+        self._publish_visualization_event(event)
 
     def _on_iteration_start(self, iteration: int) -> None:
         super()._on_iteration_start(iteration)
@@ -84,6 +89,7 @@ class Job:
     error: str | None = None
     cancel_event: threading.Event = dataclasses.field(default_factory=threading.Event)
     subscribers: list[asyncio.Queue] = dataclasses.field(default_factory=list)
+    visualization_events: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
 
 class JobStore:
@@ -163,10 +169,28 @@ def _execute(
             job.progress.update(info)
             _publish(job, loop, {"type": "progress", **info})
 
-        orchestrator = _TrackedOrchestrator(config, on_progress, job.cancel_event)
+        def on_visualization_event(event: dict[str, Any]) -> None:
+            stored = {**event, "sequence": len(job.visualization_events) + 1}
+            job.visualization_events.append(stored)
+            _publish(job, loop, {"type": "pipeline_event", "event": stored})
+
+        orchestrator = _TrackedOrchestrator(
+            config, on_progress, on_visualization_event, job.cancel_event
+        )
         result = orchestrator.run(tmp_path)
+        on_visualization_event({
+            "event_type": "run_completed",
+            "layer": None,
+            "stage": "completed",
+            "payload": {
+                "iteration": result.iteration_count,
+                "raw": result.raw_coverage,
+                "feasible": result.feasible_coverage,
+            },
+        })
 
         job.result = dataclasses.asdict(result)
+        job.result["visualization_events"] = list(job.visualization_events)
         job.status = "succeeded"
     except JobCancelledError:
         job.status = "cancelled"

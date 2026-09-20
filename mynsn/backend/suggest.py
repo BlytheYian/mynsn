@@ -102,12 +102,19 @@ def build_signature(func_name: str, param_types: dict[str, str]) -> str:
 
 
 def extract_function_source(source_code: str, func_name: str) -> str | None:
-    """取出單一函式定義的原始碼片段（不含裝飾器）。
+    """取出單一函式定義的原始碼片段（不含裝飾器），前面補空行讓行號跟原始檔案一致。
 
     MC/DC 是針對單一函式做覆蓋率分析——如果把整個多函式檔案原封不動丟給引擎，
     引擎解析出的決策節點會涵蓋檔案裡「所有」函式，但測試執行時只會呼叫目標函式，
     導致其他函式的條件永遠測不到、覆蓋率被拉低甚至跑到迭代上限都無法收斂。
     所以送進引擎前一定要先切出目標函式本身。
+
+    切出來的片段若照原樣（從函式本身第一行開始）送給引擎重新 ast.parse，
+    def 那行會變成新檔案的第 1 行，跟原始檔案裡的實際行號完全對不上——引擎
+    回報的 line_no 全部是相對「切出來的片段」，但前端顯示的是完整原始碼，
+    函式前面若有 docstring／import／其他函式，插樁標記、執行行號高亮就會
+    畫到錯的行。在前面補上等量空行，讓切出來的片段重新解析後行號跟原始檔案
+    完全一致，不需要在其他地方另外追蹤、換算 offset。
     """
     try:
         tree = ast.parse(source_code)
@@ -115,7 +122,10 @@ def extract_function_source(source_code: str, func_name: str) -> str | None:
         return None
     for node in tree.body:
         if isinstance(node, ast.FunctionDef) and node.name == func_name:
-            return ast.get_source_segment(source_code, node)
+            segment = ast.get_source_segment(source_code, node)
+            if segment is None:
+                return None
+            return "\n" * (node.lineno - 1) + segment
     return None
 
 
