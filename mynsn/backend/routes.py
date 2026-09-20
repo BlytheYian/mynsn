@@ -234,6 +234,7 @@ def build_job_payload(
     domain_bounds: dict[str, list[int]],
     max_iterations: int,
     llm: LLMSettings,
+    loop_b_enabled: bool = False,
 ) -> dict:
     """組出 ifl_api /v1/jobs 要的 payload——`/generate`（不記環境）跟
     `environments_routes.py` 的 `/api/environments/{id}/runs`（記環境＋執行歷程）
@@ -260,6 +261,8 @@ def build_job_payload(
         "max_iterations": max_iterations,
         "min_coverage": 1.0,
         "scenarios": [],
+        "loop_b_enabled": loop_b_enabled,
+        "loop_b_strategy": "mutation_feedback_llm" if loop_b_enabled else "boundary",
         "llm": {
             "provider": llm.provider,
             "model": llm.model,
@@ -275,6 +278,7 @@ async def generate(req: GenerateRequest) -> dict:
     payload = build_job_payload(
         req.source_code, req.func_name, req.func_signature, req.domain_context,
         req.domain_types, req.domain_bounds, req.max_iterations, req.llm,
+        req.loop_b_enabled,
     )
     try:
         job = await ifl_client.create_job(payload, req.llm.api_key)

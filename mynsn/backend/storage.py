@@ -16,6 +16,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
+import re
 import sqlite3
 import time
 import uuid
@@ -508,38 +509,115 @@ def delete_run(run_id: str) -> bool:
         return cursor.rowcount > 0
 
 
-def _run_summary(row: sqlite3.Row) -> dict[str, Any]:
+# 需求追溯覆蓋率的比對邏輯是前端 buildRequirementTrace／conditionRequirementMatches
+# （見 mynsn/frontend/index.html）的 Python 對照版，兩邊算法必須保持一致——這裡
+# 算的是「歷史執行紀錄」這條線用的，前端那份算的是「目前選中的單次執行」那份
+# 詳細報告，各自獨立維護，改一邊要記得看看另一邊要不要跟著改。
+_IDENTIFIER_RE = re.compile(r"[A-Za-z_]\w*")
+_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_RESERVED_WORDS = {"and", "or", "not", "true", "false", "True", "False"}
+
+
+def _condition_requirement_matches(
+    expression: str, requirements: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    variables = sorted({
+        tok for tok in _IDENTIFIER_RE.findall(expression) if tok not in _RESERVED_WORDS
+    })
+    expression_numbers = _NUMBER_RE.findall(expression)
+    matches = []
+    for req in requirements:
+        if req.get("category") != "behavior":
+            continue
+        req_params = req.get("parameters") or []
+        if not variables or not all(name in req_params for name in variables):
+            continue
+        if not expression_numbers:
+            matches.append(req)
+            continue
+        req_text = f"{req.get('statement', '')} {req.get('source_quote', '')}"
+        req_numbers = _NUMBER_RE.findall(req_text)
+        if all(n in req_numbers for n in expression_numbers):
+            matches.append(req)
+    return matches
+
+
+def _requirement_trace_pct(
+    result: dict[str, Any], requirements: list[dict[str, Any]]
+) -> float | None:
+    gap_map = result.get("gap_coverage_map") or {}
+    if not gap_map:
+        return None
+    by_condition: dict[str, list[dict[str, Any]]] = {}
+    for key, info in gap_map.items():
+        gap = {"key": key, **info}
+        cid = gap.get("condition_id") or key
+        by_condition.setdefault(cid, []).append(gap)
+    if not by_condition:
+        return None
+    covered = 0
+    for gaps in by_condition.values():
+        expression = gaps[0].get("condition_expr") or gaps[0].get("condition_id") or ""
+        matches = _condition_requirement_matches(expression, requirements)
+        structurally_covered = all(g.get("status") == "covered" for g in gaps)
+        if structurally_covered and matches:
+            covered += 1
+    return round((covered / len(by_condition)) * 1000) / 10
+
+
+def _run_summary(
+    row: sqlite3.Row, requirements: list[dict[str, Any]] | None = None
+) -> dict[str, Any]:
     coverage_pct = None
+    raw_coverage_pct = None
+    feasible_coverage_pct = None
+    requirement_trace_pct = None
     if row["result_json"]:
         try:
             result = json.loads(row["result_json"])
-            coverage_pct = round(
+            raw_coverage_pct = round(
                 result.get("raw_coverage", result.get("final_coverage", 0.0)) * 100, 1
             )
+            feasible_coverage_pct = round(
+                result.get("feasible_coverage", result.get("final_coverage", 0.0)) * 100, 1
+            )
+            coverage_pct = raw_coverage_pct
+            if requirements is not None:
+                requirement_trace_pct = _requirement_trace_pct(result, requirements)
         except (ValueError, TypeError, AttributeError):
             pass
     return {
         "id": row["id"],
         "status": row["status"],
         "coverage_pct": coverage_pct,
+        "raw_coverage_pct": raw_coverage_pct,
+        "feasible_coverage_pct": feasible_coverage_pct,
+        "requirement_trace_pct": requirement_trace_pct,
         "finished_at": row["finished_at"],
     }
 
 
 def list_runs(env_id: str) -> list[dict[str, Any]]:
     """執行歷程列表——JOIN versions 一併帶出這次執行當時測的是哪個版本
-    （version_hash），讓執行紀錄的顯示名稱可以標出對應版本，不用另外查一次。"""
+    （version_hash），讓執行紀錄的顯示名稱可以標出對應版本，不用另外查一次。
+    再 LEFT JOIN requirement_versions 帶出當時生效的需求快照，讓覆蓋率趨勢圖
+    的「需求追溯」這條線可以算出每一次歷史執行當下真正對得上的需求版本，
+    不會被之後才改過的需求文字污染（LEFT JOIN 是因為 requirement_version_id
+    在還沒補齊需求功能之前建立的舊 run 上可能是 NULL）。"""
     with _session() as conn:
         rows = conn.execute(
             "SELECT r.id, r.status, r.ifl_job_id, r.llm_provider, r.llm_model, r.created_at, r.finished_at, "
-            "r.result_json, r.version_id, r.requirement_version_id, v.source_hash AS version_hash "
+            "r.result_json, r.version_id, r.requirement_version_id, v.source_hash AS version_hash, "
+            "rv.requirements_json "
             "FROM runs r JOIN versions v ON v.id = r.version_id "
+            "LEFT JOIN requirement_versions rv ON rv.id = r.requirement_version_id "
             "WHERE r.env_id=? ORDER BY r.created_at DESC",
             (env_id,),
         ).fetchall()
         out = []
         for row in rows:
-            summary = _run_summary(row)
+            requirements = json.loads(row["requirements_json"]) if row["requirements_json"] else []
+            summary = _run_summary(row, requirements)
             out.append({
                 **summary,
                 "llm_provider": row["llm_provider"],

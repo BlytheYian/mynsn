@@ -66,10 +66,25 @@ class _LineProbeInjector:
         for case in getattr(node, "cases", []):
             case.body = self.instrument_block(case.body)
 
+    @staticmethod
+    def _is_docstring(stmt: ast.stmt) -> bool:
+        return (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Constant)
+            and isinstance(stmt.value.value, str)
+        )
+
     def instrument(self, tree: ast.Module) -> ast.Module:
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                node.body = self.instrument_block(node.body)
+                body = node.body
+                # 函式的 docstring（body 第一句、純字串常數的 Expr）不插樁——它每次
+                # 呼叫都會被求值，插了樁只會讓「目前執行到哪行」的藍色標記永遠多
+                # 一行常駐的雜訊，卻不代表任何分支決策，對使用者來說只是誤導。
+                if body and _LineProbeInjector._is_docstring(body[0]):
+                    node.body = [body[0], *self.instrument_block(body[1:])]
+                else:
+                    node.body = self.instrument_block(body)
         return tree
 
 

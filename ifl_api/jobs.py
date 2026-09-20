@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ifl_mcdc.config import IFLConfig
+from ifl_mcdc.exceptions import CancelledError as JobCancelledError
 from ifl_mcdc.mutation_feedback_module import MutationFeedbackIFLModule
 from ifl_mcdc.orchestrator import IFLOrchestrator
 
@@ -25,9 +26,9 @@ from .schemas import JobCreateRequest
 _EXECUTOR = ThreadPoolExecutor(max_workers=4)
 JOB_TTL_SECONDS = 3600.0
 
-
-class JobCancelledError(Exception):
-    """Job 被使用者取消時，由 _TrackedOrchestrator 主動拋出以中止 run() 迴圈。"""
+# JobCancelledError 就是 ifl_mcdc.exceptions.CancelledError（import as）——
+# Loop A（_TrackedOrchestrator，這裡）跟 Loop B（mutation_feedback_module）
+# 都拋這同一顆例外，下面 _execute() 的 except JobCancelledError 一次接住兩邊。
 
 
 class _TrackedOrchestrator(IFLOrchestrator):
@@ -199,10 +200,28 @@ def _execute(
 
         if req.loop_b_enabled and req.loop_b_strategy == "mutation_feedback_llm":
             # The v3 module is a separate facade so Loop A and the v2
-            # boundary strategy remain byte-for-byte independent. It predates
-            # the visualization-event pipeline and doesn't emit any.
-            result = MutationFeedbackIFLModule(config).run(tmp_path)
+            # boundary strategy remain byte-for-byte independent. Loop A's
+            # own pipeline events still stream normally (_EmittingOrchestrator
+            # inside the module); Loop B adds its own mutant_*/mutation_*
+            # events on top, for the dedicated Loop B progress page.
+            result = MutationFeedbackIFLModule(
+                config, on_visualization_event=on_visualization_event,
+                cancel_event=job.cancel_event,
+            ).run(tmp_path)
+            on_visualization_event({
+                "event_type": "run_completed",
+                "layer": None,
+                "stage": "completed",
+                "payload": {
+                    "iteration": result.loop_a.iteration_count,
+                    "raw": result.loop_a.raw_coverage,
+                    "feasible": result.loop_a.feasible_coverage,
+                    "loop_b_baseline_size": result.loop_b_evidence.get("baseline_size"),
+                    "loop_b_enhanced_size": result.loop_b_evidence.get("enhanced_size"),
+                },
+            })
             job.result = result.to_api_dict()
+            job.result["visualization_events"] = list(job.visualization_events)
             job.progress.update({
                 "iteration": job.progress["max_iterations"],
                 "test_case_count": len(job.result["test_suite"]),

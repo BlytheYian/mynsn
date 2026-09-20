@@ -8,12 +8,15 @@ described by :class:`IFLConfig`'s input contract.
 from __future__ import annotations
 
 import dataclasses
+import threading
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 from ifl_mcdc.config import IFLConfig
 from ifl_mcdc.evaluation import OracleConfirmedSuiteMerger, suite_hash
+from ifl_mcdc.exceptions import CancelledError
 from ifl_mcdc.layer1.ast_parser import ASTParser
 from ifl_mcdc.layer2.mutation_feedback import (
     MutationFeedbackConfig,
@@ -48,6 +51,36 @@ class MutationFeedbackModuleResult:
         return row
 
 
+class _EmittingOrchestrator(IFLOrchestrator):
+    """IFLOrchestrator 的最小掛勾子類別，把 Loop A 的視覺化事件轉發出去。
+
+    MutationFeedbackIFLModule 過去是直接 `IFLOrchestrator(...).run(...)`，
+    base class 的 `_on_visualization_event` 預設不做事，所以 Loop B 開啟時，
+    連 Loop A 那段（前端 Layer 1/2/3 管線動畫本來就看得到的部分）也完全沒有
+    任何事件——不是只有 Loop B 沒接，是整個 job 從頭到尾都是黑箱。
+    """
+
+    def __init__(
+        self,
+        config: IFLConfig,
+        on_visualization_event: Callable[[dict], None] | None,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
+        super().__init__(config)
+        self._emit_cb = on_visualization_event
+        self._cancel_event = cancel_event
+
+    def _on_visualization_event(self, event: dict) -> None:
+        if self._emit_cb:
+            self._emit_cb(event)
+
+    def _run_test(self, module, test_case, log):  # type: ignore[override]
+        test_id = super()._run_test(module, test_case, log)
+        if self._cancel_event is not None and self._cancel_event.is_set():
+            raise CancelledError("job cancelled by client (loop a, inside loop b run)")
+        return test_id
+
+
 class MutationFeedbackIFLModule:
     """Run strict MC/DC Loop A then bounded mutation-feedback Loop B v3.
 
@@ -56,15 +89,36 @@ class MutationFeedbackIFLModule:
     metadata; independent evaluation remains a caller-owned operation.
     """
 
-    def __init__(self, config: IFLConfig, backend: LLMBackend | None = None) -> None:
+    def __init__(
+        self,
+        config: IFLConfig,
+        backend: LLMBackend | None = None,
+        on_visualization_event: Callable[[dict], None] | None = None,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
         self.config = config
         self.backend = backend or config.llm_backend
+        self.on_visualization_event = on_visualization_event
+        self.cancel_event = cancel_event
+
+    def _check_cancelled(self) -> None:
+        if self.cancel_event is not None and self.cancel_event.is_set():
+            raise CancelledError("job cancelled by client (loop b)")
+
+    def _emit(self, event_type: str, **payload: object) -> None:
+        if self.on_visualization_event:
+            self.on_visualization_event({
+                "event_type": event_type, "layer": None, "stage": "mutation_feedback",
+                "payload": payload,
+            })
 
     def run(self, source_path: str | Path) -> MutationFeedbackModuleResult:
         source_path = Path(source_path)
         source = source_path.read_text(encoding="utf-8")
         loop_a_config = self.config.model_copy(update={"loop_b_enabled": False})
-        loop_a = IFLOrchestrator(loop_a_config).run(source_path)
+        loop_a = _EmittingOrchestrator(
+            loop_a_config, self.on_visualization_event, self.cancel_event
+        ).run(source_path)
         baseline = [self._public(case) for case in loop_a.test_suite]
         contract = InputContract(
             types=dict(self.config.domain_types),
@@ -87,26 +141,42 @@ class MutationFeedbackIFLModule:
         attempts: list[dict[str, object]] = []
         prompts: list[dict[str, object]] = []
         budget_left = max(0, self.config.loop_b_candidate_budget)
+        total_guidance = len(guidance)
 
-        for mutant in guidance:
+        for index, mutant in enumerate(guidance, 1):
+            self._check_cancelled()
+            self._emit(
+                "mutant_selected", mutant_id=mutant.mutant_id,
+                operator=mutant.operator_id or mutant.operator,
+                decision_id=mutant.mapped_decision_id, condition_id=mutant.mapped_condition_id,
+                index=index, total=total_guidance,
+            )
             baseline_killed = self._suite_kills(source, mutant, baseline)
             row: dict[str, object] = {
                 "mutant_id": mutant.mutant_id,
                 "operator": mutant.operator_id or mutant.operator,
                 "mapping_status": mutant.mapping_status,
+                # decision_id/condition_id 讓前端「測試報告」的缺口表格能直接
+                # 用 condition_id 對回這個 mutant，判斷該條件是否被 Loop B
+                # 補強過（不用另外去解析 visualization_events 反推）。
+                "decision_id": mutant.mapped_decision_id,
+                "condition_id": mutant.mapped_condition_id,
                 "baseline_killed": baseline_killed,
                 "accepted_test": None,
             }
             if baseline_killed:
                 row["stop_reason"] = "BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT"
+                self._emit("mutant_skipped", mutant_id=mutant.mutant_id, reason=row["stop_reason"])
                 guidance_rows.append(row)
                 continue
             if budget_left <= 0:
                 row["stop_reason"] = "CANDIDATE_BUDGET_EXHAUSTED"
+                self._emit("mutant_skipped", mutant_id=mutant.mutant_id, reason=row["stop_reason"])
                 guidance_rows.append(row)
                 continue
             if mutant.mapping_status != "MAPPED":
                 row["stop_reason"] = "UNMAPPED_MUTANT"
+                self._emit("mutant_skipped", mutant_id=mutant.mutant_id, reason=row["stop_reason"])
                 guidance_rows.append(row)
                 continue
 
@@ -121,6 +191,8 @@ class MutationFeedbackIFLModule:
                     seed=self.config.random_seed,
                     feedback_mode=self.config.loop_b_feedback_mode,
                 ),
+                on_event=self.on_visualization_event,
+                cancel_event=self.cancel_event,
             )
             result = strategy.run(self._work_item(source, mutant, contract), baseline + accepted)
             budget_left -= result.candidates_evaluated
@@ -134,6 +206,11 @@ class MutationFeedbackIFLModule:
                 accepted.append(case)
                 row["accepted_test"] = self._public(case)
             guidance_rows.append(row)
+            self._emit(
+                "mutant_resolved", mutant_id=mutant.mutant_id, status=result.status,
+                stopping_reason=result.stopping_reason, llm_calls=result.llm_calls,
+                candidates_evaluated=result.candidates_evaluated,
+            )
 
         enhanced = OracleConfirmedSuiteMerger.merge(baseline, accepted)
         evidence: dict[str, object] = {
@@ -169,11 +246,18 @@ class MutationFeedbackIFLModule:
 
     def _suite_kills(self, source: str, mutant: Mutant,
                      suite: Iterable[dict[str, object]]) -> bool:
-        from ifl_mcdc.layer2.mutation_feedback import execute_source
+        from ifl_mcdc.layer2.mutation_feedback import execute_source, execute_source_traced
 
         for case in suite:
-            original = execute_source(source, self.config.func_name, dict(case))
-            mutated = execute_source(mutant.source, self.config.func_name, dict(case))
+            case = dict(case)
+            original, exec_lines = execute_source_traced(source, self.config.func_name, case)
+            # 用既有測試套件檢查是否已經殺死這個 mutant 時，也一併發出
+            # test_executed，讓 Loop B 頁面在「檢查基準套件」這段（還沒進到 LLM
+            # 攻防之前）也看得到藍色掃描，不是只有候選案例評估階段才有。
+            self._emit("test_executed", test_id=f"BL{uuid.uuid4().hex[:8]}",
+                       mutant_id=mutant.mutant_id, inputs=case, executed_lines=exec_lines,
+                       result=original[2] if original[0] == "return" else None)
+            mutated = execute_source(mutant.source, self.config.func_name, case)
             if original[0] == "return" and original != mutated:
                 return True
         return False

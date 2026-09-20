@@ -159,6 +159,19 @@
     font-size:10px; line-height:1.4; border-radius:3px; box-shadow:0 1px 3px rgba(var(--brand-rgb),.35);
     animation:probe-pop .28s ease-out both;
   }
+  /* 條件被 Z3 證明結構性不可行時轉灰——跟 .viz-obligation.infeasible 同一種灰
+     （#64748b），讓「這個灰色 = 結構性不可行」的視覺語言在整個畫面上一致。 */
+  .instrumentation-tag.infeasible { background:#64748b; box-shadow:0 1px 3px rgba(100,116,139,.35); }
+  /* Loop B 目前鎖定的 mutant 對應的條件樁轉青色——跟 .execution-highlight 的
+     青色（#06b6d4）用同一色，維持「青色 = 目前正在動的東西」的視覺語言。
+     這個 class 只用 transition 換色，不掛 animation，用 classList 切換時不會
+     像重新插入 DOM 節點那樣重播 probe-pop 進場動畫，換下一個樁時才不會整排閃。*/
+  .instrumentation-tag.active { background:#06b6d4; box-shadow:0 1px 4px rgba(6,182,212,.45); transition:background .15s ease; }
+  /* 即時焦點：Layer 1 正在插樁、或 Layer 2 正在挑選這個條件當缺口目標時，樁
+     轉琥珀色並跟著 vizNodePulse 一起閃——這是「現在」的暫時狀態，跟 .active
+     （Loop B 一旦碰過就不變回去）不同，目標換了或流程結束就會退回原本底色，
+     所以另外開一個 class、用另一種顏色，不跟 Loop B 的青色混在一起看不出差別。*/
+  .instrumentation-tag.live-focus { background:var(--pending); box-shadow:0 1px 4px rgba(180,83,9,.45); transition:background .15s ease; animation:vizNodePulse 1s infinite; }
   @keyframes probe-pop { from { opacity:0; transform:scale(.85); } to { opacity:1; transform:none; } }
   .tok-keyword { color:#D74D65; font-weight:600; }
   .tok-string { color:#2bca65; }
@@ -193,6 +206,10 @@
   .gap-status-badge.infeasible { background:#f1f5f9; color:#64748b; }
   .gap-status-badge.gate_exhausted { background:#fef3c7; color:#92400e; }
   .gap-status-badge.uncovered { background:#fee2e2; color:#991b1b; }
+  /* Loop B 針對這個條件補過強測試——跟 Loop B 的青色（#06b6d4）語言一致，
+     標在勾勾右邊，不佔掉徽章本身的顏色（狀態顏色跟「有沒有被補強」是兩件
+     互相獨立的事）。 */
+  .gap-reinforced-star { color:#06b6d4; margin-left:3px; font-size:12px; }
   .gap-testcase { margin-top:8px; font-size:12px; color:#475569; }
   .gap-testcase code { background:#f8fafc; padding:1px 5px; border-radius:4px; }
   .gap-explain-text { margin-top:8px; font-size:12.5px; color:#475569; background:#f8fafc; border-radius:8px; padding:10px 12px; line-height:1.6; }
@@ -390,6 +407,13 @@
   td input, td select { padding:6px 8px; font-size:12.5px; }
   /* 參數設定表：欄寬固定，不會被參數名稱或下拉選單文字擠壓變形 */
   #param-table { table-layout:fixed; }
+  /* 產生的測試資料：欄數＝函式參數個數，參數一多欄寬總和很容易超過報告分頁
+     可用寬度——蓋掉全域 table{width:100%} 讓表格改用內容實際寬度
+     （min-width:100% 保證資料少時還是撐滿），外層再開橫向捲動，不擠壓/換行
+     每一欄，超寬就左右滑而不是把整頁版面撐爆。 */
+  .cases-table-scroll { overflow-x:auto; margin-bottom:18px; }
+  .cases-table-scroll table { width:max-content; min-width:100%; }
+  .cases-table-scroll th, .cases-table-scroll td { white-space:nowrap; }
   #param-table td code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; max-width:100%; vertical-align:middle; }
   .func-tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
   .func-tab { padding:6px 14px; border-radius:999px; font-size:12.5px; border:1px solid var(--line); background:#f8fafc; cursor:pointer; }
@@ -457,11 +481,42 @@
   .viz-obligation.covered { color:#15803d; background:#dcfce7; }
   .viz-obligation.infeasible { color:#64748b; background:#f1f5f9; }
   .viz-obligation.unknown, .viz-obligation.gate_exhausted, .viz-obligation.uncovered { color:#991b1b; background:#fee2e2; }
+
+  /* Loop B 進度面板：跟上面 .viz-obligation 同一套顏色語彙（灰=待處理/跳過，
+     琥珀=進行中，綠=殺死，紅=沒殺死），但排版是清單卡片，不是矩陣格子。 */
+  .loopb-mutant { border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; }
+  .loopb-mutant-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .loopb-mutant-title { font-family:ui-monospace,Consolas,monospace; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .loopb-status-badge { flex:0 0 auto; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .loopb-status-badge.pending { color:#94a3b8; background:#f8fafc; }
+  .loopb-status-badge.running { color:#92400e; background:#fef3c7; animation:vizNodePulse 1s infinite; }
+  .loopb-status-badge.killed { color:#15803d; background:#dcfce7; }
+  .loopb-status-badge.not_killed { color:#991b1b; background:#fee2e2; }
+  .loopb-status-badge.skipped { color:#64748b; background:#f1f5f9; }
+  .loopb-mutant-sub { margin-top:4px; color:#64748b; font-size:11.5px; }
+  .loopb-mutant-detail { margin-top:6px; padding-top:6px; border-top:1px dashed var(--line); font-size:11.5px; color:#475569; }
   .viz-candidate { border:1px solid var(--line); border-radius:10px; padding:9px 10px; margin-top:7px; animation:vizCardIn .25s ease-out; }
   @keyframes vizCardIn { from { opacity:0; transform:translateY(6px); } }
   .viz-candidate-head { display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:800; }
   .viz-candidate-status { color:var(--brand); }
   .viz-candidate-values { margin-top:6px; font:10.5px/1.55 ui-monospace,Consolas,monospace; color:#475569; word-break:break-word; }
+  /* 滿足缺口的測試案例：逐行「變數名／值」，不用字典字串——變數名跟布林值
+     各自上色，一眼就能分辨哪個是變數、哪個值是布林。 */
+  .viz-candidate-table { width:100%; border-collapse:collapse; margin-top:6px; font:11px/1.6 ui-monospace,Consolas,monospace; }
+  .viz-candidate-table td { padding:2px 6px 2px 0; border-bottom:1px solid var(--line); }
+  .viz-candidate-table .vc-var { color:var(--bad); font-weight:700; white-space:nowrap; }
+  .viz-candidate-table .vc-bool { color:#7c3aed; font-weight:700; }
+  /* Loop B 補強案例本身的值：數字橙色、布林海軍藍，跟一般（非補強）案例的
+     紫色布林區分開——一眼就能看出這組值是 Loop B 另外補上的，不是 Loop A
+     原本就滿足這個缺口的那組。 */
+  .viz-candidate-table .vc-num-reinforced { color:#f97316; font-weight:700; }
+  .viz-candidate-table .vc-bool-reinforced { color:#1e3a8a; font-weight:700; }
+  .viz-candidate-table .vc-original { color:#94a3b8; font-weight:400; margin-left:4px; }
+  /* 需求追溯：一個需求一個框，編號一行、內容另起一行，取代原本頓號接成一長串
+     文字的寫法。 */
+  .req-trace-box { border:1px solid var(--line); border-radius:8px; padding:7px 10px; margin-top:6px; }
+  .req-trace-id { font-size:11px; font-weight:800; color:var(--brand); }
+  .req-trace-statement { margin-top:3px; font-size:12px; color:var(--ink); line-height:1.5; }
   .viz-empty { color:#94a3b8; font-size:11px; line-height:1.5; }
   .replay-controls { padding:10px 12px; border-top:1px solid var(--line); background:#fff; }
   .replay-buttons { display:flex; align-items:center; gap:5px; }
@@ -703,13 +758,8 @@
             <div id="viz-current-main" class="viz-current-main">等待開始生成測試</div><div id="viz-current-sub" class="viz-current-sub">Iteration 0</div>
             <div class="viz-coverage-row"><div class="viz-coverage"><strong id="viz-raw-coverage">0%</strong><span>Raw MC/DC</span></div><div class="viz-coverage"><strong id="viz-feasible-coverage">0%</strong><span>Feasible MC/DC</span></div></div>
           </div></section>
-          <section class="viz-section"><div class="viz-section-title">MC/DC 矩陣</div><div id="viz-matrix" class="viz-matrix"><div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div></div></section>
-          <section class="viz-section" style="border-bottom:0"><div class="viz-section-title">生成的測試案例</div><div id="viz-candidates"><div class="viz-empty">候選案例會隨生成逐步出現</div></div></section>
+          <section class="viz-section" style="border-bottom:0"><div class="viz-section-title">MC/DC 矩陣</div><div id="viz-matrix" class="viz-matrix"><div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div></div></section>
         </div>
-        <footer class="replay-controls">
-          <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
-          <input id="replay-timeline" class="replay-timeline" type="range" min="0" max="0" value="0" /><div class="replay-meta"><span id="replay-position">事件 0 / 0</span><button id="replay-live" class="btn-text-icon hidden" type="button">回到即時</button></div>
-        </footer>
       </aside>
     </div>
     <div class="report-pane hidden" id="code-pane-requirements">
@@ -753,6 +803,8 @@
       <div class="report-section-title" style="margin-top:0;">覆蓋率趨勢</div>
       <div id="coverage-trend-chart"></div>
       <div id="report-content"></div>
+      <div class="report-section-title">產生的測試資料</div>
+      <div class="cases-table-scroll"><table id="cases-table"><thead></thead><tbody></tbody></table></div>
     </div>
   </div>
 
@@ -762,6 +814,7 @@
       <button class="step-dot" data-step="2" onclick="maybeGoToStep(2)" aria-label="步驟 2"></button>
       <button class="step-dot" data-step="3" onclick="maybeGoToStep(3)" aria-label="步驟 3"></button>
       <button class="step-dot" data-step="4" onclick="maybeGoToStep(4)" aria-label="步驟 4"></button>
+      <button class="step-dot" data-step="4.5" onclick="maybeGoToStep(4.5)" aria-label="步驟 4.5：Loop B 強化"></button>
       <button class="step-dot" data-step="5" onclick="maybeGoToStep(5)" aria-label="步驟 5"></button>
     </div>
 
@@ -872,6 +925,39 @@
         </details>
     </div>
 
+    <!-- Step 4.5：Loop B（變異回饋強化）進度，Loop A 跑完後自動接手。跟
+         Layer 1/2/3 那套管線動畫共用同一個 reduceVizEvent／vizReplay 狀態
+         機（見 applyLoopBEvent），所以拖曳時間軸／歷史重播也看得到這裡。 -->
+    <div class="step-panel-body" id="step-loopb" data-step="4.5">
+      <div class="step-panel-title">變異回饋</div>
+
+      <!-- 跟 Layer 1/2/3 那組三節點管線同一套視覺語言，只是節點意義換成
+           Loop B 每個 mutant 自己的小循環：鎖定目標→生成候選→驗證殺傷力。
+           每換一個新 mutant 就重新從節點 1 走一次，不是整場只跑一輪。 -->
+      <svg class="ifl-pipeline" viewBox="0 0 306 92" role="img" aria-label="Loop B 三階段流程">
+        <line class="ifl-flow-line" x1="57" y1="35" x2="249" y2="35"/>
+        <g id="viz-loopb-stage-1" class="ifl-layer-node" transform="translate(57 35)"><circle r="25"/><text y="-2">Stage 1</text><text y="12">鎖定目標</text></g>
+        <g id="viz-loopb-stage-2" class="ifl-layer-node" transform="translate(153 35)"><circle r="25"/><text y="-2">Stage 2</text><text y="12">生成候選</text></g>
+        <g id="viz-loopb-stage-3" class="ifl-layer-node" transform="translate(249 35)"><circle r="25"/><text y="-2">Stage 3</text><text y="12">驗證殺傷力</text></g>
+        <text id="viz-loopb-caption" x="153" y="84" text-anchor="middle" font-size="10" fill="#64748b">等待第一個變異體開始處理…</text>
+      </svg>
+
+      <div class="viz-current" style="margin-top:12px;">
+        <div id="loopb-current-main" class="viz-current-main">尚未開始</div>
+        <div id="loopb-current-sub" class="viz-current-sub"></div>
+      </div>
+
+      <div id="loopb-summary" class="hint"></div>
+      <div id="loopb-mutant-list" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div class="viz-section-title" style="margin-top:16px;">候選案例評估結果</div>
+      <div id="loopb-candidates"><div class="viz-empty">候選案例評估結果會隨處理逐步出現</div></div>
+
+      <div class="row" style="margin-top:16px;">
+        <button id="btn-cancel-loopb" class="btn btn-ghost">← 取消並返回上一步</button>
+      </div>
+    </div>
+
     <!-- Step 5：結果 -->
     <div class="step-panel-body" id="step-result" data-step="5">
       <div class="step-panel-title">結果</div>
@@ -883,9 +969,6 @@
           <div class="stat"><div class="stat-num" id="stat-cases">-</div><div class="stat-label">測試案例數</div></div>
           <div class="stat"><div class="stat-num" id="stat-iters">-</div><div class="stat-label">迭代次數</div></div>
         </div>
-
-        <label class="lbl">產生的測試資料</label>
-        <table id="cases-table"><thead></thead><tbody></tbody></table>
 
         <details id="advanced">
           <summary>進階技術細節（覆蓋矩陣、缺口分析、探針紀錄等原始資料）</summary>
@@ -899,6 +982,16 @@
     </div>
 
     </div><!-- /step-content-frame -->
+
+    <!-- 重播進度條（事件時間軸）搬到 step-panel 這一層，跟 Layer 1/2/3、Loop B
+         共用同一組——原本卡在 test-viz-sidebar 裡面，只有 Step 4 生成中那個
+         畫面看得到，切到 Step 4.5（Loop B）整條時間軸就消失，沒辦法拖曳／
+         播放／暫停。reduceVizEvent 本來就是同一條時間軸處理 Layer 1/2/3 跟
+         Loop B 事件，這裡跟著搬出來，Step 4／4.5 才能共用同一個進度條。 -->
+    <footer class="replay-controls hidden" id="shared-replay-controls">
+      <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+      <input id="replay-timeline" class="replay-timeline" type="range" min="0" max="0" value="0" /><div class="replay-meta"><span id="replay-position">事件 0 / 0</span><button id="replay-live" class="btn-text-icon hidden" type="button">回到即時</button></div>
+    </footer>
   </div><!-- /step-panel -->
 
   </div><!-- /test-layout -->
@@ -1011,10 +1104,24 @@ const REQUIREMENT_DRAFTS_KEY = 'mynsn.requirementDrafts.v1';
 // 即時串流與歷史結果都轉成同一種事件，再由 reducer 還原畫面。
 function initialVizState() {
   return { runStatus:'idle', activeLayer:null, stage:'', iteration:0, activeObligationId:null,
-    obligations:{}, candidates:[], rawCoverage:0, feasibleCoverage:0, lastSequence:0,
+    obligations:{}, rawCoverage:0, feasibleCoverage:0, lastSequence:0,
     instrumented:0, instrumentationTotal:0, instrumentedCondition:null,
     executedLines:[], activeTestId:null, instrumentedProbes:[],
-    llmAttempt:null, retryReason:null, maskPatch:null };
+    llmAttempt:null, retryReason:null, maskPatch:null,
+    // Loop A 完全跑完才會開始 Loop B（同一個 job 依序執行），事件語彙是
+    // mutant/candidate，跟 Layer 1/2/3 的 gap/obligation 對不上，所以另外
+    // 開一個子物件放，但仍然掛在同一顆 state 上——這樣歷史重播／拖曳時間軸
+    // 才能跟 Layer 1/2/3 共用同一套 reduceVizEvent／seekVizReplay 機制，
+    // 不用另外維護一條回放不到的獨立時間軸。
+    // activeStage/candidatesFeed 讓 Loop B 也有一套跟 Layer 1/2/3 一樣的
+    // 「三節點管線 + 目前工作 + 候選案例流」畫面——三個節點是「鎖定目標／
+    // 生成候選／驗證殺傷力」，每個 mutant 重跑一輪（不像 Layer 1/2/3 是
+    // 整場只走一次），所以每次 mutant_selected 都會把 activeStage 重置回 1。
+    // touchedConditionIds 只增不減（跟 instrumentedProbes 一樣是從事件重播累積
+    // 出來的），代表「曾經被 Loop B 鎖定過」的條件——一旦轉青色就不會因為換到
+    // 下一個 mutant或整場結束而變回原本的樁底色，除非時間軸被往回拖到那個
+    // mutant_selected 事件之前（那本來就該還原成當時的真實狀態）。
+    loopB: { mutants:{}, order:[], activeMutantId:null, started:false, activeStage:null, candidatesFeed:[], touchedConditionIds:[] } };
 }
 
 const vizReplay = { events:[], cursor:-1, state:initialVizState(), playing:false, speed:1,
@@ -1022,8 +1129,11 @@ const vizReplay = { events:[], cursor:-1, state:initialVizState(), playing:false
   mode:'idle', followLive:true, latestRaw:null, autoAdvance:false };
 
 function cloneVizState(state) {
-  return { ...state, obligations:{...state.obligations}, candidates:[...state.candidates],
-    instrumentedProbes:[...state.instrumentedProbes] };
+  return { ...state, obligations:{...state.obligations},
+    instrumentedProbes:[...state.instrumentedProbes],
+    loopB: { ...state.loopB, mutants:{...state.loopB.mutants}, order:[...state.loopB.order],
+      candidatesFeed:[...state.loopB.candidatesFeed],
+      touchedConditionIds:[...state.loopB.touchedConditionIds] } };
 }
 
 function reduceVizEvent(state, event) {
@@ -1061,7 +1171,10 @@ function reduceVizEvent(state, event) {
     // 換目標了，前一個 gap 的重試/修補訊息不該再顯示
     next.llmAttempt = null; next.retryReason = null; next.maskPatch = null;
   }
-  if (event.type === 'candidate_generated') { next.candidates.push(p); next.llmAttempt = null; }
+  // 候選案例本身不再另外存一份列表顯示（原本「生成的測試案例」側欄卡片已移除，
+  // 已覆蓋的案例改在「測試報告」缺口表格展開列裡看），但這個事件仍然代表
+  // 「已經拿到候選、不是還在等 LLM」，llmAttempt 這個子狀態文字要跟著清掉。
+  if (event.type === 'candidate_generated') { next.llmAttempt = null; }
   if (event.type === 'test_executed') {
     next.executedLines = Array.isArray(p.executed_lines) ? p.executed_lines : [];
     next.activeTestId = p.test_id || null;
@@ -1082,6 +1195,58 @@ function reduceVizEvent(state, event) {
   }
   if (event.type === 'run_completed') { next.runStatus='completed'; next.activeLayer=null; next.stage='completed'; }
   if (event.type === 'run_failed') { next.runStatus='failed'; next.activeLayer=null; next.stage='failed'; }
+  if (LOOP_B_EVENT_TYPES.has(event.type)) next.loopB = applyLoopBEvent(next.loopB, event.type, p);
+  return next;
+}
+
+// ── Loop B（變異回饋強化）事件併入同一顆 reducer，跟 Layer 1/2/3 共用同一條
+// 可回放的時間軸——歷史重播／拖曳時間軸時，這裡也會跟著重新算出正確狀態，
+// 不用另外維護一條回放不到的獨立時間軸。
+const LOOP_B_EVENT_TYPES = new Set([
+  'mutant_selected', 'mutant_skipped', 'mutant_resolved',
+  'mutation_llm_attempt', 'mutation_candidate_evaluated',
+]);
+
+function applyLoopBEvent(loopB, type, p) {
+  const mutantId = p.mutant_id;
+  if (!mutantId) return loopB;
+  const next = { ...loopB, mutants:{...loopB.mutants}, order:[...loopB.order],
+    candidatesFeed:[...loopB.candidatesFeed],
+    touchedConditionIds:[...loopB.touchedConditionIds], started:true };
+  if (!next.mutants[mutantId]) {
+    next.mutants[mutantId] = { mutant_id:mutantId, status:'pending', attempts:0, candidates:0 };
+    next.order.push(mutantId);
+  }
+  let m = { ...next.mutants[mutantId] };
+  if (type === 'mutant_selected') {
+    m = { ...m, status:'running', operator:p.operator, decision_id:p.decision_id,
+      condition_id:p.condition_id, index:p.index, total:p.total };
+    next.activeMutantId = mutantId;
+    next.activeStage = 1; // 鎖定目標——新的 mutant 開始，重置成第一階段
+    if (p.condition_id && !next.touchedConditionIds.includes(p.condition_id)) {
+      next.touchedConditionIds.push(p.condition_id);
+    }
+  } else if (type === 'mutant_skipped') {
+    m = { ...m, status:'skipped', reason:p.reason };
+  } else if (type === 'mutation_llm_attempt') {
+    m = { ...m, attempts:p.attempt || m.attempts, maxAttempts:p.max_attempts, lastAttemptStatus:p.status };
+    next.activeMutantId = mutantId;
+    next.activeStage = 2; // 生成候選——正在呼叫 LLM 或剛解析完回應
+  } else if (type === 'mutation_candidate_evaluated') {
+    m = { ...m, candidates:m.candidates + 1, lastGapClassification:p.gap_classification,
+      status: p.accepted_to_suite ? 'killed' : m.status };
+    next.activeMutantId = mutantId;
+    next.activeStage = 3; // 驗證殺傷力——候選案例已經拿去跑過原始/變異版本比對
+    next.candidatesFeed.push({ mutant_id:mutantId, attempt:p.attempt,
+      candidate_id:p.candidate_id, gap_classification:p.gap_classification,
+      accepted_to_suite:p.accepted_to_suite, rejection_reason:p.rejection_reason,
+      canonicalInput:p.canonical_input });
+    if (next.candidatesFeed.length > 30) next.candidatesFeed.shift(); // 只留最近幾筆，避免無限累積
+  } else if (type === 'mutant_resolved') {
+    m = { ...m, status: p.status === 'KILLED' ? 'killed' : p.status === 'NOT_APPLICABLE' ? 'skipped' : 'not_killed',
+      reason:p.stopping_reason, llmCalls:p.llm_calls, candidatesEvaluated:p.candidates_evaluated };
+  }
+  next.mutants[mutantId] = m;
   return next;
 }
 
@@ -1092,9 +1257,9 @@ function vizEvent(type, layer, stage, iteration, payload={}) {
 // refreshLockedCodeEditor() 整個重寫 code-highlight-locked 的 innerHTML，樁標記
 // 的 CSS 進場動畫（probe-pop）會在每一次重寫時對「所有」標籤重播一次——如果
 // 每個事件（test_executed 一輪就兩次）都無條件呼叫，早就插好的樁也會跟著一直
-// 閃。插樁只在一開始的插樁階段會變多，之後整場都不會再變，所以只在探針數量
-// 真的改變時才重新產生，其餘事件完全不用動這塊。
-let _lastHighlightedProbeCount = -1;
+// 閃。所以只在「會影響樁怎麼畫」的兩件事真的變動時才重新產生：插樁階段變多
+// （數量），或某個條件被判定結構性不可行、樁要轉灰（signature）。
+let _lastHighlightSignature = '';
 
 function renderVizState(state) {
   [1,2,3].forEach((layer) => {
@@ -1132,13 +1297,30 @@ function renderVizState(state) {
   $('viz-raw-coverage').textContent = `${Math.round(state.rawCoverage * 1000) / 10}%`;
   $('viz-feasible-coverage').textContent = `${Math.round(state.feasibleCoverage * 1000) / 10}%`;
   renderVizMatrix(state);
-  renderVizCandidates(state);
   renderExecutedLines(state.executedLines);
   // 樁標記是直接插進 code-highlight-locked 的內容裡（見 highlightPython 的
-  // insertAt），只有探針數量真的變了才重新產生，避免既有標籤跟著閃。
-  if (state.instrumentedProbes.length !== _lastHighlightedProbeCount) {
-    _lastHighlightedProbeCount = state.instrumentedProbes.length;
+  // insertAt），只有影響樁外觀的東西真的變了才重新產生，避免既有標籤跟著閃。
+  const infeasibleIds = Object.values(state.obligations)
+    .filter((o) => o.status === 'infeasible')
+    .map((o) => o.condition_id);
+  const highlightSignature = `${state.instrumentedProbes.length}|${[...new Set(infeasibleIds)].sort().join(',')}`;
+  if (highlightSignature !== _lastHighlightSignature) {
+    _lastHighlightSignature = highlightSignature;
     refreshLockedCodeEditor();
+  }
+  updateActiveProbeHighlight(state.loopB.touchedConditionIds);
+  updateLiveFocusHighlight(computeLiveFocusConditionId(state));
+  renderLoopBPanel(state.loopB);
+  // Loop A 完全跑完才會開始 Loop B；第一次看到 Loop B 事件時（不管是即時串流、
+  // 「重播」快轉、「查看生成證據」快轉，還是手動拖時間軸拖到這個點）自動切到
+  // 它專屬的頁面（Step 4 跟 Step 5 之間）。只在目前正停在 Step 4 時才跳，
+  // 且只會跳這一次——currentStep 一變成 4.5 這個條件就不再成立，使用者隨時
+  // 都能再手動點回 Step 4（4 < 4.5，maybeGoToStep 允許往回切）。
+  // 曾經想只在「自動播放中」才跳、手動操作不跳，但 stepVizReplay 內部會先呼叫
+  // pauseVizReplay() 把 vizReplay.playing 設回 false 才 renderVizState，
+  // 導致這個旗標在渲染當下必定是 false，判斷式形同虛設——乾脆不區分。
+  if (state.loopB.started && currentStep === 4) {
+    goToStep(4.5);
   }
   renderReplayControls();
 }
@@ -1153,19 +1335,9 @@ function renderVizMatrix(state) {
   });
   const rows = Object.entries(groups);
   if (!rows.length) { matrix.innerHTML='<div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div>'; return; }
-  const cell = (o) => o ? `<div class="viz-obligation ${escapeHtml(o.status || 'pending')}" title="${escapeHtml(o.status || 'pending')}">${o.status === 'covered' ? '✓' : o.status === 'infeasible' ? '—' : o.status === 'active' ? '●' : o.status === 'pending' ? '○' : '!'}</div>` : '<div class="viz-obligation pending">○</div>';
+  const cell = (o) => o ? `<div class="viz-obligation ${escapeHtml(o.status || 'pending')}" title="${escapeHtml(o.status || 'pending')}">${o.status === 'covered' ? '✓' : o.status === 'infeasible' ? '—' : o.status === 'gate_exhausted' ? '✕' : o.status === 'active' ? '●' : o.status === 'pending' ? '○' : '!'}</div>` : '<div class="viz-obligation pending">○</div>';
   matrix.innerHTML = '<div class="viz-matrix-head">Condition</div><div class="viz-matrix-head">T→F</div><div class="viz-matrix-head">F→T</div>' +
     rows.map(([cid,g]) => `<div class="viz-condition" title="${escapeHtml(g.expression)}">${escapeHtml(cid)} · ${escapeHtml(g.expression)}</div>${cell(g.T2F)}${cell(g.F2T)}`).join('');
-}
-
-function renderVizCandidates(state) {
-  const el = $('viz-candidates');
-  if (!state.candidates.length) { el.innerHTML='<div class="viz-empty">候選案例會隨生成逐步出現</div>'; return; }
-  el.innerHTML = state.candidates.slice(-5).map((c, i) => {
-    const inputs = c.inputs || c.test_case || c;
-    const clean = Object.fromEntries(Object.entries(inputs).filter(([k]) => !k.startsWith('_') && !['test_id','status'].includes(k)));
-    return `<div class="viz-candidate"><div class="viz-candidate-head"><span>${escapeHtml(c.test_id || `T-${state.candidates.length - 4 + i}`)}</span><span class="viz-candidate-status">${escapeHtml(c.status || '候選')}</span></div><div class="viz-candidate-values">${escapeHtml(JSON.stringify(clean))}</div></div>`;
-  }).join('');
 }
 
 function renderReplayControls() {
@@ -1198,7 +1370,16 @@ function playVizReplay() {
     if (!stepVizReplay()) {
       if (vizReplay.autoAdvance) {
         vizReplay.autoAdvance=false;
-        vizReplay.timer=setTimeout(()=>{ goToStep(5); switchCodeTab('report'); }, 500);
+        // 有 Loop B 資料的話，快轉重播順便在 Step 4.5 停留一下再進報告，
+        // 不然這次執行的 Loop B 過程使用者永遠不會看到（除非自己手動點圓點）。
+        if (vizReplay.state.loopB && vizReplay.state.loopB.started) {
+          vizReplay.timer=setTimeout(() => {
+            goToStep(4.5);
+            vizReplay.timer=setTimeout(() => { goToStep(5); switchCodeTab('report'); }, 1200);
+          }, 500);
+        } else {
+          vizReplay.timer=setTimeout(()=>{ goToStep(5); switchCodeTab('report'); }, 500);
+        }
       }
       return;
     }
@@ -1300,7 +1481,12 @@ function visualizationEventsForResult(raw) {
     type:event.event_type || event.type,
     layer:event.layer,
     stage:event.stage,
-    iteration:event.payload?.iteration ?? event.iteration ?? 0,
+    // 不補 0——很多事件（尤其 test_executed，一輪迭代至少發兩次）payload 裡
+    // 根本沒有 iteration 欄位，補成 0 會讓 reduceVizEvent 的
+    // `event.iteration != null` 這個判斷式誤判成「這個事件真的有帶 iteration
+    // 資訊、值是 0」，把畫面上原本正確的第 N 輪蓋回 0，閃一下才又跳回來。
+    // 留 undefined，reducer 才會正確略過、維持原本的 iteration 不變。
+    iteration:event.payload?.iteration ?? event.iteration ?? undefined,
     payload:event.payload || {},
   }));
 }
@@ -1547,7 +1733,7 @@ function escapeHtml(s) {
 
 // 簡易 Python 詞法上色：逐字元掃描字串／註解／數字／關鍵字／裝飾器，其餘照原樣
 // 輸出。只是編輯器上色用，不追求完整語法解析，也完全不影響送到後端的原始碼。
-function highlightPython(code, emphasizeNames, probes) {
+function highlightPython(code, emphasizeNames, probes, infeasibleConditions) {
   const out = [];
   let i = 0;
   const n = code.length;
@@ -1567,7 +1753,10 @@ function highlightPython(code, emphasizeNames, probes) {
       if (!Number.isInteger(lineNo) || lineNo < 1 || lineNo > lineStarts.length) return;
       if (!Number.isInteger(col) || col < 0) return;
       const idx = lineStarts[lineNo - 1] + col;
-      const tag = `<span class="instrumentation-tag" title="${escapeHtml(probe.expression || '')}">${escapeHtml(probe.condition_id)}</span>`;
+      // 條件被 Z3 證明結構性不可行時，樁跟著轉灰——顏色跟缺口矩陣的
+      // .viz-obligation.infeasible 用同一套語彙，不用另外發明一種狀態顏色。
+      const infeasible = infeasibleConditions && infeasibleConditions.has(probe.condition_id);
+      const tag = `<span class="instrumentation-tag${infeasible ? ' infeasible' : ''}" data-condition-id="${escapeHtml(probe.condition_id)}" title="${escapeHtml(probe.expression || '')}">${escapeHtml(probe.condition_id)}</span>`;
       if (!insertAt.has(idx)) insertAt.set(idx, []);
       insertAt.get(idx).push(tag);
     });
@@ -1725,6 +1914,10 @@ let codeTab = 'edit';
 
 function switchCodeTab(tab) {
   codeTab = tab;
+  // 切到「測試報告」分頁時，右側步驟欄也要跟著跳到最後一頁（Step 5「結果」）
+  // ——那才是跟報告數據對應的步驟畫面，不然使用者點報告分頁時右側可能還停
+  // 在生成中／Loop B 那幾頁，兩邊看起來對不上。
+  if (tab === 'report') goToStep(5);
   $('code-tab-edit').classList.toggle('active', tab === 'edit');
   $('code-tab-locked').classList.toggle('active', tab === 'locked');
   $('code-tab-requirements').classList.toggle('active', tab === 'requirements');
@@ -1768,8 +1961,13 @@ function getCurrentParamNames() {
 
 function refreshLockedCodeEditor() {
   updateLockedCodeLineNumbers();
+  const infeasibleConditions = new Set(
+    Object.values(vizReplay.state.obligations)
+      .filter((o) => o.status === 'infeasible')
+      .map((o) => o.condition_id),
+  );
   $('code-highlight-locked').innerHTML = highlightPython(
-    $('source-code-locked').value, getCurrentParamNames(), vizReplay.state.instrumentedProbes,
+    $('source-code-locked').value, getCurrentParamNames(), vizReplay.state.instrumentedProbes, infeasibleConditions,
   ) + '\n';
 }
 
@@ -1803,18 +2001,103 @@ $('source-code-locked').addEventListener('scroll', () => {
   // 捲動時會跟著文字一起移動，不用像 renderExecutedLines 那樣另外重算位置。
 });
 
+// 曾被 Loop B 鎖定過的條件樁轉青色，且不會因為換下一個 mutant 或整場結束而
+// 變回原本的樁底色（touchedConditionIds 只增不減，見 initialVizState 的說明）。
+// 只切 class，不整段重寫 code-highlight-locked 的 innerHTML（那是
+// refreshLockedCodeEditor 的事，且刻意節流），所以不會讓其餘的樁被一起重新
+// 插入 DOM、重播 probe-pop 進場動畫。
+function updateActiveProbeHighlight(touchedConditionIds) {
+  const container = $('code-highlight-locked');
+  if (!container) return;
+  const touched = new Set(touchedConditionIds || []);
+  container.querySelectorAll('.instrumentation-tag').forEach((el) => {
+    el.classList.toggle('active', touched.has(el.dataset.conditionId));
+  });
+}
+
+// 「現在引擎正在動哪個條件」——插樁階段對應剛插好的那個樁，缺口分析／生成／
+// 執行階段對應目前選中的 obligation。跟 touchedConditionIds 不同，這裡每次都
+// 整組重算、只讓「現在這一個」亮，換到別的條件或流程結束就會自動退回原色，
+// 才真正是「即時」而不是累積記錄。
+function computeLiveFocusConditionId(state) {
+  if (state.stage === 'instrumentation' && state.instrumentedCondition) {
+    return state.instrumentedCondition.condition_id || null;
+  }
+  // obligation_resolved 會把狀態從 'active' 改成最終結果（covered/infeasible/
+  // gate_exhausted），一定要檢查狀態還是不是 'active'——不然這場最後一個被
+  // 處理的 obligation，會在整場結束後仍然一直亮著琥珀色，變成「假裝還在跑」。
+  const active = state.obligations[state.activeObligationId];
+  return (active && active.status === 'active') ? (active.condition_id || null) : null;
+}
+
+function updateLiveFocusHighlight(conditionId) {
+  const container = $('code-highlight-locked');
+  if (!container) return;
+  container.querySelectorAll('.instrumentation-tag').forEach((el) => {
+    el.classList.toggle('live-focus', !!conditionId && el.dataset.conditionId === conditionId);
+  });
+}
+
+// executedLines 陣列本身就是依實際執行順序記錄、去重後的行號（見
+// ProbeLog.record_line）。原本一次把整組都畫出來，畫面上看起來像是「已經
+// 結束、停在最後一行（通常是 return）」，看不出中間真正經過的路徑跟順序，
+// 也感覺不到「即時」。改成依序一行一行點亮、模擬藍色標記掃過程式碼的動態
+// 效果，掃完後仍然維持原本「這個測試案例共執行過這些行」的最終畫面。
+// 用簽章比對是否為同一份資料——同一份資料只是被捲動事件觸發重畫時（見
+// source-code-locked 的 scroll handler），只重新定位既有標記，不重播掃描
+// 動畫；換成新測試案例的新資料時才真正重新掃一次。
+let _executedLinesSignature = '';
+let _executedLinesAnimTimers = [];
+
+function clearExecutedLinesAnim() {
+  _executedLinesAnimTimers.forEach(clearTimeout);
+  _executedLinesAnimTimers = [];
+}
+
+function appendExecutedLineMark(lineNo) {
+  const layer = $('execution-highlight-locked');
+  if (!layer) return;
+  const { lineHeight, paddingTop } = getLockedCodeMetrics();
+  const scrollTop = $('source-code-locked').scrollTop;
+  const top = paddingTop + (lineNo - 1) * lineHeight - scrollTop;
+  const div = document.createElement('div');
+  div.className = 'line';
+  div.dataset.lineNo = String(lineNo);
+  div.style.top = `${top}px`;
+  div.style.height = `${lineHeight}px`;
+  div.title = `執行第 ${lineNo} 行`;
+  layer.appendChild(div);
+}
+
+function repositionExecutedLineMarks() {
+  const layer = $('execution-highlight-locked');
+  if (!layer) return;
+  const { lineHeight, paddingTop } = getLockedCodeMetrics();
+  const scrollTop = $('source-code-locked').scrollTop;
+  layer.querySelectorAll('.line').forEach((el) => {
+    const lineNo = Number(el.dataset.lineNo);
+    el.style.top = `${paddingTop + (lineNo - 1) * lineHeight - scrollTop}px`;
+  });
+}
+
 function renderExecutedLines(lineNumbers) {
   const layer = $('execution-highlight-locked');
   if (!layer) return;
   const lines = [...new Set((lineNumbers || []).map(Number)
     .filter((n) => Number.isInteger(n) && n > 0))];
-  if (!lines.length) { layer.innerHTML = ''; return; }
-  const { lineHeight, paddingTop } = getLockedCodeMetrics();
-  const scrollTop = $('source-code-locked').scrollTop;
-  layer.innerHTML = lines.map((lineNo) => {
-    const top = paddingTop + (lineNo - 1) * lineHeight - scrollTop;
-    return `<div class="line" style="top:${top}px;height:${lineHeight}px" title="執行第 ${lineNo} 行"></div>`;
-  }).join('');
+  const signature = lines.join(',');
+  if (signature === _executedLinesSignature) {
+    repositionExecutedLineMarks();
+    return;
+  }
+  _executedLinesSignature = signature;
+  clearExecutedLinesAnim();
+  layer.innerHTML = '';
+  if (!lines.length) return;
+  const STEP_MS = 70;
+  lines.forEach((lineNo, i) => {
+    _executedLinesAnimTimers.push(setTimeout(() => appendExecutedLineMark(lineNo), i * STEP_MS));
+  });
 }
 
 
@@ -2128,6 +2411,9 @@ function renderStepper() {
   document.querySelectorAll('.step-panel-body').forEach((el) => {
     el.classList.toggle('active', Number(el.dataset.step) === currentStep);
   });
+  // 重播進度條只在「生成中」的兩個畫面（Layer 1/2/3 管線／Loop B 強化）才有
+  // 意義——其餘步驟根本沒有正在跑或可以回放的事件時間軸。
+  $('shared-replay-controls').classList.toggle('hidden', currentStep !== 4 && currentStep !== 4.5);
 }
 
 function goToStep(n) {
@@ -2138,7 +2424,11 @@ function goToStep(n) {
 function maybeGoToStep(n) {
   // 指示器本身就是獨立的按鈕（不再是包住整張卡片的 onclick），點卡片內其他
   // 表單元件不會冒泡到這裡，不用再攔截事件來源。
-  if (n < currentStep) goToStep(n);
+  // 一般規則只允許往回看已經走過的步驟，不能跳過還沒完成的步驟往前——但
+  // 4 → 4.5 是例外：兩者是同一次生成過程的兩種視角（Layer 1/2/3 管線 vs.
+  // Loop B 強化），不是「前面步驟還沒做完就跳過去」，使用者應該能在生成
+  // 過程中隨時手動切過去看，不用等自動跳轉或先跑到報告頁再點回來。
+  if (n < currentStep || (currentStep === 4 && n === 4.5)) goToStep(n);
 }
 
 renderStepper();
@@ -2875,6 +3165,7 @@ $('btn-generate').onclick = async () => {
       body: JSON.stringify({
         max_iterations: 40,
         llm: buildLlmPayload(active.provider, active.model),
+        loop_b_enabled: true,
       }),
     });
     const data = await resp.json();
@@ -2905,6 +3196,125 @@ function logToConsole(line) {
   el.scrollTop = el.scrollHeight;
 }
 
+const LOOP_B_STOP_REASON_LABELS = {
+  BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT: '基本套件已經殺得死，不用補',
+  CANDIDATE_BUDGET_EXHAUSTED: '候選案例預算用完',
+  UNMAPPED_MUTANT: '無法對應到明確的條件',
+  MUTANT_KILLED: '已補上能殺死此變異的案例',
+  PER_MUTANT_ATTEMPT_BUDGET_EXHAUSTED: '嘗試次數用完仍未成功',
+  REPEATED_NO_PROGRESS: '連續多次沒有進展，提前放棄',
+  LLM_UNAVAILABLE: 'LLM 呼叫失敗',
+  NOT_APPLICABLE: '此變異不適用（前置條件不合格）',
+};
+
+const LOOP_B_STATUS_LABELS = {
+  pending: 'Pending', running: 'Running', killed: 'Killed',
+  not_killed: 'Not Killed :(', skipped: 'Skipped',
+};
+
+// gap_classification：MutationGapAnalyzer 對「這個候選案例目前卡在哪一步」的
+// 診斷分類（見 ifl_mcdc/layer2/mutation_feedback.py），從最弱到最強大致是
+// NOT_REACHED → REACHED_NOT_INFECTED → INFECTED_NOT_PROPAGATED →
+// OUTPUT_DIFFERENT_NO_ASSERTION → MUTANT_KILLED，直接秀出來對照著看很有用。
+const LOOP_B_GAP_LABELS = {
+  MUTANT_KILLED: '成功殺死變異',
+  DUPLICATE: '重複的輸入',
+  INVALID_INPUT: '輸入不合法',
+  ORIGINAL_FAILED: '原始程式執行失敗',
+  NOT_REACHED: '沒有執行到目標條件',
+  REACHED_NOT_INFECTED: '執行到了，但條件值沒被影響',
+  INFECTED_NOT_PROPAGATED: '條件值變了，但輸出沒有跟著變',
+  OUTPUT_DIFFERENT_NO_ASSERTION: '輸出有差異，但無法確立成有效斷言',
+  UNKNOWN: '無法分類',
+};
+
+const LOOP_B_STAGE_CAPTIONS = {
+  1: '鎖定目標：選定下一個要處理的變異體',
+  2: '生成候選：呼叫 LLM 產生能區分原始/變異版本的輸入',
+  3: '驗證殺傷力：實際執行原始與變異版本，比對輸出並判定',
+};
+
+// 純渲染函式，資料一律來自 state.loopB（reduceVizEvent 算出來的），live／
+// 重播／拖曳時間軸都是同一份資料、同一個渲染邏輯。
+// 候選案例的輸入值，統一沿用「測試報告」缺口詳情那套表格格式（變數名紅色、
+// 布林 True/False），不要另外發明一種 JSON 字串的呈現方式，兩邊看起來要一致。
+function renderTestCaseTableRows(caseObj) {
+  const clean = Object.fromEntries(
+    Object.entries(caseObj || {}).filter(([k]) => !k.startsWith('_'))
+  );
+  return Object.entries(clean).map(([k, v]) => {
+    const isBool = typeof v === 'boolean';
+    const valueText = isBool ? (v ? 'True' : 'False') : String(v);
+    return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
+      `<td class="${isBool ? 'vc-bool' : ''}">${escapeHtml(valueText)}</td></tr>`;
+  }).join('');
+}
+
+function renderLoopBPanel(loopB) {
+  // 三節點管線：跟 Layer 1/2/3 一樣的視覺語言，但這三個階段是「每個 mutant
+  // 各自的小循環」，不是整場只走一次——每次 mutant_selected 都會重置回
+  // stage 1，所以這裡沒有 Layer 1/2/3 那種「done 就永遠是 done」的概念。
+  [1,2,3].forEach((stage) => {
+    const node = $(`viz-loopb-stage-${stage}`);
+    node.classList.toggle('active', loopB.activeStage === stage);
+    node.classList.toggle('done', loopB.activeStage != null && stage < loopB.activeStage);
+  });
+  $('viz-loopb-caption').textContent = loopB.activeStage
+    ? LOOP_B_STAGE_CAPTIONS[loopB.activeStage] : '等待第一個變異體開始處理…';
+
+  const active = loopB.activeMutantId ? loopB.mutants[loopB.activeMutantId] : null;
+  $('loopb-current-main').textContent = active
+    ? `${escapeHtml(active.mutant_id)}${active.operator ? ` · ${escapeHtml(active.operator)}` : ''}${active.condition_id ? ` · 目標條件 ${escapeHtml(active.condition_id)}` : ''}`
+    : '尚未開始';
+  $('loopb-current-sub').textContent = active && active.status === 'running'
+    ? `第 ${active.attempts || 0}/${active.maxAttempts || '?'} 次嘗試・已評估 ${active.candidates} 個候選案例`
+    : '';
+
+  const killedCount = loopB.order.filter((id) => loopB.mutants[id].status === 'killed').length;
+  const total = loopB.order.length;
+  $('loopb-summary').textContent = total
+    ? `共 ${total} 個變異體，已處理 ${loopB.order.filter((id) => loopB.mutants[id].status !== 'pending').length} 個，成功補上 ${killedCount} 個殺死案例`
+    : '等待第一個變異體開始處理…';
+  $('loopb-mutant-list').innerHTML = loopB.order.map((id) => {
+    const m = loopB.mutants[id];
+    const statusLabel = LOOP_B_STATUS_LABELS[m.status] || m.status;
+    const reasonLabel = m.reason ? (LOOP_B_STOP_REASON_LABELS[m.reason] || m.reason) : '';
+    const isActive = m.status === 'running';
+    const detail = isActive
+      ? `第 ${m.attempts || 0}/${m.maxAttempts || '?'} 次嘗試・已評估 ${m.candidates} 個候選案例`
+        + (m.lastGapClassification ? `・最新結果：${escapeHtml(LOOP_B_GAP_LABELS[m.lastGapClassification] || m.lastGapClassification)}` : '')
+      : (reasonLabel ? `原因：${escapeHtml(reasonLabel)}` : '');
+    return `<div class="loopb-mutant">
+      <div class="loopb-mutant-head">
+        <span class="loopb-mutant-title" title="${escapeHtml(id)}">${escapeHtml(id)}${m.operator ? ` · ${escapeHtml(m.operator)}` : ''}</span>
+        <span class="loopb-status-badge ${escapeHtml(m.status)}">${escapeHtml(statusLabel)}</span>
+      </div>
+      ${m.condition_id ? `<div class="loopb-mutant-sub">目標條件：${escapeHtml(m.condition_id)}${m.total ? `（第 ${m.index}/${m.total} 個）` : ''}</div>` : ''}
+      ${detail ? `<div class="loopb-mutant-detail">${detail}</div>` : ''}
+    </div>`;
+  }).join('') || '<div class="viz-empty">尚未開始</div>';
+
+  const feed = loopB.candidatesFeed;
+  $('loopb-candidates').innerHTML = feed.length
+    ? [...feed].reverse().slice(0, 8).map((c) => {
+        const label = LOOP_B_GAP_LABELS[c.gap_classification] || c.gap_classification || '未知';
+        // 候選案例本身的輸入值——原本只看得到分類結果／有沒有被採用，看不出
+        // LLM 這次實際生成了什麼樣的案例，補一張跟缺口詳情同格式的表格。
+        const table = c.canonicalInput
+          ? `<table class="viz-candidate-table"><tbody>${renderTestCaseTableRows(c.canonicalInput)}</tbody></table>`
+          : '';
+        return `<div class="viz-candidate">
+          <div class="viz-candidate-head">
+            <span>${escapeHtml(c.mutant_id)} · 第 ${c.attempt || '?'} 次嘗試</span>
+            <span class="viz-candidate-status" style="${c.accepted_to_suite ? 'color:#15803d' : ''}">${c.accepted_to_suite ? '✓ 已採用' : escapeHtml(label)}</span>
+          </div>
+          <div class="viz-candidate-values">${escapeHtml(label)}${c.rejection_reason ? ` ・ ${escapeHtml(c.rejection_reason)}` : ''}</div>
+          ${table}
+        </div>`;
+      }).join('')
+    : '<div class="viz-empty">候選案例評估結果會隨處理逐步出現</div>';
+}
+
 function openStream(jobId) {
   $('progress-console').textContent = '';
   $('progress-console-details').open = false;
@@ -2916,13 +3326,18 @@ function openStream(jobId) {
     logToConsole(JSON.stringify(msg));
     if (msg.type === 'pipeline_event') {
       const event = msg.event || {};
+      // Loop B（mutant_*/mutation_*）事件跟 Layer 1/2/3 的事件走同一條時間軸
+      // （reduceVizEvent 裡會分流處理），這樣拖曳時間軸／歷史重播才能一起
+      // 還原 Loop B 的進度，不用另外維護一條回放不到的獨立狀態。
       appendLiveVizEvent({
         schema_version:1,
         sequence:event.sequence,
         type:event.event_type,
         layer:event.layer,
         stage:event.stage,
-        iteration:event.payload?.iteration ?? 0,
+        // 同上——不補 0，沒帶 iteration 的事件（例如 test_executed）留
+        // undefined，reduceVizEvent 才不會誤把畫面上的迭代數蓋回 0。
+        iteration:event.payload?.iteration ?? undefined,
         payload:event.payload || {},
       });
     } else if (msg.type === 'progress') {
@@ -2962,7 +3377,7 @@ function showProgressError(text) {
   if (vizReplay.mode === 'live') appendLiveVizEvent(vizEvent('run_failed', null, 'failed', vizReplay.state.iteration, {message:text}));
 }
 
-$('btn-cancel').onclick = async () => {
+async function cancelCurrentGeneration() {
   if (currentJobId) {
     await fetch(`/api/jobs/${currentJobId}`, { method: 'DELETE' }).catch(() => {});
   }
@@ -2971,7 +3386,9 @@ $('btn-cancel').onclick = async () => {
   $('pbar').classList.add('indeterminate');
   $('pbar').style.width = '0%';
   goToStep(3);
-};
+}
+$('btn-cancel').onclick = cancelCurrentGeneration;
+$('btn-cancel-loopb').onclick = cancelCurrentGeneration;
 
 // ── Step 5: 結果 ─────────────────────────────────────────────────────────
 async function loadResult(jobId) {
@@ -3050,6 +3467,35 @@ function buildRequirementTrace(raw, requirementsList = parsedRequirements) {
   };
 }
 
+// Loop B 的 loop_b_evidence.guidance 是「每個 guidance mutant 一筆」，不是
+// 「每個條件一筆」，所以要用 condition_id 反向建一個索引，讓「測試報告」的
+// 缺口表格能直接查「這個條件有沒有被 Loop B 補強過」。只挑 accepted_test
+// 不是 null 的（代表真的補上一組新案例，不是單純選中但最後沒殺死的 mutant）。
+// guidance row 本身的 condition_id 是後來才加的欄位——在這之前產生、已經存檔
+// 的舊執行紀錄不會有這個欄位，但 condition_id 其實一直都存在
+// visualization_events 的 mutant_selected 事件裡（mutant_id → condition_id），
+// 所以缺欄位時退回去查那邊，舊資料一樣能正確標星星，不用重新生成一次。
+function buildLoopBReinforcementMap(raw) {
+  const guidance = raw.loop_b_evidence?.guidance || [];
+  if (!guidance.length) return {};
+  const conditionByMutant = {};
+  (raw.visualization_events || []).forEach((event) => {
+    if (event.event_type !== 'mutant_selected') return;
+    const p = event.payload || {};
+    if (p.mutant_id && p.condition_id && !conditionByMutant[p.mutant_id]) {
+      conditionByMutant[p.mutant_id] = p.condition_id;
+    }
+  });
+  const map = {};
+  guidance.forEach((row) => {
+    if (!row.accepted_test) return;
+    const condId = row.condition_id || conditionByMutant[row.mutant_id];
+    if (!condId || map[condId]) return;
+    map[condId] = { mutantId: row.mutant_id, testCase: row.accepted_test };
+  });
+  return map;
+}
+
 function renderRunData(summary, raw, requirementsList = parsedRequirements) {
   const requirementTrace = buildRequirementTrace(raw, requirementsList);
   const headlineEl = $('result-headline');
@@ -3077,39 +3523,103 @@ function renderRunData(summary, raw, requirementsList = parsedRequirements) {
 // 原因；下面再畫一個長條圖，顯示每個缺口總共花了幾輪迭代（不是全域第幾輪，
 // 是「這個缺口從開始被嘗試到結束（成功或放棄）總共用掉幾次」）。────────────
 // 表格裡一個方向的狀態徽章（可點擊，點下去展開/收合同一列底下的詳情）。
-function renderGapCellButton(gap) {
+// 圖示跟「執行過程」那邊的 MC/DC 矩陣（renderVizMatrix 的 cell()）共用同一套
+// 符號語彙——同一個狀態在生成過程中跟事後報告裡看起來要一樣，不要一邊是圖示
+// 一邊是文字，兩套視覺語言對不起來。uncovered 對應矩陣的 pending（○），因為
+// 兩者語意相同：都是「這個方向還沒被滿足」，只是報告裡的用詞習慣叫 uncovered。
+const GAP_STATUS_ICONS = {
+  covered: '✓', infeasible: '—', gate_exhausted: '✕', uncovered: '○',
+};
+
+function renderGapCellButton(gap, reinforcement) {
   if (!gap) return '<span class="report-hint" style="margin:0;">—</span>';
   const statusLabel = GAP_STATUS_LABELS[gap.status] || gap.status;
+  const icon = GAP_STATUS_ICONS[gap.status] || '!';
+  // 星星不綁 gap.status——MC/DC 獨立配對可不可行，跟 Loop B 的變異測試殺傷力
+  // 是兩件互相獨立的事：一個條件完全可能在 MC/DC 意義上判定 infeasible，
+  // 同時仍然被 Loop B 用一組不需要滿足獨立配對的輸入成功殺死變異體。只要
+  // Loop B 真的針對這個條件補上一組新案例，不管這格顯示的是勾勾、不可行、
+  // 放棄還是尚未嘗試，都該標星星。
+  const star = reinforcement
+    ? '<span class="gap-reinforced-star" title="Loop B 已針對此條件補強測試案例">★</span>' : '';
   return (
     `<button type="button" class="gap-cell-btn gap-status-badge ${gap.status}" ` +
-    `data-gap-direction="${gap.flip_direction}">${statusLabel}</button>`
+    `title="${escapeHtml(statusLabel)}" aria-label="${escapeHtml(statusLabel)}" ` +
+    `data-gap-direction="${gap.flip_direction}">${icon}</button>${star}`
   );
 }
 
 // 展開列的內容：對應功能需求追溯，加上已覆蓋時滿足的測試案例／未覆蓋時的
 // 「AI 建議」按鈕——邏輯跟舊版卡片一模一樣，只是搬進表格的展開列裡。
-function renderGapDetailBody(gap, bodyEl, requirementTrace) {
+function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement) {
   bodyEl.innerHTML = '';
   const matchedRequirements = requirementTrace.traceByGap[gap.key] || [];
-  const trace = document.createElement('div');
-  trace.className = 'gap-testcase';
   if (matchedRequirements.length) {
-    trace.textContent = '對應功能需求：' + matchedRequirements
-      .map((req) => `${req.id}（${req.statement}）`).join('、');
+    // 一個需求一個框（需求編號一行、需求內容另起一行），取代原本用頓號接成
+    // 一長串文字的寫法——需求多的時候一長串很難一眼分清楚哪句對應哪個編號。
+    matchedRequirements.forEach((req) => {
+      const box = document.createElement('div');
+      box.className = 'req-trace-box';
+      box.innerHTML =
+        `<div class="req-trace-id">${escapeHtml(req.id)}</div>` +
+        `<div class="req-trace-statement">${escapeHtml(req.statement)}</div>`;
+      bodyEl.appendChild(box);
+    });
   } else {
+    const trace = document.createElement('div');
+    trace.className = 'gap-testcase';
     trace.textContent = '需求追溯：未建立（找不到對應的 REQ-FN，屬於需求缺口候選）';
+    bodyEl.appendChild(trace);
   }
-  bodyEl.appendChild(trace);
 
-  if (gap.status === 'covered' && gap.test_case) {
+  // 有沒有被 Loop B 補強、這個缺口在 MC/DC 意義上有沒有被覆蓋，是兩件互相
+  // 獨立的事——一個條件可能結構性不可行（MC/DC 意義上不可行），同時仍然被
+  // Loop B 用不需要滿足獨立配對的輸入殺死變異體。所以補強案例只要存在就
+  // 顯示，跟這個缺口是否「已覆蓋」無關；AI 建議按鈕則只在缺口本身還沒被
+  // MC/DC 覆蓋時才需要（不管有沒有被補強過，缺口本身沒過就還是可以問 AI）。
+  if (reinforcement || (gap.status === 'covered' && gap.test_case)) {
+    // 滿足這個缺口的測試案例改用表格逐行列出「變數名／值」，取代原本
+    // JSON.stringify 整包塞成一行字典字串——參數一多，字典字串會擠成一長串
+    // 很難對應哪個變數是哪個值；變數名跟布林值各自上色，一眼就能分辨。
+    // 布林值一律用 True/False（跟 Python 的實際回傳值一致），不用中文是/否。
+    const original = gap.test_case
+      ? Object.fromEntries(Object.entries(gap.test_case).filter(([k]) => !k.startsWith('_')))
+      : null;
+    // 這個條件如果被 Loop B 補強過，主要顯示補強後的案例（數字橙色、布林
+    // 海軍藍）；如果 Loop A 本來就有一組滿足這個缺口的案例（original 不是
+    // null），同一個變數值有差異時把原本的值用括號標在補強值右邊方便對照，
+    // 值相同就不重複顯示；缺口根本沒被 MC/DC 覆蓋過（original 是 null，例如
+    // 結構性不可行）時，就只顯示補強後的案例，沒有東西可以對照。
+    const primary = reinforcement
+      ? Object.fromEntries(Object.entries(reinforcement.testCase).filter(([k]) => !k.startsWith('_')))
+      : original;
+    const fmt = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+    const rows = Object.entries(primary).map(([k, v]) => {
+      const isBool = typeof v === 'boolean';
+      const isNum = typeof v === 'number';
+      const cls = reinforcement
+        ? (isBool ? 'vc-bool-reinforced' : (isNum ? 'vc-num-reinforced' : ''))
+        : (isBool ? 'vc-bool' : '');
+      let originalSpan = '';
+      if (reinforcement && original && Object.prototype.hasOwnProperty.call(original, k)
+          && fmt(original[k]) !== fmt(v)) {
+        originalSpan = ` <span class="vc-original">(${escapeHtml(fmt(original[k]))})</span>`;
+      }
+      return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
+        `<td class="${cls}">${escapeHtml(fmt(v))}${originalSpan}</td></tr>`;
+    }).join('');
     const tc = document.createElement('div');
-    tc.className = 'gap-testcase';
-    const parts = Object.entries(gap.test_case).map(
-      ([k, v]) => `<code>${escapeHtml(k)}=${escapeHtml(String(v))}</code>`
-    );
-    tc.innerHTML = '由這組測試案例滿足：' + parts.join(' ');
+    tc.className = 'viz-candidate';
+    tc.innerHTML = reinforcement
+      ? '<div class="viz-candidate-head"><span>Loop B 已補強的測試案例</span>' +
+        '<span class="viz-candidate-status" style="color:#06b6d4">★ 已補強</span></div>' +
+        `<table class="viz-candidate-table"><tbody>${rows}</tbody></table>`
+      : '<div class="viz-candidate-head"><span>滿足此缺口的測試案例</span>' +
+        '<span class="viz-candidate-status" style="color:#15803d">✓ 已覆蓋</span></div>' +
+        `<table class="viz-candidate-table"><tbody>${rows}</tbody></table>`;
     bodyEl.appendChild(tc);
-  } else {
+  }
+  if (gap.status !== 'covered') {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-text-icon';
@@ -3158,11 +3668,14 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
 
   // 依 condition_id 分組：同一個條件的 T2F／F2T 兩個方向收在同一列的兩欄，
   // 而不是像卡片版那樣拆成兩張獨立卡片各自重複一次條件式。
+  const reinforcementMap = buildLoopBReinforcementMap(raw);
   const byCondition = new Map();
   gaps.forEach((gap) => {
     const condId = gap.condition_id || gap.key;
     if (!byCondition.has(condId)) {
-      byCondition.set(condId, { expr: gap.condition_expr || condId, dirs: {} });
+      byCondition.set(condId, {
+        expr: gap.condition_expr || condId, dirs: {}, reinforcement: reinforcementMap[condId],
+      });
     }
     byCondition.get(condId).dirs[gap.flip_direction] = gap;
   });
@@ -3178,8 +3691,8 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
     row.className = 'gap-row';
     row.innerHTML =
       `<td class="gap-row-expr">${escapeHtml(group.expr)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.T2F)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.F2T)}</td>`;
+      `<td>${renderGapCellButton(group.dirs.T2F, group.reinforcement)}</td>` +
+      `<td>${renderGapCellButton(group.dirs.F2T, group.reinforcement)}</td>`;
     tbody.appendChild(row);
 
     const detailRow = document.createElement('tr');
@@ -3200,7 +3713,7 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
         }
         openDirection = direction;
         detailRow.classList.remove('hidden');
-        renderGapDetailBody(gap, detailRow.querySelector('.gap-detail-body'), requirementTrace);
+        renderGapDetailBody(gap, detailRow.querySelector('.gap-detail-body'), requirementTrace, group.reinforcement);
       });
     });
   });
@@ -3987,13 +4500,24 @@ $('btn-report-run-action').onclick = async () => {
   }
 };
 
-// ── 覆蓋率趨勢折線圖：單一序列（這個環境的歷次執行覆蓋率），不需要圖例，用
-// brand color 畫線＋資料點；點擊資料點＝切換到那次執行紀錄（跟下拉選單同步）。
+// ── 覆蓋率趨勢折線圖：三條序列（Raw MC/DC／可行 MC/DC／需求追溯），跟 Step 5
+// 「結果」面板的三個統計數字（stat-coverage／stat-feasible-coverage／
+// stat-trace-coverage）對應同一組指標，只是這裡畫的是這個環境歷次執行的走勢。
+// 點擊/hover 熱區用整欄寬度的透明矩形（不是單點的小圓），一次涵蓋三條線在
+// 同一個 x（同一次執行紀錄）上的三個值，滑到那次執行紀錄的欄位範圍內都能觸發。
 // 只有「有覆蓋率數字」的執行（成功且已存檔）才畫進趨勢線；執行中／失敗／取消
-// 的沒有覆蓋率可畫，還是看得到在下拉選單裡，只是不進這條線。
+// 的沒有覆蓋率可畫，還是看得到在下拉選單裡，只是不進這條線。某次執行的需求
+// 集合裡剛好沒有任何 behavior 類需求可追溯時，requirement_trace_pct 會是
+// null——那條線在那個點直接斷開，不畫假的 0%。
+const COVERAGE_TREND_SERIES = [
+  { key: 'raw_coverage_pct', color: 'var(--brand)', label: 'Raw MC/DC' },
+  { key: 'feasible_coverage_pct', color: '#f97316', label: '可行 MC/DC' },
+  { key: 'requirement_trace_pct', color: '#06b6d4', label: '需求追溯' },
+];
+
 function renderCoverageTrendChart(runs) {
   const container = $('coverage-trend-chart');
-  const points = runs.filter((r) => r.coverage_pct != null).slice().reverse(); // 舊→新，時間往右
+  const points = runs.filter((r) => r.raw_coverage_pct != null).slice().reverse(); // 舊→新，時間往右
 
   if (points.length < 2) {
     container.innerHTML = '<div class="report-hint" style="margin:0 0 12px;">至少需要兩次有覆蓋率的執行紀錄才能畫出趨勢線。</div>';
@@ -4005,7 +4529,8 @@ function renderCoverageTrendChart(runs) {
   const padL = 34, padR = 14, padT = 14, padB = 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-  const xFor = (i) => padL + (points.length === 1 ? plotW / 2 : (plotW * i) / (points.length - 1));
+  const colWidth = plotW / Math.max(1, points.length - 1);
+  const xFor = (i) => padL + (points.length === 1 ? plotW / 2 : colWidth * i);
   const yFor = (v) => padT + plotH - (plotH * v) / 100;
 
   const gridLines = [0, 25, 50, 75, 100].map((v) => `
@@ -4013,23 +4538,48 @@ function renderCoverageTrendChart(runs) {
     <text x="${padL - 8}" y="${yFor(v) + 3}" font-size="10" fill="#94a3b8" text-anchor="end">${v}%</text>
   `).join('');
 
-  const linePoints = points.map((p, i) => `${xFor(i)},${yFor(p.coverage_pct)}`).join(' ');
-
-  const dots = points.map((p, i) => {
-    const isSelected = p.id === currentRunId;
-    return `
-      <circle cx="${xFor(i)}" cy="${yFor(p.coverage_pct)}" r="${isSelected ? 6 : 4}"
-        style="fill:${isSelected ? '#fff' : 'var(--brand)'}; stroke:var(--brand); stroke-width:2;"/>
-      <circle class="trend-dot-hit" data-run-id="${p.id}" data-idx="${i}"
-        cx="${xFor(i)}" cy="${yFor(p.coverage_pct)}" r="12" fill="transparent"/>
-    `;
+  // 缺值（null）的點要斷線，不能直接用一條 polyline 把兩端接起來變成假資料，
+  // 所以按「連續有值的區段」切成好幾段各自的 polyline。
+  const seriesSvg = COVERAGE_TREND_SERIES.map((s) => {
+    const segments = [];
+    let seg = [];
+    points.forEach((p, i) => {
+      const v = p[s.key];
+      if (v == null) { if (seg.length) { segments.push(seg); seg = []; } return; }
+      seg.push(`${xFor(i)},${yFor(v)}`);
+    });
+    if (seg.length) segments.push(seg);
+    const lines = segments.map((pts) => `
+      <polyline points="${pts.join(' ')}" fill="none"
+        style="stroke:${s.color}; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"/>
+    `).join('');
+    const dots = points.map((p, i) => {
+      const v = p[s.key];
+      if (v == null) return '';
+      const isSelected = p.id === currentRunId;
+      return `<circle cx="${xFor(i)}" cy="${yFor(v)}" r="${isSelected ? 5 : 3}"
+        style="fill:${isSelected ? '#fff' : s.color}; stroke:${s.color}; stroke-width:2;"/>`;
+    }).join('');
+    return lines + dots;
   }).join('');
 
+  const hitZones = points.map((p, i) => `
+    <rect class="trend-dot-hit" data-run-id="${p.id}" data-idx="${i}"
+      x="${xFor(i) - colWidth / 2}" y="${padT}" width="${colWidth}" height="${plotH}" fill="transparent"/>
+  `).join('');
+
+  const legend = COVERAGE_TREND_SERIES.map((s) => `
+    <span style="display:inline-flex; align-items:center; gap:4px; margin-right:14px;">
+      <span style="width:10px; height:10px; border-radius:2px; background:${s.color}; display:inline-block;"></span>${s.label}
+    </span>
+  `).join('');
+
   container.innerHTML = `
+    <div style="font-size:12px; color:#475569; margin-bottom:4px;">${legend}</div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
       ${gridLines}
-      <polyline points="${linePoints}" fill="none" style="stroke:var(--brand); stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"/>
-      ${dots}
+      ${seriesSvg}
+      ${hitZones}
     </svg>
     <div id="trend-tooltip" class="hint" style="margin:2px 0 12px; min-height:15px;"></div>
   `;
@@ -4038,7 +4588,10 @@ function renderCoverageTrendChart(runs) {
     el.addEventListener('click', () => loadRunIntoReport(el.dataset.runId));
     el.addEventListener('mouseenter', () => {
       const p = points[Number(el.dataset.idx)];
-      $('trend-tooltip').textContent = `${fmtTime(p.created_at)} · ${p.coverage_pct}%`;
+      const parts = COVERAGE_TREND_SERIES
+        .map((s) => (p[s.key] != null ? `${s.label} ${p[s.key]}%` : null))
+        .filter(Boolean);
+      $('trend-tooltip').textContent = `${fmtTime(p.created_at)} · ${parts.join('　')}`;
     });
     el.addEventListener('mouseleave', () => { $('trend-tooltip').textContent = ''; });
   });

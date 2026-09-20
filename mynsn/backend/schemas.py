@@ -40,6 +40,10 @@ class GenerateRequest(BaseModel):
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
     max_iterations: int = 40
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    # Loop A 跑完後，自動接著用變異回饋（Loop B v3）強化測試套件——沒有讓使用者
+    # 關掉的選項，就是依序執行的一部分；ifl_api 那邊會改走
+    # MutationFeedbackIFLModule，見 IFL_MUTATION_FEEDBACK_MODULE.md。
+    loop_b_enabled: bool = True
 
 
 class ExtractRequest(BaseModel):
@@ -130,6 +134,7 @@ class UpdateEnvironmentSourceRequest(BaseModel):
 class CreateRunRequest(BaseModel):
     max_iterations: int = 40
     llm: LLMSettings = Field(default_factory=LLMSettings)
+    loop_b_enabled: bool = True
 
 
 class ExplainGapRequest(BaseModel):

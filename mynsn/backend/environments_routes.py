@@ -153,6 +153,7 @@ async def create_environment_run(env_id: str, req: CreateRunRequest) -> dict:
     payload = build_job_payload(
         env["source_code"], env["func_name"], env["func_signature"], env["domain_context"],
         env["domain_types"], env["domain_bounds"], req.max_iterations, req.llm,
+        req.loop_b_enabled,
     )
     try:
         job = await ifl_client.create_job(payload, req.llm.api_key)
@@ -177,19 +178,26 @@ async def list_environment_runs(env_id: str) -> list[dict]:
     for i, r in enumerate(runs):
         if r["status"] == "running":
             full = await _reconcile_run(storage.get_run(r["id"]))
+            result = full["result"]
+            raw_pct = (
+                round(result.get("raw_coverage", result.get("final_coverage", 0.0)) * 100, 1)
+                if result else None
+            )
+            feasible_pct = (
+                round(result.get("feasible_coverage", result.get("final_coverage", 0.0)) * 100, 1)
+                if result else None
+            )
             runs[i] = {
                 **r,
                 "status": full["status"],
                 "finished_at": full["finished_at"],
-                "coverage_pct": (
-                    round(
-                        full["result"].get(
-                            "raw_coverage", full["result"].get("final_coverage", 0.0)
-                        ) * 100,
-                        1,
-                    )
-                    if full["result"] else None
-                ),
+                "coverage_pct": raw_pct,
+                "raw_coverage_pct": raw_pct,
+                "feasible_coverage_pct": feasible_pct,
+                # requirement_trace_pct 這裡先不補：剛好在這次列表請求裡才從
+                # running 校正成完成的 run，result_json 要等下一次 list_runs()
+                # 重新查詢才會 JOIN 到需求快照重算，不算常見路徑，值得的話下次
+                # 整頁刷新就會自然補上，不用在這裡重複一份需求比對邏輯。
             }
     return runs
 

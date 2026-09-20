@@ -10,10 +10,13 @@ import ast
 import difflib
 import hashlib
 import json
+import threading
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from typing import Callable, Iterable
 
+from ifl_mcdc.exceptions import CancelledError
 from ifl_mcdc.layer2.evidence_gate import EvidenceGate
 from ifl_mcdc.layer2.predicate_operators import InputContract
 from ifl_mcdc.layer3.llm_sampler import LLMBackend
@@ -128,6 +131,44 @@ def execute_source(source: str, function_id: str,
         return "exception", type(exc).__name__, repr(exc)
 
 
+def execute_source_traced(source: str, function_id: str,
+                          case: dict[str, object]) -> tuple[Outcome, list[int]]:
+    """跟 execute_source 做同一件事，但額外用 Layer 1 的 _LineProbeInjector 插入
+    行探針，回傳這次呼叫實際執行過的原始碼行號。
+
+    只給 Loop B 專屬頁面「即時看到現在跑到哪一行」用（跟 Loop A 的
+    test_executed 事件是同一套視覺化語言），刻意不動 execute_source 本身、
+    也不當作 MutationFeedbackStrategy.executor 的替代品——判定殺傷力的邏輯
+    要保持跟原本一模一樣、可被測試 mock，這裡是額外多跑一次的度量，只服務
+    視覺化，不能反過來影響評估結果。
+    """
+    import ifl_mcdc.layer1.probe_injector as pi
+    from ifl_mcdc.layer1.probe_injector import _LineProbeInjector
+    from ifl_mcdc.models.probe_record import ProbeLog
+
+    log = ProbeLog()
+    test_id = f"LB{uuid.uuid4().hex[:8]}"
+    prev_log = pi._GLOBAL_LOG
+    pi._GLOBAL_LOG = log
+    setattr(pi._CURRENT_TEST_ID, "value", test_id)
+    try:
+        tree = _LineProbeInjector().instrument(ast.parse(source))
+        instrumented = ast.unparse(tree)
+        namespace: dict[str, object] = {"_ifl_record_line": pi._ifl_record_line}
+        try:
+            exec(compile(instrumented, "<mutation-feedback-traced>", "exec"), namespace)  # noqa: S102
+            value = namespace[function_id](**case)  # type: ignore[operator]
+            if type(value) not in (bool, int, float, str, type(None)):
+                outcome: Outcome = ("unsupported", type(value).__name__, repr(value))
+            else:
+                outcome = ("return", type(value).__name__, repr(value))
+        except Exception as exc:  # noqa: BLE001  # 度量用途，任何例外都只當成一種執行結果記錄
+            outcome = ("exception", type(exc).__name__, repr(exc))
+        return outcome, log.get_lines_by_test(test_id)
+    finally:
+        pi._GLOBAL_LOG = prev_log
+
+
 def _predicate_value(source: str, expression: str,
                      case: dict[str, object]) -> bool | None:
     try:
@@ -237,10 +278,26 @@ def _case_hash(case: dict[str, object]) -> str:
 class MutationFeedbackStrategy:
     def __init__(self, backend: LLMBackend,
                  config: MutationFeedbackConfig | None = None,
-                 executor: Executor = execute_source) -> None:
+                 executor: Executor = execute_source,
+                 on_event: Callable[[dict[str, object]], None] | None = None,
+                 cancel_event: threading.Event | None = None) -> None:
         self.backend = backend
         self.config = config or MutationFeedbackConfig()
         self.executor = executor
+        # 前端 Loop B 專用頁面用來即時顯示「目前這個 mutant 第幾次嘗試、每個候選
+        # 案例的診斷分類」——沒有這個掛鉤，整段 LLM 攻防（可能好幾次重試）在
+        # 前端完全看不到任何進度，跟 Loop A 當初 llm_attempt 事件要解決的問題一樣。
+        self.on_event = on_event
+        # 單一 mutant 可能要跑好幾次 LLM 攻防才會停，取消請求要能在「這一個
+        # mutant 跑到一半」時就生效，不能只在 mutant 跟 mutant 之間才檢查。
+        self.cancel_event = cancel_event
+
+    def _emit(self, event_type: str, mutant_id: str, **payload: object) -> None:
+        if self.on_event:
+            self.on_event({
+                "event_type": event_type, "layer": None, "stage": "mutation_feedback",
+                "payload": {"mutant_id": mutant_id, **payload},
+            })
 
     def run(self, item: SurvivingMutantWorkItem,
             baseline_tests: Iterable[dict[str, object]]) -> MutationFeedbackResult:
@@ -259,6 +316,8 @@ class MutationFeedbackStrategy:
         stop = "PER_MUTANT_ATTEMPT_BUDGET_EXHAUSTED"
 
         for attempt_no in range(1, self.config.per_mutant_attempt_budget + 1):
+            if self.cancel_event is not None and self.cancel_event.is_set():
+                raise CancelledError("job cancelled by client (loop b, mid-mutant)")
             if candidate_count >= self.config.candidate_budget:
                 stop = "CANDIDATE_BUDGET_EXHAUSTED"
                 break
@@ -267,6 +326,8 @@ class MutationFeedbackStrategy:
             )
             started = time.monotonic()
             self.backend.last_usage = None
+            self._emit("mutation_llm_attempt", item.mutant_id, attempt=attempt_no,
+                       max_attempts=self.config.per_mutant_attempt_budget, status="calling")
             try:
                 llm_calls += 1
                 raw = self.backend.complete(prompt, max_tokens=self.config.max_tokens)
@@ -279,12 +340,19 @@ class MutationFeedbackStrategy:
                     "config": asdict(self.config), "token_usage": None,
                     "elapsed_seconds": time.monotonic() - started, "error": str(exc),
                 })
+                self._emit("mutation_llm_attempt", item.mutant_id, attempt=attempt_no,
+                           max_attempts=self.config.per_mutant_attempt_budget,
+                           status="error", error=str(exc)[:160])
                 stop = "LLM_UNAVAILABLE"
                 break
             usage = dict(self.backend.last_usage or {})
             for key in totals:
                 totals[key] += int(usage.get(key, 0))
             candidates, parse_error = _parse_response(raw)
+            self._emit("mutation_llm_attempt", item.mutant_id, attempt=attempt_no,
+                       max_attempts=self.config.per_mutant_attempt_budget,
+                       status="parse_error" if parse_error else "parsed",
+                       candidate_count=len(candidates), error=parse_error)
             prompts.append({
                 "mutant_id": item.mutant_id, "attempt": attempt_no,
                 "prompt": prompt, "raw_response": raw,
@@ -309,6 +377,16 @@ class MutationFeedbackStrategy:
                 event = self._evaluate(item, candidate, attempt_no, seen_inputs)
                 attempts.append(event)
                 item.previous_evidence.append(event)
+                self._emit(
+                    "mutation_candidate_evaluated", item.mutant_id,
+                    attempt=attempt_no, candidate_id=event.get("candidate_id"),
+                    gap_classification=event.get("gap_classification"),
+                    accepted_to_suite=event.get("accepted_to_suite"),
+                    rejection_reason=event.get("rejection_reason"),
+                    # 前端候選案例評估結果列表要顯示這次 LLM 實際生成的輸入值，
+                    # 不然只看得到分類結果／有沒有被採用，看不出這組案例長什麼樣。
+                    canonical_input=event.get("canonical_input"),
+                )
                 if event["accepted_to_suite"]:
                     accepted.append(dict(event["test_oracle"]))
                     stop = "MUTANT_KILLED"
@@ -365,6 +443,13 @@ class MutationFeedbackStrategy:
             return event
         seen_inputs.add(key)
         original = self.executor(item.original_source, item.function_id, candidate)
+        # 額外多跑一次帶行追蹤的版本，只為了讓 Loop B 專屬頁面也能像 Loop A 一樣
+        # 即時顯示「現在這個候選案例跑到原始碼哪一行」——跟上面判定殺傷力用的
+        # original 完全獨立，不影響評估結果。
+        _, exec_lines = execute_source_traced(item.original_source, item.function_id, candidate)
+        self._emit("test_executed", item.mutant_id, test_id=f"C{event['candidate_id']}",
+                   inputs=candidate, executed_lines=exec_lines,
+                   result=original[2] if original[0] == "return" else None)
         event["original_outcome"] = original
         event["original_execution_status"] = original[0]
         if original[0] != "return":
