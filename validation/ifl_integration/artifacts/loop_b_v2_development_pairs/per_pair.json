@@ -1,0 +1,158 @@
+[
+  {
+    "pair_id": "black-17",
+    "seeds": [
+      1,
+      0
+    ],
+    "detected_predicate_families": [
+      "NUMERIC_COMPARISON",
+      "STRING_PREFIX"
+    ],
+    "guidance_mutants_total": 2,
+    "valid_mutants": 2,
+    "semantic_mappings": [
+      {
+        "mutant_id": "M1",
+        "operator_id": "string_prefix_witness",
+        "mapping_status": "MAPPED",
+        "mapped_decision_id": "D2",
+        "mapped_condition_id": "D2.c1",
+        "target_source_span": [
+          4,
+          7,
+          4,
+          30
+        ]
+      }
+    ],
+    "baseline_killed": 2,
+    "baseline_survived": 0,
+    "supported_survivors": 0,
+    "planner_invocations": 0,
+    "candidates_generated": 0,
+    "candidates_domain_valid": 0,
+    "output_different": 0,
+    "regression_assertions_created": 0,
+    "gate_accepted": 0,
+    "baseline_suite_hash": [
+      "64923eb9db8f912d80d561d5179340391ff69f3aa67540df6d70feac3d5f4925",
+      "03a96eb718b3bf02724464e2ee186949787d2e3d6f50cfb9a35b84bffddbb2b7"
+    ],
+    "enhanced_suite_hash": [
+      "64923eb9db8f912d80d561d5179340391ff69f3aa67540df6d70feac3d5f4925",
+      "03a96eb718b3bf02724464e2ee186949787d2e3d6f50cfb9a35b84bffddbb2b7"
+    ],
+    "suite_changed_runs": 0,
+    "rejection_reasons": {},
+    "final_status": "NO_COMPENSATION_NEEDED"
+  },
+  {
+    "pair_id": "youtube-dl-7",
+    "seeds": [
+      0,
+      1
+    ],
+    "detected_predicate_families": [
+      "STRING_PREFIX"
+    ],
+    "guidance_mutants_total": 4,
+    "valid_mutants": 4,
+    "semantic_mappings": [
+      {
+        "mutant_id": "M1",
+        "operator_id": "string_prefix_witness",
+        "mapping_status": "MAPPED",
+        "mapped_decision_id": "D1",
+        "mapped_condition_id": "D1.c1",
+        "target_source_span": [
+          2,
+          7,
+          2,
+          27
+        ]
+      },
+      {
+        "mutant_id": "M2",
+        "operator_id": "string_prefix_witness",
+        "mapping_status": "MAPPED",
+        "mapped_decision_id": "D2",
+        "mapped_condition_id": "D2.c1",
+        "target_source_span": [
+          4,
+          7,
+          4,
+          27
+        ]
+      }
+    ],
+    "baseline_killed": 4,
+    "baseline_survived": 0,
+    "supported_survivors": 0,
+    "planner_invocations": 0,
+    "candidates_generated": 0,
+    "candidates_domain_valid": 0,
+    "output_different": 0,
+    "regression_assertions_created": 0,
+    "gate_accepted": 0,
+    "baseline_suite_hash": [
+      "53814d633a5ec6fa736d834a73d0147bad3262d79bea2312c2b56371ef73d919",
+      "cd71d54d9bd8ef40bd501b1e2e1446a7688eafcd7ea7873ec14eb9f565aa73f9"
+    ],
+    "enhanced_suite_hash": [
+      "53814d633a5ec6fa736d834a73d0147bad3262d79bea2312c2b56371ef73d919",
+      "cd71d54d9bd8ef40bd501b1e2e1446a7688eafcd7ea7873ec14eb9f565aa73f9"
+    ],
+    "suite_changed_runs": 0,
+    "rejection_reasons": {},
+    "final_status": "NO_COMPENSATION_NEEDED"
+  },
+  {
+    "pair_id": "httpie-3",
+    "seeds": [
+      0,
+      2
+    ],
+    "detected_predicate_families": [
+      "OPTIONAL_IDENTITY",
+      "STRING_PREFIX"
+    ],
+    "guidance_mutants_total": 2,
+    "valid_mutants": 2,
+    "semantic_mappings": [
+      {
+        "mutant_id": "M1",
+        "operator_id": "optional_identity_witness",
+        "mapping_status": "MAPPED",
+        "mapped_decision_id": "D1",
+        "mapped_condition_id": "D1.c1",
+        "target_source_span": [
+          2,
+          7,
+          2,
+          20
+        ]
+      }
+    ],
+    "baseline_killed": 2,
+    "baseline_survived": 0,
+    "supported_survivors": 0,
+    "planner_invocations": 0,
+    "candidates_generated": 0,
+    "candidates_domain_valid": 0,
+    "output_different": 0,
+    "regression_assertions_created": 0,
+    "gate_accepted": 0,
+    "baseline_suite_hash": [
+      "d5e32620fe67bc53ebc8f397bf4409ed419399b506e7f0934a9008c458672d3a",
+      "a4cee902c4302810c532089d6d3e5fa57bcbdc5086ccccef0ef573141a4f1492"
+    ],
+    "enhanced_suite_hash": [
+      "d5e32620fe67bc53ebc8f397bf4409ed419399b506e7f0934a9008c458672d3a",
+      "a4cee902c4302810c532089d6d3e5fa57bcbdc5086ccccef0ef573141a4f1492"
+    ],
+    "suite_changed_runs": 0,
+    "rejection_reasons": {},
+    "final_status": "NO_COMPENSATION_NEEDED"
+  }
+]

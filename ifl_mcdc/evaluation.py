@@ -11,10 +11,18 @@ from dataclasses import asdict, dataclass
 from ifl_mcdc.layer2.mutation_loop import Mutant
 
 
+def test_identity_payload(case: dict[str, object]) -> dict:
+    return {"input": {k:v for k,v in case.items() if not k.startswith("__")},
+            "oracle": case.get("__oracle"), "target_evidence": case.get("__target_evidence")}
+
+
+def test_identity(case: dict[str, object]) -> str:
+    payload = json.dumps(test_identity_payload(case), ensure_ascii=False, sort_keys=True, default=repr)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
 def suite_hash(suite: list[dict[str, object]]) -> str:
-    public = [{key: value for key, value in case.items() if not key.startswith("__")}
-              for case in suite]
-    payload = json.dumps(public, ensure_ascii=False, sort_keys=True, default=repr)
+    payload = json.dumps([test_identity_payload(c) for c in suite], ensure_ascii=False, sort_keys=True, default=repr)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -36,7 +44,7 @@ class FrozenSuiteSnapshot:
 
 def freeze_suite(name: str, suite: list[dict[str, object]], *, source_hash: str,
                  oracle_version: str, heldout_manifest: dict[str, object]) -> FrozenSuiteSnapshot:
-    public = tuple({key: value for key, value in case.items() if not key.startswith("__")}
+    public = tuple({key: value for key, value in case.items() if not key.startswith("__") or key in {"__oracle", "__target_evidence"}}
                    for case in suite)
     return FrozenSuiteSnapshot(
         name=name, test_cases=public, source_hash=source_hash,
@@ -49,11 +57,9 @@ def freeze_suite(name: str, suite: list[dict[str, object]], *, source_hash: str,
 def _merge_suite(baseline: list[dict[str, object]],
                  accepted: list[dict[str, object]]) -> list[dict[str, object]]:
     merged = [dict(case) for case in baseline]
-    seen = {json.dumps({k: v for k, v in case.items() if not k.startswith("__")},
-                       sort_keys=True, default=repr) for case in merged}
+    seen = {test_identity(case) for case in merged}
     for case in accepted:
-        key = json.dumps({k: v for k, v in case.items() if not k.startswith("__")},
-                         sort_keys=True, default=repr)
+        key = test_identity(case)
         if key not in seen:
             merged.append(dict(case))
             seen.add(key)

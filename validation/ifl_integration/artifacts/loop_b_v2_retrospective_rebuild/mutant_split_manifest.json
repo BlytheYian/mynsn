@@ -1,0 +1,311 @@
+{
+  "version": "current-loop-b-v2-split",
+  "seed": 20260920,
+  "algorithm": "repository split_mutants seeded shuffle",
+  "heldout_feedback_allowed": false,
+  "benchmarks": [
+    {
+      "benchmark_id": "vaccine_eligibility",
+      "source_hash": "1aac7b8d0e816e8de608b64917235ae06fa851adb77ac519186f7468c558614e",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1",
+        "M2"
+      ],
+      "heldout_mutant_ids": [
+        "M3"
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 17,
+          "boundary_case": {
+            "age": 65
+          },
+          "original_expression": "age >= 65",
+          "mutated_expression": "age > 65"
+        },
+        {
+          "mutant_id": "M2",
+          "operator": "numeric_boundary_witness",
+          "line_no": 17,
+          "boundary_case": {
+            "age": 18
+          },
+          "original_expression": "age >= 18",
+          "mutated_expression": "age > 18"
+        },
+        {
+          "mutant_id": "M3",
+          "operator": "numeric_boundary_witness",
+          "line_no": 18,
+          "boundary_case": {
+            "days_since_last": 180
+          },
+          "original_expression": "days_since_last > 180",
+          "mutated_expression": "days_since_last >= 180"
+        }
+      ],
+      "manifest_id": "21b3466fc0f616fa8202ff53cffb4e09ca814ea7e6380757dc3b7d742a442a6a"
+    },
+    {
+      "benchmark_id": "loan_approval",
+      "source_hash": "5d0788205812918011a0e36aadb416e2b3b1e81e0826ada62ba9bcd421be78cf",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1",
+        "M2"
+      ],
+      "heldout_mutant_ids": [
+        "M3"
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 32,
+          "boundary_case": {
+            "credit_score": 700
+          },
+          "original_expression": "credit_score >= 700",
+          "mutated_expression": "credit_score > 700"
+        },
+        {
+          "mutant_id": "M2",
+          "operator": "numeric_boundary_witness",
+          "line_no": 32,
+          "boundary_case": {
+            "annual_income": 50000
+          },
+          "original_expression": "annual_income >= 50000",
+          "mutated_expression": "annual_income > 50000"
+        },
+        {
+          "mutant_id": "M3",
+          "operator": "numeric_boundary_witness",
+          "line_no": 33,
+          "boundary_case": {
+            "loan_amount": 500000
+          },
+          "original_expression": "loan_amount <= 500000",
+          "mutated_expression": "loan_amount < 500000"
+        }
+      ],
+      "manifest_id": "66baec3f2fc3306b8d2dd26df3bd06e4eb8cabf24cfc5bccac51847129da9af3"
+    },
+    {
+      "benchmark_id": "surgery_risk",
+      "source_hash": "6642900e518a7cc8154efa35219c8f92122f8eeba07bb38663a7fcf44f6e0f98",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1"
+      ],
+      "heldout_mutant_ids": [],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 20,
+          "boundary_case": {
+            "age": 70
+          },
+          "original_expression": "age >= 70",
+          "mutated_expression": "age > 70"
+        }
+      ],
+      "manifest_id": "a44596732d431eba539b733b1e6d0ddf674d756c1cae193575710f7e9fd8a022"
+    },
+    {
+      "benchmark_id": "icu_admission",
+      "source_hash": "39ba937d86789cb4f422c4b068092ada7113326fa11c078782c73131878a39b7",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1"
+      ],
+      "heldout_mutant_ids": [],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 21,
+          "boundary_case": {
+            "age": 18
+          },
+          "original_expression": "age >= 18",
+          "mutated_expression": "age > 18"
+        }
+      ],
+      "manifest_id": "0145a2b1eb64f13e320103c35a07c1a1ac9e7fe68b97e460dccdcbf6ed7cefcf"
+    },
+    {
+      "benchmark_id": "gpca_alarm",
+      "source_hash": "fc4d0dc3d19bd94d72ebe8b9f1ad857003edfbeab292caed8110b54e7e30c460",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1",
+        "M2"
+      ],
+      "heldout_mutant_ids": [
+        "M3"
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 29,
+          "boundary_case": {
+            "over_duration_min": 15
+          },
+          "original_expression": "over_duration_min > 15",
+          "mutated_expression": "over_duration_min >= 15"
+        },
+        {
+          "mutant_id": "M2",
+          "operator": "numeric_boundary_witness",
+          "line_no": 32,
+          "boundary_case": {
+            "under_duration_min": 15
+          },
+          "original_expression": "under_duration_min >= 15",
+          "mutated_expression": "under_duration_min > 15"
+        },
+        {
+          "mutant_id": "M3",
+          "operator": "numeric_boundary_witness",
+          "line_no": 34,
+          "boundary_case": {
+            "reservoir_volume_ml": 0
+          },
+          "original_expression": "reservoir_volume_ml == 0",
+          "mutated_expression": "reservoir_volume_ml != 0"
+        }
+      ],
+      "manifest_id": "31001787b492639298659a6544fca76ac1ccb553aad68a53b5aeaf652c7a1915"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "source_hash": "52acde3aff46b41a867217ee0d6db05c2d014677bd676d5ccc59e30fccff33d0",
+      "tool_version": "ifl-mutants-v1",
+      "seed": 20260920,
+      "split_rule": "seeded_shuffle_then_guidance_then_heldout",
+      "guidance_mutant_ids": [
+        "M1",
+        "M9",
+        "M6",
+        "M2",
+        "M8"
+      ],
+      "heldout_mutant_ids": [
+        "M7",
+        "M4",
+        "M3",
+        "M5"
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "operator": "numeric_boundary_witness",
+          "line_no": 32,
+          "boundary_case": {
+            "Own_Tracked_Alt_Rate": 600
+          },
+          "original_expression": "Own_Tracked_Alt_Rate <= 600",
+          "mutated_expression": "Own_Tracked_Alt_Rate < 600"
+        },
+        {
+          "mutant_id": "M2",
+          "operator": "numeric_boundary_witness",
+          "line_no": 33,
+          "boundary_case": {
+            "Cur_Vertical_Sep": 600
+          },
+          "original_expression": "Cur_Vertical_Sep > 600",
+          "mutated_expression": "Cur_Vertical_Sep >= 600"
+        },
+        {
+          "mutant_id": "M3",
+          "operator": "numeric_boundary_witness",
+          "line_no": 34,
+          "boundary_case": {
+            "Other_Capability": 1
+          },
+          "original_expression": "Other_Capability == 1",
+          "mutated_expression": "Other_Capability != 1"
+        },
+        {
+          "mutant_id": "M4",
+          "operator": "numeric_boundary_witness",
+          "line_no": 36,
+          "boundary_case": {
+            "Other_RAC": 0
+          },
+          "original_expression": "Other_RAC == 0",
+          "mutated_expression": "Other_RAC != 0"
+        },
+        {
+          "mutant_id": "M5",
+          "operator": "numeric_boundary_witness",
+          "line_no": 37,
+          "boundary_case": {
+            "Other_Capability": 1
+          },
+          "original_expression": "Other_Capability != 1",
+          "mutated_expression": "Other_Capability == 1"
+        },
+        {
+          "mutant_id": "M6",
+          "operator": "numeric_boundary_witness",
+          "line_no": 62,
+          "boundary_case": {
+            "Cur_Vertical_Sep": 300
+          },
+          "original_expression": "Cur_Vertical_Sep >= 300",
+          "mutated_expression": "Cur_Vertical_Sep > 300"
+        },
+        {
+          "mutant_id": "M7",
+          "operator": "numeric_boundary_witness",
+          "line_no": 86,
+          "boundary_case": {
+            "Cur_Vertical_Sep": 300
+          },
+          "original_expression": "Cur_Vertical_Sep >= 300",
+          "mutated_expression": "Cur_Vertical_Sep > 300"
+        },
+        {
+          "mutant_id": "M8",
+          "operator": "numeric_boundary_witness",
+          "line_no": 109,
+          "boundary_case": {
+            "Cur_Vertical_Sep": 300
+          },
+          "original_expression": "Cur_Vertical_Sep >= 300",
+          "mutated_expression": "Cur_Vertical_Sep > 300"
+        },
+        {
+          "mutant_id": "M9",
+          "operator": "numeric_boundary_witness",
+          "line_no": 129,
+          "boundary_case": {
+            "Cur_Vertical_Sep": 300
+          },
+          "original_expression": "Cur_Vertical_Sep >= 300",
+          "mutated_expression": "Cur_Vertical_Sep > 300"
+        }
+      ],
+      "manifest_id": "59467efe6fd623519b94e38946744a15d27a385e5f7f6da24814426c36d680d8"
+    }
+  ],
+  "checksum": "585aea383c77f3bc254dad8da4b172e25d74c028f66d2047baca778c15b56e9e"
+}

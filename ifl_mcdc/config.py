@@ -89,6 +89,9 @@ class IFLConfig(BaseSettings):
     per_test_timeout: float = Field(default=0.0)
     random_seed: int = Field(default=42)
     oracle_version: str = Field(default="unspecified")
+    loop_b_telemetry_path: str = Field(default="")
+    loop_b_telemetry_pair_id: str = Field(default="")
+    loop_b_telemetry_seed: int = Field(default=0)
 
     # ── 臨床比例資料 ──
     fixture_name: str = Field(default="")

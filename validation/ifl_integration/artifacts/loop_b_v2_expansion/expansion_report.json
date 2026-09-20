@@ -1,0 +1,191 @@
+{
+  "status": "complete",
+  "fixtures": {
+    "numeric": {
+      "inventory": [
+        {
+          "condition_id": "D1.c1",
+          "decision_id": "D1",
+          "expression": "x > 0",
+          "status": "SUPPORTED",
+          "operator_id": "numeric_boundary_witness"
+        }
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "split": "guidance",
+          "operator": "numeric_boundary_witness",
+          "line_no": 2,
+          "boundary_case": {
+            "x": 0
+          },
+          "original_expression": "x > 0",
+          "mutated_expression": "x >= 0",
+          "operator_id": "numeric_boundary_witness",
+          "function_id": "<module>/target@1:0",
+          "target_ast_node_type": "Compare",
+          "target_source_span": [
+            2,
+            7,
+            2,
+            12
+          ],
+          "mapped_decision_id": "D1",
+          "mapped_condition_id": "D1.c1",
+          "mapping_status": "MAPPED",
+          "mapping_reason": "function_span_type_expression_exact"
+        }
+      ],
+      "accepted_count": 1,
+      "evidence_counts": {
+        "MUTANT_SENSITIVE": 1,
+        "STRUCTURAL_GAIN": 0,
+        "OUTPUT_DIFFERENT": 1,
+        "REGRESSION_ORACLE_KILLED": 1,
+        "SPEC_ORACLE_KILLED": 0,
+        "NO_NEW_EVIDENCE": 0,
+        "UNSUPPORTED": 0,
+        "ORACLE_UNKNOWN": 0
+      },
+      "suite_size": 2,
+      "suite_cases": [
+        {
+          "x": -1,
+          "__source": "baseline"
+        },
+        {
+          "x": 0,
+          "__test_id": "T6be15fd5",
+          "__source": "loop_b_killing",
+          "__guidance_mutant": "M1",
+          "__oracle": {
+            "kind": "original_output_snapshot",
+            "expected_status": "return",
+            "expected_value_repr": "'nonpositive'",
+            "expected_exception_type": ""
+          },
+          "__target_evidence": {
+            "mutant_id": "M1",
+            "operator_id": "numeric_boundary_witness",
+            "decision_id": "D1",
+            "condition_id": "D1.c1"
+          }
+        }
+      ],
+      "eligibility_status": "GUIDANCE_MUTANTS_AVAILABLE"
+    },
+    "optional_identity": {
+      "inventory": [
+        {
+          "condition_id": "D1.c1",
+          "decision_id": "D1",
+          "expression": "value is None",
+          "status": "SUPPORTED",
+          "operator_id": "optional_identity_witness"
+        }
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "split": "guidance",
+          "operator": "optional_identity_witness",
+          "line_no": 2,
+          "boundary_case": {
+            "value": null
+          },
+          "original_expression": "value is None",
+          "mutated_expression": "value is not None",
+          "operator_id": "optional_identity_witness",
+          "function_id": "<module>/target@1:0",
+          "target_ast_node_type": "Compare",
+          "target_source_span": [
+            2,
+            7,
+            2,
+            20
+          ],
+          "mapped_decision_id": "D1",
+          "mapped_condition_id": "D1.c1",
+          "mapping_status": "MAPPED",
+          "mapping_reason": "function_span_type_expression_exact"
+        }
+      ],
+      "accepted_count": 0,
+      "evidence_counts": {
+        "MUTANT_SENSITIVE": 0,
+        "STRUCTURAL_GAIN": 0,
+        "OUTPUT_DIFFERENT": 0,
+        "REGRESSION_ORACLE_KILLED": 0,
+        "SPEC_ORACLE_KILLED": 0,
+        "NO_NEW_EVIDENCE": 0,
+        "UNSUPPORTED": 0,
+        "ORACLE_UNKNOWN": 0
+      },
+      "suite_size": 1,
+      "suite_cases": [
+        {
+          "value": null,
+          "__source": "baseline"
+        }
+      ],
+      "eligibility_status": "NO_COMPENSATION_NEEDED"
+    },
+    "string_prefix": {
+      "inventory": [
+        {
+          "condition_id": "D1.c1",
+          "decision_id": "D1",
+          "expression": "code.startswith('ab')",
+          "status": "SUPPORTED",
+          "operator_id": "string_prefix_witness"
+        }
+      ],
+      "mutants": [
+        {
+          "mutant_id": "M1",
+          "split": "guidance",
+          "operator": "string_prefix_witness",
+          "line_no": 2,
+          "boundary_case": {
+            "code": "ab"
+          },
+          "original_expression": "code.startswith('ab')",
+          "mutated_expression": "not code.startswith('ab')",
+          "operator_id": "string_prefix_witness",
+          "function_id": "<module>/target@1:0",
+          "target_ast_node_type": "Call",
+          "target_source_span": [
+            2,
+            7,
+            2,
+            28
+          ],
+          "mapped_decision_id": "D1",
+          "mapped_condition_id": "D1.c1",
+          "mapping_status": "MAPPED",
+          "mapping_reason": "function_span_type_expression_exact"
+        }
+      ],
+      "accepted_count": 0,
+      "evidence_counts": {
+        "MUTANT_SENSITIVE": 0,
+        "STRUCTURAL_GAIN": 0,
+        "OUTPUT_DIFFERENT": 0,
+        "REGRESSION_ORACLE_KILLED": 0,
+        "SPEC_ORACLE_KILLED": 0,
+        "NO_NEW_EVIDENCE": 0,
+        "UNSUPPORTED": 0,
+        "ORACLE_UNKNOWN": 0
+      },
+      "suite_size": 1,
+      "suite_cases": [
+        {
+          "code": "ab",
+          "__source": "baseline"
+        }
+      ],
+      "eligibility_status": "NO_COMPENSATION_NEEDED"
+    }
+  }
+}

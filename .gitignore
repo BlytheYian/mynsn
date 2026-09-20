@@ -33,6 +33,14 @@ results/
 *.log
 /coverup-log
 
+# IFL development runs kept locally (official summaries/checksums stay tracked)
+/validation/ifl_integration/artifacts/loop_b_v2_development/
+/validation/ifl_integration/artifacts/loop_b_v2_development_pairs_aborted_container_timeout/
+/validation/ifl_integration/artifacts/loop_b_v2_retrospective/
+/validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/development_evaluation/
+/validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/development_evaluation_final/
+/validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/development_evaluation_final_retry1/checkpoint_*.json
+
 # Generated experiment results in the repository root
 /complexity_experiment_report.json
 /experiment_crosshair*.json

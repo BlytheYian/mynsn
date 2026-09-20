@@ -1,0 +1,216 @@
+{
+  "definition": "LLM-only killed and Loop A did not kill, held-out only",
+  "count": 9,
+  "rows": [
+    {
+      "benchmark_id": "loan_approval",
+      "seed": 7,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        33,
+        13,
+        33,
+        34
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c3",
+      "original_predicate": "loan_amount <= 500000",
+      "mutated_predicate": "loan_amount < 500000",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "loan_approval",
+      "seed": 43,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        33,
+        13,
+        33,
+        34
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c3",
+      "original_predicate": "loan_amount <= 500000",
+      "mutated_predicate": "loan_amount < 500000",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 7,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        34,
+        18,
+        34,
+        39
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c4",
+      "original_predicate": "Other_Capability == 1",
+      "mutated_predicate": "Other_Capability != 1",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 7,
+      "mutant_id": "M4",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        36,
+        22,
+        36,
+        36
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c6",
+      "original_predicate": "Other_RAC == 0",
+      "mutated_predicate": "Other_RAC != 0",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 19,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        34,
+        18,
+        34,
+        39
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c4",
+      "original_predicate": "Other_Capability == 1",
+      "mutated_predicate": "Other_Capability != 1",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 19,
+      "mutant_id": "M4",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        36,
+        22,
+        36,
+        36
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c6",
+      "original_predicate": "Other_RAC == 0",
+      "mutated_predicate": "Other_RAC != 0",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 43,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        34,
+        18,
+        34,
+        39
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c4",
+      "original_predicate": "Other_Capability == 1",
+      "mutated_predicate": "Other_Capability != 1",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "seed": 43,
+      "mutant_id": "M4",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        36,
+        22,
+        36,
+        36
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c6",
+      "original_predicate": "Other_RAC == 0",
+      "mutated_predicate": "Other_RAC != 0",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    },
+    {
+      "benchmark_id": "vaccine_eligibility",
+      "seed": 43,
+      "mutant_id": "M3",
+      "exclusive_across_all_methods": true,
+      "operator": "numeric_boundary_witness",
+      "source_location": [
+        18,
+        17,
+        18,
+        38
+      ],
+      "mapped_decision": "D1",
+      "mapped_condition": "D1.c4",
+      "original_predicate": "days_since_last > 180",
+      "mutated_predicate": "days_since_last >= 180",
+      "killing_input_values": null,
+      "execution_path": null,
+      "observable_original_output": null,
+      "observable_mutant_output": null,
+      "evidence_status": "KILL_ID_RECORDED_BUT_KILLING_TEST_AND_TRACE_NOT_PERSISTED"
+    }
+  ],
+  "recoverable_fields": [
+    "operator",
+    "source_location",
+    "mapped_decision",
+    "mapped_condition",
+    "predicate"
+  ],
+  "unrecoverable_without_rerun": [
+    "input_values",
+    "execution_path",
+    "observable_outputs"
+  ]
+}

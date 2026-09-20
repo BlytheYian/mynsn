@@ -1,0 +1,106 @@
+{
+  "status": "FROZEN",
+  "execution_status": "READY",
+  "protocol_version": "loop-b-v2-retrospective-rebuild-v2",
+  "study_type": "development/retrospective contemporary reconstruction",
+  "reuses_original_results": false,
+  "external_validation_claim_allowed": false,
+  "historical_source_commit": "a0794691bfff0a081f9ebb935cb4b2a28dd65d37",
+  "tool_commit": "cfae7edcf13339f0f033da23844695cd475f8057",
+  "tool_source_hashes": {
+    "ifl_mcdc/config.py": "cb30c09b62b5e3385e71131fd780c916ca84f3e9703e1a11496f0056a853d256",
+    "ifl_mcdc/evaluation.py": "c2c330774c73ca3264c4be43eebdad156602f64a7499ac73e62650e80da3a238",
+    "ifl_mcdc/orchestrator.py": "cab9a6eab1cee6dd29be287b96ebaec772ed750eed085c455fe9f63fc013f4a9",
+    "ifl_mcdc/layer1/ast_parser.py": "28d1436972096bf4c857484406ebd1f4fbc9a027ed28b90fdb9e3d6393a3bcc6",
+    "ifl_mcdc/layer2/candidate_planner.py": "365919b75ab2cef6fd8d2f594cc5fb0c9d2cd6c1bbac42655d055d3ee397792a",
+    "ifl_mcdc/layer2/evidence_gate.py": "c21201a06d9edba9394892538e0afb88bf51cb31528efd3a440d5754480beec0",
+    "ifl_mcdc/layer2/mutant_registry.py": "1180fe718ff92e8957dd960ab4ead635b2c75326c6263ef93d0b13dc0effd513",
+    "ifl_mcdc/layer2/mutation_loop.py": "c969eeb6b252c452d24ed24197742c73c4f596c34dc8153869d669989bdf4eb7",
+    "ifl_mcdc/layer2/predicate_operators.py": "302637a6205cef14c9c23fbc177673b3d9c2a68e976a963084d5e96f58bf69d1",
+    "validation/ifl_integration/retrospective_benchmark_rebuild.py": "367bce64a647c2ae5e5fbb8b41a07cd9626c0af9c449746ae2ff12b22d5445a5"
+  },
+  "dependencies": {
+    "openai": "3.16.0",
+    "pydantic": "2.13.5",
+    "z3-solver": "4.13.0.0"
+  },
+  "model": {
+    "provider": "openai",
+    "name": "gpt-4.1-mini",
+    "temperature": 0.0
+  },
+  "methods": [
+    "llm_only",
+    "loop_a",
+    "loop_a_boundary",
+    "loop_a_loop_b_v2"
+  ],
+  "seeds": [
+    7,
+    19,
+    43
+  ],
+  "budget": {
+    "max_additional_tests": 3,
+    "max_candidate_evaluations": 8,
+    "runtime_timeout_seconds": 45,
+    "same_for_boundary_and_loop_b_v2": true
+  },
+  "oracle": {
+    "kind": "original_output_snapshot",
+    "fixed_must_pass": true,
+    "kill": "Original PASS and Mutant FAIL",
+    "output_difference_alone_is_kill": false
+  },
+  "coverage_metric": "observed unique-cause directional MC/DC; denominator 2k",
+  "heldout_policy": "loaded only after all four suites are frozen",
+  "inventory_checksum": "452ca5ca3b843fe4200f42ea927727784515a2a4fc179ef5c8f59373777cbe9a",
+  "mutant_pool_checksum": "431e4c1391b59d3881952cca8faa542147d58d0cbd3fcf970d6b00c7435e0391",
+  "mutant_split_checksum": "585aea383c77f3bc254dad8da4b172e25d74c028f66d2047baca778c15b56e9e",
+  "benchmarks": [
+    {
+      "benchmark_id": "vaccine_eligibility",
+      "source_sha256": "1aac7b8d0e816e8de608b64917235ae06fa851adb77ac519186f7468c558614e",
+      "valid_mutants": 3,
+      "guidance_mutants": 2,
+      "heldout_mutants": 1
+    },
+    {
+      "benchmark_id": "loan_approval",
+      "source_sha256": "5d0788205812918011a0e36aadb416e2b3b1e81e0826ada62ba9bcd421be78cf",
+      "valid_mutants": 3,
+      "guidance_mutants": 2,
+      "heldout_mutants": 1
+    },
+    {
+      "benchmark_id": "surgery_risk",
+      "source_sha256": "6642900e518a7cc8154efa35219c8f92122f8eeba07bb38663a7fcf44f6e0f98",
+      "valid_mutants": 1,
+      "guidance_mutants": 1,
+      "heldout_mutants": 0
+    },
+    {
+      "benchmark_id": "icu_admission",
+      "source_sha256": "39ba937d86789cb4f422c4b068092ada7113326fa11c078782c73131878a39b7",
+      "valid_mutants": 1,
+      "guidance_mutants": 1,
+      "heldout_mutants": 0
+    },
+    {
+      "benchmark_id": "gpca_alarm",
+      "source_sha256": "fc4d0dc3d19bd94d72ebe8b9f1ad857003edfbeab292caed8110b54e7e30c460",
+      "valid_mutants": 3,
+      "guidance_mutants": 2,
+      "heldout_mutants": 1
+    },
+    {
+      "benchmark_id": "tcas_sir_copy",
+      "source_sha256": "52acde3aff46b41a867217ee0d6db05c2d014677bd676d5ccc59e30fccff33d0",
+      "valid_mutants": 9,
+      "guidance_mutants": 5,
+      "heldout_mutants": 4
+    }
+  ],
+  "experiment_started": false,
+  "manifest_sha256": "f67ea603b8544788dacc6c7285cffee794d4fb29dc2b6b740b03e421c972cb05"
+}

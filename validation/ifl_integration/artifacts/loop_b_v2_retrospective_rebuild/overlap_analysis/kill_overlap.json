@@ -1,0 +1,131 @@
+{
+  "unit": "benchmark_id × mutant_id × seed (held-out only)",
+  "kill_counts": {
+    "llm_only": 12,
+    "loop_a": 6,
+    "loop_a_boundary": 6,
+    "loop_a_loop_b_v2": 6
+  },
+  "unique_kills_exclusive_across_all_methods": {
+    "llm_only": 9,
+    "loop_a": 0,
+    "loop_a_boundary": 0,
+    "loop_a_loop_b_v2": 0
+  },
+  "shared_kills": {
+    "llm_only": 3,
+    "loop_a": 6,
+    "loop_a_boundary": 6,
+    "loop_a_loop_b_v2": 6
+  },
+  "pairwise": {
+    "llm_only__loop_a": {
+      "intersection": 3,
+      "union": 15,
+      "jaccard": 0.2,
+      "rescued_right_vs_left": 3,
+      "regressed_right_vs_left": 9
+    },
+    "llm_only__loop_a_boundary": {
+      "intersection": 3,
+      "union": 15,
+      "jaccard": 0.2,
+      "rescued_right_vs_left": 3,
+      "regressed_right_vs_left": 9
+    },
+    "llm_only__loop_a_loop_b_v2": {
+      "intersection": 3,
+      "union": 15,
+      "jaccard": 0.2,
+      "rescued_right_vs_left": 3,
+      "regressed_right_vs_left": 9
+    },
+    "loop_a__loop_a_boundary": {
+      "intersection": 6,
+      "union": 6,
+      "jaccard": 1.0,
+      "rescued_right_vs_left": 0,
+      "regressed_right_vs_left": 0
+    },
+    "loop_a__loop_a_loop_b_v2": {
+      "intersection": 6,
+      "union": 6,
+      "jaccard": 1.0,
+      "rescued_right_vs_left": 0,
+      "regressed_right_vs_left": 0
+    },
+    "loop_a_boundary__loop_a_loop_b_v2": {
+      "intersection": 6,
+      "union": 6,
+      "jaccard": 1.0,
+      "rescued_right_vs_left": 0,
+      "regressed_right_vs_left": 0
+    }
+  },
+  "loop_a_subset_of_llm_only": false,
+  "loop_a_not_in_llm_only": [
+    [
+      "tcas_sir_copy",
+      7,
+      "M5"
+    ],
+    [
+      "tcas_sir_copy",
+      19,
+      "M5"
+    ],
+    [
+      "tcas_sir_copy",
+      43,
+      "M5"
+    ]
+  ],
+  "llm_only_not_in_loop_a": [
+    [
+      "loan_approval",
+      7,
+      "M3"
+    ],
+    [
+      "loan_approval",
+      43,
+      "M3"
+    ],
+    [
+      "tcas_sir_copy",
+      7,
+      "M3"
+    ],
+    [
+      "tcas_sir_copy",
+      7,
+      "M4"
+    ],
+    [
+      "tcas_sir_copy",
+      19,
+      "M3"
+    ],
+    [
+      "tcas_sir_copy",
+      19,
+      "M4"
+    ],
+    [
+      "tcas_sir_copy",
+      43,
+      "M3"
+    ],
+    [
+      "tcas_sir_copy",
+      43,
+      "M4"
+    ],
+    [
+      "vaccine_eligibility",
+      43,
+      "M3"
+    ]
+  ],
+  "guidance_included": false
+}

@@ -20,6 +20,17 @@ class AtomicCondition:
     var_names: list[str]
     negated: bool = False
     ast_node: object | None = field(default=None, repr=False)
+    function_id: str = ""
+    decision_id: str = ""
+    condition_id: str = ""
+    ast_node_type: str = ""
+    source_start_line: int = 0
+    source_start_column: int = 0
+    source_end_line: int = 0
+    source_end_column: int = 0
+    normalized_expression: str = ""
+    parent_decision_id: str = ""
+    condition_path: str = ""
 
     def evaluate(self, bindings: dict[str, object]) -> bool:
         """使用 eval 對 expression 求值。
@@ -97,3 +108,14 @@ class DecisionNode:
     expression_str: str
     condition_set: ConditionSet
     source_context: str = ""
+    function_id: str = ""
+    decision_id: str = ""
+    condition_id: str = ""
+    ast_node_type: str = ""
+    source_start_line: int = 0
+    source_start_column: int = 0
+    source_end_line: int = 0
+    source_end_column: int = 0
+    normalized_expression: str = ""
+    parent_decision_id: str = ""
+    condition_path: str = ""

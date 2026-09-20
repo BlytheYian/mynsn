@@ -1,0 +1,133 @@
+[
+  {
+    "pair_id": "black-17",
+    "bug_pairs_represented": 1,
+    "seed_runs": 30,
+    "completed_replays": 27,
+    "loop_a_successes": 22,
+    "regression_v1_successes": 22,
+    "both_success": 22,
+    "rescued": 0,
+    "regressed": 0,
+    "both_fail": 5,
+    "method_no_valid_baseline": 3,
+    "other_stop_reasons": {
+      "COMPLETED_NO_EXPLICIT_REASON": 27
+    },
+    "suite_hash_equal_runs": 27,
+    "suite_hash_different_runs": 3,
+    "baseline_assertions_total": 42,
+    "regression_assertions_total": 42,
+    "accepted_new_nonduplicate_tests": 0,
+    "loop_b_evidence_funnel": {
+      "generated_candidates": 183,
+      "domain_valid_candidates": "NOT_RECORDED",
+      "fixed_passing_candidates": "NOT_RECORDED",
+      "output_different": "NOT_RECORDED",
+      "regression_assertions": 42,
+      "new_regression_assertions": 0,
+      "accepted_new_tests": 0,
+      "suite_hash_different": 3,
+      "enhanced_suite_buggy_failures": 22,
+      "new_test_buggy_failures": 0,
+      "rescued_seeds": 0
+    },
+    "unimproved_seed_classification": {
+      "ENHANCED_EQUALS_BASELINE": 27,
+      "NO_VALID_BASELINE": 3
+    },
+    "elapsed_seconds_total": 625.948774,
+    "elapsed_seconds_median": 18.602498,
+    "baseline_candidate_executions": 180,
+    "enhanced_candidate_executions": 183,
+    "discordant_pairs": 0,
+    "mcnemar_interpretation": "NO_DISCORDANT_PAIRS; p=1 by conventional exact implementation; no evidence of difference and no equivalence claim"
+  },
+  {
+    "pair_id": "youtube-dl-7",
+    "bug_pairs_represented": 1,
+    "seed_runs": 30,
+    "completed_replays": 26,
+    "loop_a_successes": 0,
+    "regression_v1_successes": 0,
+    "both_success": 0,
+    "rescued": 0,
+    "regressed": 0,
+    "both_fail": 26,
+    "method_no_valid_baseline": 4,
+    "other_stop_reasons": {
+      "COMPLETED_NO_EXPLICIT_REASON": 26
+    },
+    "suite_hash_equal_runs": 26,
+    "suite_hash_different_runs": 4,
+    "baseline_assertions_total": 62,
+    "regression_assertions_total": 62,
+    "accepted_new_nonduplicate_tests": 0,
+    "loop_b_evidence_funnel": {
+      "generated_candidates": 180,
+      "domain_valid_candidates": "NOT_RECORDED",
+      "fixed_passing_candidates": "NOT_RECORDED",
+      "output_different": "NOT_RECORDED",
+      "regression_assertions": 62,
+      "new_regression_assertions": 0,
+      "accepted_new_tests": 0,
+      "suite_hash_different": 4,
+      "enhanced_suite_buggy_failures": 0,
+      "new_test_buggy_failures": 0,
+      "rescued_seeds": 0
+    },
+    "unimproved_seed_classification": {
+      "ENHANCED_EQUALS_BASELINE": 26,
+      "NO_VALID_BASELINE": 4
+    },
+    "elapsed_seconds_total": 1598.014438,
+    "elapsed_seconds_median": 52.638214,
+    "baseline_candidate_executions": 180,
+    "enhanced_candidate_executions": 180,
+    "discordant_pairs": 0,
+    "mcnemar_interpretation": "NO_DISCORDANT_PAIRS; p=1 by conventional exact implementation; no evidence of difference and no equivalence claim"
+  },
+  {
+    "pair_id": "httpie-3",
+    "bug_pairs_represented": 1,
+    "seed_runs": 30,
+    "completed_replays": 30,
+    "loop_a_successes": 28,
+    "regression_v1_successes": 28,
+    "both_success": 28,
+    "rescued": 0,
+    "regressed": 0,
+    "both_fail": 2,
+    "method_no_valid_baseline": 0,
+    "other_stop_reasons": {
+      "COMPLETED_NO_EXPLICIT_REASON": 30
+    },
+    "suite_hash_equal_runs": 30,
+    "suite_hash_different_runs": 0,
+    "baseline_assertions_total": 85,
+    "regression_assertions_total": 85,
+    "accepted_new_nonduplicate_tests": 0,
+    "loop_b_evidence_funnel": {
+      "generated_candidates": 180,
+      "domain_valid_candidates": "NOT_RECORDED",
+      "fixed_passing_candidates": "NOT_RECORDED",
+      "output_different": "NOT_RECORDED",
+      "regression_assertions": 85,
+      "new_regression_assertions": 0,
+      "accepted_new_tests": 0,
+      "suite_hash_different": 0,
+      "enhanced_suite_buggy_failures": 28,
+      "new_test_buggy_failures": 0,
+      "rescued_seeds": 0
+    },
+    "unimproved_seed_classification": {
+      "ENHANCED_EQUALS_BASELINE": 30
+    },
+    "elapsed_seconds_total": 483.190569,
+    "elapsed_seconds_median": 16.772503,
+    "baseline_candidate_executions": 180,
+    "enhanced_candidate_executions": 180,
+    "discordant_pairs": 0,
+    "mcnemar_interpretation": "NO_DISCORDANT_PAIRS; p=1 by conventional exact implementation; no evidence of difference and no equivalence claim"
+  }
+]

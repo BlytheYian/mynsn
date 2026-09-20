@@ -1,0 +1,163 @@
+{
+  "stages": [
+    {
+      "stage": "Mutant Registry",
+      "file": "ifl_mcdc/layer2/mutation_loop.py",
+      "line": 29,
+      "function": "build_mutants",
+      "input_types": "source: str; limit: int",
+      "output_types": "list[Mutant]",
+      "notes": "Supports Eq/NotEq/Lt/LtE/Gt/GtE and BoolOp only. No call, Is/IsNot, membership mutation. No equivalent/invalid mutant classification."
+    },
+    {
+      "stage": "Registry split",
+      "file": "ifl_mcdc/layer2/mutant_registry.py",
+      "line": 35,
+      "function": "split_mutants",
+      "input_types": "source: str; mutants: list[Mutant]; guidance_count, heldout_count, seed: int",
+      "output_types": "tuple[list[Mutant],list[Mutant],MutantSplitManifest]",
+      "notes": "Local seeded shuffle, disjoint slices; no guarantee of a nonempty guidance pool or survivors."
+    },
+    {
+      "stage": "Baseline Challenge",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1300,
+      "function": "IFLOrchestrator._run_loop_b / differs / outcome",
+      "input_types": "original_module, mutant_module: ModuleType; public baseline: list[dict[str,object]]",
+      "output_types": "baseline_killed: bool; observation: tuple[str,str,str]",
+      "notes": "any() short-circuits; original must return; difference is behavioral differentiation, not independent specification correctness."
+    },
+    {
+      "stage": "Survivor Profiler",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1341,
+      "function": "IFLOrchestrator._run_loop_b inline if not baseline_killed",
+      "input_types": "Mutant; baseline_killed: bool",
+      "output_types": "conditional execution of survivor branch",
+      "notes": "No standalone profiler, supported-survivor list, validity taxonomy, or explicit survivor object."
+    },
+    {
+      "stage": "MutationTarget",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1342,
+      "function": "IFLOrchestrator._run_loop_b nearest decision",
+      "input_types": "Mutant.line_no: int; decisions: list[DecisionNode]",
+      "output_types": "target_decision: DecisionNode; mutant.boundary_case: dict|None",
+      "notes": "No MutationTarget type. Nearest absolute line distance only, not semantic obligation mapping; does not preserve enclosing function or path relation."
+    },
+    {
+      "stage": "Candidate Planner",
+      "file": "ifl_mcdc/layer2/candidate_planner.py",
+      "line": 11,
+      "function": "CandidatePlanner.guidance_candidates",
+      "input_types": "baseline: list[dict]; boundary: dict|None; budget: int; generate: Callable[[],dict]",
+      "output_types": "list[tuple[dict,strategy str]]",
+      "notes": "Receives boundary, not full mutant/predicate/path. Precomputes all cases including random fallback before evaluation budget check."
+    },
+    {
+      "stage": "Targeted Generator",
+      "file": "ifl_mcdc/layer2/candidate_planner.py",
+      "line": 32,
+      "function": "CandidatePlanner.mutation_targeted_cases",
+      "input_types": "template: dict; boundary: dict",
+      "output_types": "list[dict]",
+      "notes": "First boundary field; constant witness, numeric +/-1. No SMT XOR or propagation search, despite predicate_xor_targeted label."
+    },
+    {
+      "stage": "Fallback Generator",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1825,
+      "function": "IFLOrchestrator._generate_random_test / _random_value",
+      "input_types": "DecisionNode; domain_types: dict; bounds/values: dict|None",
+      "output_types": "dict[str,object]",
+      "notes": "Finite values take priority; otherwise bool or randint. No grammar-aware string synthesis."
+    },
+    {
+      "stage": "Domain / execution",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1396,
+      "function": "IFLOrchestrator._run_loop_b candidate loop",
+      "input_types": "candidate: dict; DomainValidator; original and mutant modules",
+      "output_types": "valid: bool; original/replay: tuple[str,str,str]; mutant_result: tuple|None",
+      "notes": "Invalid skips execution. Loop B runs surrogate in-process, not pinned real-target validator. String-only config falls back to medical rules; missing fields skip validation."
+    },
+    {
+      "stage": "Predicate sensitivity",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1305,
+      "function": "IFLOrchestrator._run_loop_b.predicate_sensitive",
+      "input_types": "Mutant expressions; candidate: dict",
+      "output_types": "bool",
+      "notes": "eval original/mutated predicate; any exception becomes False. Does not prove execution reached the target location."
+    },
+    {
+      "stage": "Evidence Gate",
+      "file": "ifl_mcdc/layer2/evidence_gate.py",
+      "line": 29,
+      "function": "EvidenceGate.evaluate_candidate",
+      "input_types": "domain/stability/duplicate flags; observation tuples; optional mutant, structural and oracle flags",
+      "output_types": "EvidenceVerdict(accepted:bool,evidence_type:str,reason:str)",
+      "notes": "No required new MC/DC pair for regression acceptance. Duplicate input rejection happens before kill check; original exceptions rejected."
+    },
+    {
+      "stage": "Regression Assertion",
+      "file": "ifl_mcdc/orchestrator.py",
+      "line": 1516,
+      "function": "IFLOrchestrator._run_loop_b regression assertion record",
+      "input_types": "stable return original != mutant; OUTPUT_DIFFERENT followed by regression verdict",
+      "output_types": "dict(test_case,expected_status,expected_value_repr,expected_exception_type,mutant_id,replay verdicts)",
+      "notes": "Stored separately in oracle_assertions; no generic executable serializer for arbitrary repr. Synthetic audit separately renders and replays this simple expected string."
+    },
+    {
+      "stage": "Enhanced Suite",
+      "file": "ifl_mcdc/evaluation.py",
+      "line": 49,
+      "function": "OracleConfirmedSuiteMerger.merge / _merge_suite",
+      "input_types": "baseline and oracle_accepted: list[dict]",
+      "output_types": "list[dict]",
+      "notes": "Deduplicates public input fields. Structural evidence excluded from oracle suite."
+    },
+    {
+      "stage": "Suite hash",
+      "file": "ifl_mcdc/evaluation.py",
+      "line": 14,
+      "function": "suite_hash",
+      "input_types": "suite: list[dict]",
+      "output_types": "SHA-256 str",
+      "notes": "Filters __ metadata; does not incorporate separate oracle_assertions or target evidence. Pilot freeze_suite has a separate tests+assertions hash."
+    }
+  ],
+  "preconditions": [
+    "Callable parses and loads with nonempty DecisionNodes; surrogate scope explicitly stated.",
+    "At least one supported, loadable guidance mutant survives a fixed-return baseline challenge.",
+    "Domain has a deterministic legal distinguishing witness; runtime can execute original/mutant consistently.",
+    "Planner budget >0 and execution/accepted/no-progress gates permit evaluation.",
+    "Current input-only identity permits witness (nonduplicate); original returns normally."
+  ],
+  "success_contract": [
+    "At least one previously surviving guidance mutant has a domain-valid deterministic witness.",
+    "Original replay equals frozen expected observation; mutant violates that assertion.",
+    "Witness is accepted into oracle suite, not merely structural/differential view.",
+    "Baseline remains contained; enhanced gains evidence; hash differs.",
+    "Only original and guidance data enter generation; historical buggy version is absent."
+  ],
+  "failure_taxonomy": {
+    "NO_SUPPORTED_MUTANTS": "No AST operators supported by registry",
+    "EMPTY_GUIDANCE": "Split or configured count leaves no guidance",
+    "NO_SURVIVORS": "Baseline already differentiates all guidance",
+    "INVALID_MUTANT_RUNTIME": "Load/execution failure; no explicit invalid-mutant filter currently",
+    "MAPPING_UNSUPPORTED": "Nearest-line mapping lacks semantic support; empty decisions raises",
+    "NO_CANDIDATES": "Nonpositive planner budget; empty baseline alone falls back to random",
+    "BUDGET_STOP": "Candidate, accepted-suite or no-progress limit",
+    "DOMAIN_INVALID": "Domain gate fails",
+    "FIXED_INVALID": "Original exception/timeout",
+    "NONDETERMINISTIC": "Original replay differs",
+    "DUPLICATE_INPUT": "Input-only identity rejects",
+    "NO_INFECTION": "Predicate XOR false or evaluation failed",
+    "NO_PROPAGATION": "No observable difference",
+    "NO_ASSERTION": "Difference not replay-confirmed as oracle",
+    "STRUCTURAL_ONLY": "Accepted structural evidence does not enter oracle suite",
+    "MERGER_NO_DELTA": "Dedup prevents change",
+    "HASH_ORACLE_BLIND": "Oracle-only change excluded by current core hash"
+  }
+}

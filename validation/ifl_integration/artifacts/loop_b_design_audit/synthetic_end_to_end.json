@@ -1,0 +1,105 @@
+{
+  "status": "PASS",
+  "first_failed_stage": null,
+  "checks": {
+    "surviving_mutant": true,
+    "candidate_x_10": true,
+    "assertion_synthesized": true,
+    "original_pass": true,
+    "mutant_fail": true,
+    "suite_hash_changed": true
+  },
+  "baseline": [
+    {
+      "x": 9
+    },
+    {
+      "x": 11
+    }
+  ],
+  "enhanced": [
+    {
+      "x": 9
+    },
+    {
+      "x": 11
+    },
+    {
+      "x": 10,
+      "__test_id": "T176fc5aa",
+      "__source": "loop_b_killing",
+      "__guidance_mutant": "M1"
+    }
+  ],
+  "baseline_hash": "46edb4a35c8b1f36d9d6d2b21d6b61e6414a7e09c11322912b0ab58db9e2e266",
+  "enhanced_hash": "4b1bc758415406b63dc31b1bcdb57f04cd90111990017d5d8b87d32aa9b47945",
+  "assertion": "assert classify(10) == 'high'",
+  "replay": [
+    {
+      "version": "original",
+      "verdict": "PASS",
+      "output": "high"
+    },
+    {
+      "version": "mutant",
+      "verdict": "FAIL",
+      "output": "low"
+    }
+  ],
+  "guidance": [
+    {
+      "mutant_id": "M1",
+      "split": "guidance",
+      "operator": "Lt_to_LtE",
+      "line_no": 2,
+      "boundary_case": {
+        "x": 10
+      },
+      "original_expression": "x < 10",
+      "mutated_expression": "x <= 10",
+      "baseline_killed": false,
+      "accepted_test": {
+        "x": 10
+      },
+      "acceptance_strategy": "predicate_xor_targeted",
+      "regression_assertion": {
+        "mutant_id": "M1",
+        "test_case": {
+          "x": 10
+        },
+        "oracle_kind": "original_output_snapshot",
+        "expected_status": "return",
+        "expected_value_repr": "'high'",
+        "expected_exception_type": "",
+        "original_replay": "PASS",
+        "mutant_replay": "FAIL"
+      }
+    }
+  ],
+  "oracle_assertions": [
+    {
+      "mutant_id": "M1",
+      "test_case": {
+        "x": 10
+      },
+      "oracle_kind": "original_output_snapshot",
+      "expected_status": "return",
+      "expected_value_repr": "'high'",
+      "expected_exception_type": "",
+      "original_replay": "PASS",
+      "mutant_replay": "FAIL"
+    }
+  ],
+  "budget": {
+    "max_candidate_executions": 3,
+    "max_accepted_tests": 1,
+    "max_no_progress_attempts": 3,
+    "candidate_executions": 1,
+    "accepted_tests": 1,
+    "no_progress_attempts": 0,
+    "stop_reason": "",
+    "total_loop_b_executions": 7
+  },
+  "real_bug_feedback_used": false,
+  "scope": "Existing _run_loop_b entry with supplied baseline; no Loop A or Docker pilot run"
+}

@@ -55,6 +55,20 @@ def write_reports(rows: list[dict], output: Path) -> None:
     (output / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def write_abort(output: Path, pair_id: str, seed: int, completed_runs: int,
+                exc: Exception) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    record = {"status": "ABORTED_INFRASTRUCTURE", "pair_id": pair_id, "seed": seed,
+              "completed_runs": completed_runs,
+              "error_type": type(exc).__name__, "error": str(exc)}
+    (output / "abort.json").write_text(
+        json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (output / "report.md").write_text(
+        "# Real Bug Pilot — Aborted\n\n"
+        f"- Status: `ABORTED_INFRASTRUCTURE`\n- Pair: `{pair_id}`\n- Seed: `{seed}`\n"
+        f"- Completed runs: `{completed_runs}`\n- Error: `{str(exc)}`\n", encoding="utf-8")
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser()
     result.add_argument("command", choices=("validate-adapters", "validate-protocol",
@@ -76,17 +90,18 @@ def main() -> None:
     elif args.command == "run-pair":
         if args.pair is None or args.seed is None:
             raise SystemExit("run-pair requires --pair and --seed")
+        runner.preflight(args.output)
+        runner.verify_integrity()
         result = runner.run_pair(args.pair, args.seed)
         write_reports([result], args.output)
     elif args.command == "run-pilot":
-        check = runner.validate_protocol(require_frozen=True)
-        if check["status"] != "PASS":
-            raise SystemExit("PROTOCOL_REJECTED:" + ",".join(check["errors"]))
+        runner.preflight(args.output)
         seeds = range(runner.manifest["seeds"]["start"],
                       runner.manifest["seeds"]["start"] + runner.manifest["seeds"]["count"])
         journal = args.output / "execution.journal.jsonl"
         rows = []
         for pair_id in PAIRS:
+            runner.verify_integrity()
             for seed in seeds:
                 append_journal(journal, {"event": "SEED_STARTED", "pair_id": pair_id,
                                          "seed": seed, "manifest_checksum": runner.manifest["manifest_sha256"]})
@@ -96,6 +111,7 @@ def main() -> None:
                     append_journal(journal, {"event": "BATCH_ABORTED", "pair_id": pair_id,
                                              "seed": seed, "error_type": type(exc).__name__,
                                              "error": str(exc)})
+                    write_abort(args.output, pair_id, seed, len(rows), exc)
                     raise
                 rows.append(row)
                 append_journal(journal, {"event": "SEED_FINISHED", "pair_id": pair_id,

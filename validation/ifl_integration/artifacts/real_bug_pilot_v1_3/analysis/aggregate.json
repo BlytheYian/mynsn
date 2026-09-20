@@ -1,0 +1,37 @@
+{
+  "protocol_version": "real-bug-pilot-v1.3",
+  "tool_commit": "c35c1c2996b882759f796d843fdae561b4a99c7d",
+  "protocol_commit": "c35c1c2996b882759f796d843fdae561b4a99c7d",
+  "external_validity_unit": {
+    "bug_pairs": 3,
+    "seed_runs_per_pair": 30,
+    "total_seed_runs": 90,
+    "warning": "90 seed runs are repeated generation runs for 3 bugs, not 90 independent bugs or mutants."
+  },
+  "loop_a_successes": 50,
+  "regression_v1_successes": 50,
+  "both_success": 50,
+  "rescued": 0,
+  "regressed": 0,
+  "both_fail": 33,
+  "method_no_valid_baseline": 7,
+  "completed_replays": 83,
+  "suite_hash_equal_runs": 83,
+  "suite_hash_different_runs": 7,
+  "accepted_new_nonduplicate_tests": 0,
+  "baseline_candidate_executions": 540,
+  "enhanced_candidate_executions": 543,
+  "elapsed_seconds_total": 2707.153781,
+  "discordant_pairs": 0,
+  "mcnemar_interpretation": "No discordant seed pairs. Some tools report exact p=1; the data do not establish equivalence.",
+  "heldout_mutation_results": {
+    "status": "NOT_EVALUATED"
+  },
+  "guidance_mutation_funnel_limit": "Candidate-level domain, fixed-pass, OUTPUT_DIFFERENT, and assertion-synthesis events were not persisted in v1.3 raw telemetry.",
+  "docker_image_digests": {
+    "black-17": "ifl-pilot-black17@sha256:8f9896d710c8cfd75e33066f6dae2b335e1f45f852e9f0d884d08f3ddb44d8c9",
+    "youtube-dl-7": "python@sha256:b53f496ca43e5af6994f8e316cf03af31050bf7944e0e4a308ad86c001cf028b",
+    "httpie-3": "ifl-pilot-httpie3@sha256:ce2ef35cc78fe39e014f2cb2295031fbc93ae90f52b8a87f9ca6652b9ff34a3e"
+  },
+  "raw_results_checksums_file": "raw_results.sha256"
+}

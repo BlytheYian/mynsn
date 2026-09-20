@@ -94,6 +94,47 @@ class ASTParser(ast.NodeVisitor):
             ) from exc
         self.output_obligations = _OutputBoundaryCollector().collect(tree)
         self.visit(tree)
+        owners: dict[int, str] = {}
+        paths: dict[int, str] = {}
+        def index(node: ast.AST, owner: str = "<module>", path: str = "") -> None:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                owner = f"{owner}/{node.name}@{node.lineno}:{node.col_offset}"
+            owners[id(node)] = owner
+            paths[id(node)] = path
+            for name, value in ast.iter_fields(node):
+                if isinstance(value, ast.AST):
+                    index(value, owner, f"{path}.{name}")
+                elif isinstance(value, list):
+                    for i, child in enumerate(value):
+                        if isinstance(child, ast.AST):
+                            index(child, owner, f"{path}.{name}[{i}]")
+        index(tree)
+        for decision in self._decision_nodes:
+            for condition in decision.condition_set.conditions:
+                node = condition.ast_node
+                condition.function_id = owners[id(node)]
+                condition.decision_id = decision.node_id
+                condition.condition_id = condition.cond_id
+                condition.parent_decision_id = decision.node_id
+                condition.ast_node_type = type(node).__name__
+                condition.normalized_expression = ast.unparse(node)
+                condition.condition_path = paths[id(node)]
+                for field, attr in (("source_start_line", "lineno"), ("source_start_column", "col_offset"),
+                                    ("source_end_line", "end_lineno"), ("source_end_column", "end_col_offset")):
+                    setattr(condition, field, getattr(node, attr, 0))
+            nodes = [n for n in ast.walk(tree) if type(n).__name__ == decision.node_type
+                     and getattr(n, "lineno", None) == decision.line_no
+                     and hasattr(n, "test") and ast.unparse(n.test) == decision.expression_str]
+            if len(nodes) == 1:
+                node = nodes[0].test
+                decision.function_id = owners[id(node)]
+                decision.decision_id = decision.node_id
+                decision.ast_node_type = type(node).__name__
+                decision.normalized_expression = ast.unparse(node)
+                decision.condition_path = paths[id(node)]
+                for field, attr in (("source_start_line", "lineno"), ("source_start_column", "col_offset"),
+                                    ("source_end_line", "end_lineno"), ("source_end_column", "end_col_offset")):
+                    setattr(decision, field, getattr(node, attr, 0))
         return list(self._decision_nodes)
 
     def visit_If(self, node: ast.If) -> None:

@@ -26,6 +26,16 @@ class Observation:
                 "exception_type": self.exception_type}
 
 
+@dataclass(frozen=True)
+class ValidatorResult:
+    verdict: str
+    command: tuple[str, ...]
+    exit_code: int
+    stdout: str
+    stderr: str
+    timeout_seconds: int
+
+
 def _program(pair: PilotPair, case: dict[str, object]) -> str:
     payload = json.dumps(case, ensure_ascii=False)
     if pair.pair_id == "black-17":
@@ -42,6 +52,10 @@ def _program(pair: PilotPair, case: dict[str, object]) -> str:
                 f"c=json.loads({payload!r}); s=Session('/tmp/ifl-session')\nimport signal\nsignal.alarm({pair.timeout})\n"
                 "s.update_headers({c['name']: None if c['value'] is None else c['value'].encode('utf8')})\n"
                 "print(json.dumps({'status':'return','value':s['headers']},sort_keys=True))")
+    if pair.pair_id == "canary-dummy":
+        return ("import json\nfrom canary_target import target\n"
+                f"c=json.loads({payload!r})\nimport signal\nsignal.alarm({pair.timeout})\n"
+                "print(json.dumps({'status':'return','value':target(c['content'])}))")
     raise KeyError(pair.pair_id)
 
 
@@ -92,13 +106,13 @@ class ContainerAdapter:
         return Observation(status, value, exception_type, digest(stdout), digest(stderr),
                            process.returncode, elapsed)
 
-    def input_valid(self, case: dict[str, object]) -> bool:
+    def validate_input(self, case: dict[str, object]) -> ValidatorResult:
         if self.pair.input_validator == "none":
-            return True
+            return ValidatorResult("VALID", (), 0, "", "", 0)
         if self.pair.input_validator == "python-source-v1":
             value = case.get("content")
             if not isinstance(value, str):
-                return False
+                return ValidatorResult("DOMAIN_INVALID", (), 2, "", "", 0)
             payload = json.dumps(value, ensure_ascii=False)
             program = (
                 "import ast,json,sys\n"
@@ -109,18 +123,32 @@ class ContainerAdapter:
             command = ["docker", "run", "--rm", "--network", self.pair.network_policy,
                        "--mount", f"type=bind,src={checkout},dst=/src,readonly", "-w", "/src",
                        self.pair.image_digest, "python", "-c", program]
+            timeout_seconds = self.pair.timeout + 15
             try:
                 process = subprocess.run(command, capture_output=True, text=True,
                                          encoding="utf-8", errors="replace",
-                                         timeout=self.pair.timeout + 15, check=False)
+                                         timeout=timeout_seconds, check=False)
             except subprocess.TimeoutExpired as exc:
-                raise RuntimeError("INFRASTRUCTURE_ERROR:VALIDATOR_TIMEOUT") from exc
+                details = {"command": command, "timeout_seconds": timeout_seconds,
+                           "stdout": exc.stdout or "", "stderr": exc.stderr or ""}
+                raise RuntimeError("INFRASTRUCTURE_ERROR:VALIDATOR_TIMEOUT:" +
+                                   json.dumps(details, ensure_ascii=False)) from exc
             if process.returncode == 2:
-                return False
-            if process.returncode != 0:
-                raise RuntimeError("INFRASTRUCTURE_ERROR:VALIDATOR_CONTAINER_FAILED")
-            return True
+                verdict = "DOMAIN_INVALID"
+            elif process.returncode == 0:
+                verdict = "VALID"
+            else:
+                details = {"command": command, "exit_code": process.returncode,
+                           "stdout": process.stdout, "stderr": process.stderr,
+                           "timeout_seconds": timeout_seconds}
+                raise RuntimeError("INFRASTRUCTURE_ERROR:VALIDATOR_CONTAINER_FAILED:" +
+                                   json.dumps(details, ensure_ascii=False))
+            return ValidatorResult(verdict, tuple(command), process.returncode,
+                                   process.stdout, process.stderr, timeout_seconds)
         raise RuntimeError(f"CONTRACT_ERROR:UNKNOWN_INPUT_VALIDATOR:{self.pair.input_validator}")
+
+    def input_valid(self, case: dict[str, object]) -> bool:
+        return self.validate_input(case).verdict == "VALID"
 
     def contract_trace(self) -> dict[str, object]:
         return {"target_callable": f"{self.pair.target_module}.{self.pair.target_callable}",

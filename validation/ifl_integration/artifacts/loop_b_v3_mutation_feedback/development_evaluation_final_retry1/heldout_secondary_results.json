@@ -1,0 +1,1073 @@
+[
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "vaccine_eligibility",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 1,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 1,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 1,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "loan_approval",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "surgery_risk",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "icu_admission",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 0,
+    "baseline_heldout_kills": 0,
+    "heldout_kills_after": 0,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "gpca_alarm",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 1,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 7,
+    "method": "random_augmentation",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 3,
+    "heldout_kills_after": 3,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3",
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 7,
+    "method": "boundary_typed_witness",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 3,
+    "heldout_kills_after": 3,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3",
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 7,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 3,
+    "heldout_kills_after": 3,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3",
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 7,
+    "method": "mutation_feedback_only",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 3,
+    "heldout_kills_after": 3,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3",
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 7,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 3,
+    "heldout_kills_after": 3,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3",
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 19,
+    "method": "random_augmentation",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 19,
+    "method": "boundary_typed_witness",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 19,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 19,
+    "method": "mutation_feedback_only",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 19,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 1,
+    "heldout_kills_after": 1,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M5"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 43,
+    "method": "random_augmentation",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 2,
+    "heldout_kills_after": 2,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 43,
+    "method": "boundary_typed_witness",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 2,
+    "heldout_kills_after": 2,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 43,
+    "method": "llm_one_shot_mutant_prompt",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 2,
+    "heldout_kills_after": 2,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 43,
+    "method": "mutation_feedback_only",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 2,
+    "heldout_kills_after": 2,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  },
+  {
+    "benchmark_id": "tcas_sir_copy",
+    "seed": 43,
+    "method": "mutation_feedback_llm",
+    "heldout_total": 4,
+    "baseline_heldout_kills": 2,
+    "heldout_kills_after": 2,
+    "heldout_incremental_kills": 0,
+    "heldout_killed_ids": [
+      "M4",
+      "M3"
+    ],
+    "suite_frozen_before_heldout": true
+  }
+]

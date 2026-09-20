@@ -29,8 +29,14 @@ from ifl_mcdc.layer1.probe_injector import ProbeInjector
 from ifl_mcdc.layer1.runtime_adapter import RuntimeAdapter
 from ifl_mcdc.layer2.gap_analyzer import GapAnalyzer
 from ifl_mcdc.layer2.smt_synthesizer import SMTConstraintSynthesizer
-from ifl_mcdc.layer2.mutation_loop import Mutant, build_mutants
+from ifl_mcdc.layer2.mutation_loop import Mutant, build_mutants, build_predicate_registry
+from ifl_mcdc.layer2.predicate_operators import InputContract
 from ifl_mcdc.layer2.candidate_planner import CandidatePlanner
+from ifl_mcdc.layer2.candidate_telemetry import (
+    CandidateTelemetry,
+    candidate_hash,
+    canonical_input,
+)
 from ifl_mcdc.layer2.evidence_gate import EvidenceGate
 from ifl_mcdc.layer2.evidence_store import (
     BudgetController,
@@ -1243,7 +1249,21 @@ class IFLOrchestrator:
         source = Path(source_path).read_text(encoding="utf-8")
         guidance_count = max(0, self.config.loop_b_guidance_mutants)
         heldout_count = max(0, self.config.loop_b_heldout_mutants)
-        mutants = build_mutants(source, guidance_count + heldout_count)
+        # Use the bounded predicate registry when AST decisions are available.  The
+        # legacy numeric builder remains the fallback for callers that do not have
+        # decision metadata yet.
+        contract = InputContract(
+            types=dict(self.config.domain_types),
+            values=dict(self.config.domain_values),
+            bounds=dict(self.config.domain_bounds),
+        )
+        function_name = self.config.func_name or ""
+        mutants, predicate_inventory = build_predicate_registry(
+            source, decisions, contract, guidance_count + heldout_count, function_name
+        )
+        if not mutants and not predicate_inventory:
+            mutants = build_mutants(source, guidance_count + heldout_count)
+            predicate_inventory = []
         guidance, heldout, manifest = split_mutants(
             source, mutants, guidance_count, heldout_count, self.config.random_seed
         )
@@ -1265,12 +1285,21 @@ class IFLOrchestrator:
             "registry": [self._mutant_summary(
                 mutant, "guidance" if mutant.mutant_id in manifest.guidance_mutant_ids else "heldout"
             ) for mutant in mutants],
+            "predicate_inventory": predicate_inventory,
+            "eligibility_status": (
+                "GUIDANCE_MUTANTS_AVAILABLE" if mutants else "LOOP_B_NOT_APPLICABLE"
+            ),
             "manifest": manifest.to_dict(),
             "guidance": [],
             "output_frontier": [],
             "heldout": [],
             "accepted_count": 0,
         }
+        telemetry = CandidateTelemetry(
+            self.config.loop_b_telemetry_path,
+            self.config.loop_b_telemetry_pair_id,
+            self.config.loop_b_telemetry_seed,
+        )
 
         def public_case(entry: dict[str, object]) -> dict[str, object]:
             return {key: value for key, value in entry.items() if not key.startswith("__")}
@@ -1310,18 +1339,88 @@ class IFLOrchestrator:
                                   for entry in baseline)
             row = {**self._mutant_summary(mutant, "guidance"), "baseline_killed": baseline_killed,
                    "accepted_test": None}
+            if baseline_killed:
+                telemetry.append({
+                    "event": "target_skipped", "candidate_id": None,
+                    "candidate_hash": None, "target_mutant_id": mutant.mutant_id,
+                    "target_decision_id": None, "strategy": None,
+                    "canonical_input": None, "generated": False,
+                    "domain_verdict": "NOT_EVALUATED",
+                    "fixed_execution_status": "NOT_EVALUATED",
+                    "duplicate_input": None, "duplicate_test_oracle": None,
+                    "reached": None, "infected": None, "output_different": None,
+                    "assertion_created": None,
+                    "original_oracle_verdict": "NOT_EVALUATED",
+                    "mutant_oracle_verdict": "NOT_EVALUATED",
+                    "evidence_gate_verdict": "NOT_EVALUATED",
+                    "accepted_to_suite": False,
+                    "rejection_reason": "BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT",
+                    "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                })
             if not baseline_killed:
-                target_decision = min(decisions, key=lambda item: abs(item.line_no - mutant.line_no))
-                cases = CandidatePlanner.guidance_candidates(
-                    baseline, mutant.boundary_case, max(0, self.config.loop_b_candidate_budget),
-                    lambda: self._generate_random_test(
-                        target_decision, self.config.domain_types,
-                        self.config.domain_bounds, self.config.domain_values
-                    ),
+                mapped = [item for item in decisions if item.node_id == mutant.mapped_decision_id]
+                if mutant.mapping_status != "MAPPED" or not mapped:
+                    row["stop_reason"] = "UNMAPPED_MUTANT"
+                    row["mapping_status"] = mutant.mapping_status
+                    evidence["eligibility_status"] = "UNMAPPED_MUTANT"
+                    evidence["guidance"].append(row)
+                    continue
+                target_decision = mapped[0]
+                cases = CandidatePlanner.typed_candidates(
+                    baseline, mutant, contract, max(0, self.config.loop_b_candidate_budget)
                 )
+                if not cases:
+                    cases = CandidatePlanner.guidance_candidates(
+                        baseline, mutant.boundary_case,
+                        max(0, self.config.loop_b_candidate_budget),
+                        lambda: self._generate_random_test(
+                            target_decision, self.config.domain_types,
+                            self.config.domain_bounds, self.config.domain_values
+                        ),
+                    )
+                candidate_ids: list[str] = []
+                for planned_attempt, (planned_case, planned_strategy) in enumerate(cases, start=1):
+                    candidate_id = f"{mutant.mutant_id}:{planned_attempt}"
+                    candidate_ids.append(candidate_id)
+                    telemetry.append({
+                        "event": "candidate_generated", "candidate_id": candidate_id,
+                        "candidate_hash": candidate_hash(planned_case),
+                        "target_mutant_id": mutant.mutant_id,
+                        "target_decision_id": target_decision.node_id,
+                        "strategy": planned_strategy,
+                        "canonical_input": canonical_input(planned_case),
+                        "generated": True, "domain_verdict": "PENDING",
+                        "fixed_execution_status": "PENDING",
+                        "duplicate_input": None, "duplicate_test_oracle": None,
+                        "reached": None, "infected": None, "output_different": None,
+                        "assertion_created": None,
+                        "original_oracle_verdict": "PENDING",
+                        "mutant_oracle_verdict": "PENDING",
+                        "evidence_gate_verdict": "PENDING",
+                        "accepted_to_suite": False, "rejection_reason": "PENDING",
+                        "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                    })
                 for attempt, (case, strategy) in enumerate(cases, start=1):
                     if not budget.can_execute():
                         row["stop_reason"] = budget.stop_reason
+                        telemetry.append({
+                            "event": "candidate_evaluated", "candidate_id": candidate_ids[attempt - 1],
+                            "candidate_hash": candidate_hash(case),
+                            "target_mutant_id": mutant.mutant_id,
+                            "target_decision_id": target_decision.node_id,
+                            "strategy": strategy, "canonical_input": canonical_input(case),
+                            "generated": True, "domain_verdict": "NOT_EVALUATED",
+                            "fixed_execution_status": "NOT_EVALUATED",
+                            "duplicate_input": None, "duplicate_test_oracle": None,
+                            "reached": False, "infected": False,
+                            "output_different": False, "assertion_created": False,
+                            "original_oracle_verdict": "NOT_EVALUATED",
+                            "mutant_oracle_verdict": "NOT_EVALUATED",
+                            "evidence_gate_verdict": "NOT_EVALUATED",
+                            "accepted_to_suite": False,
+                            "rejection_reason": budget.stop_reason or "BUDGET_EXHAUSTED",
+                            "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                        })
                         break
                     budget.executed()
                     duplicate = case_key(case) in accepted_case_keys
@@ -1362,6 +1461,39 @@ class IFLOrchestrator:
                                 mutant_sensitive=infected,
                                 regression_assertion_valid=True,
                             )
+                    accepted_to_suite = verdict.evidence_type in {
+                        "REGRESSION_ORACLE_KILLED", "SPEC_ORACLE_KILLED",
+                    }
+                    telemetry.append({
+                        "event": "candidate_evaluated",
+                        "candidate_id": candidate_ids[attempt - 1],
+                        "candidate_hash": candidate_hash(case),
+                        "target_mutant_id": mutant.mutant_id,
+                        "target_decision_id": target_decision.node_id,
+                        "strategy": strategy, "canonical_input": canonical_input(case),
+                        "generated": True,
+                        "domain_verdict": "VALID" if valid else "DOMAIN_INVALID",
+                        "fixed_execution_status": original[0] if valid else "NOT_EXECUTED",
+                        "duplicate_input": duplicate,
+                        "duplicate_test_oracle": duplicate,
+                        "reached": mutant_result is not None,
+                        "infected": infected,
+                        "output_different": bool(mutant_result is not None and original != mutant_result),
+                        "assertion_created": regression_assertion_valid,
+                        "original_oracle_verdict": (
+                            "PASS" if regression_assertion_valid else
+                            "FAIL" if valid and original[0] != "return" else "NOT_CONFIRMED"
+                        ),
+                        "mutant_oracle_verdict": (
+                            "FAIL" if regression_assertion_valid else
+                            "PASS" if mutant_result is not None else "NOT_EVALUATED"
+                        ),
+                        "evidence_gate_verdict": verdict.evidence_type,
+                        "accepted_to_suite": accepted_to_suite,
+                        "rejection_reason": "" if accepted_to_suite else verdict.reason,
+                        "suite_delta": 1 if accepted_to_suite else 0,
+                        "budget_consumed": budget.candidate_executions,
+                    })
                     candidate_pool.add(CandidateRecord(
                         test_id=original_id, case=dict(case), source="loop_b",
                         target_gap=mutant.mutant_id, strategy=strategy,
@@ -1400,7 +1532,19 @@ class IFLOrchestrator:
                     if differential_verdict.evidence_type == "OUTPUT_DIFFERENT":
                         test_id = original_id
                         accepted = {**case, "__test_id": test_id, "__source": "loop_b_killing",
-                                    "__guidance_mutant": mutant.mutant_id}
+                                    "__guidance_mutant": mutant.mutant_id,
+                                    "__oracle": {
+                                        "kind": "original_output_snapshot",
+                                        "expected_status": original[0],
+                                        "expected_value_repr": original[1],
+                                        "expected_exception_type": original[2],
+                                    },
+                                    "__target_evidence": {
+                                        "mutant_id": mutant.mutant_id,
+                                        "operator_id": mutant.operator_id or mutant.operator,
+                                        "decision_id": mutant.mapped_decision_id,
+                                        "condition_id": mutant.mapped_condition_id,
+                                    }}
                         differential_accepted.append(accepted)
                     if verdict.evidence_type in {
                         "REGRESSION_ORACLE_KILLED", "SPEC_ORACLE_KILLED",
@@ -1426,6 +1570,9 @@ class IFLOrchestrator:
                             row["regression_assertion"] = assertion
                         break
             evidence["guidance"].append(row)
+
+        if guidance and all(item.get("baseline_killed") for item in evidence["guidance"]):
+            evidence["eligibility_status"] = "NO_COMPENSATION_NEEDED"
 
         for obligation in self.parser.output_obligations:
             required = obligation.test_case
@@ -1542,7 +1689,15 @@ class IFLOrchestrator:
                 "operator": mutant.operator, "line_no": mutant.line_no,
                 "boundary_case": mutant.boundary_case,
                 "original_expression": mutant.original_expression,
-                "mutated_expression": mutant.mutated_expression}
+                "mutated_expression": mutant.mutated_expression,
+                "operator_id": mutant.operator_id,
+                "function_id": mutant.function_id,
+                "target_ast_node_type": mutant.target_ast_node_type,
+                "target_source_span": mutant.target_source_span,
+                "mapped_decision_id": mutant.mapped_decision_id,
+                "mapped_condition_id": mutant.mapped_condition_id,
+                "mapping_status": mutant.mapping_status,
+                "mapping_reason": mutant.mapping_reason}
 
     def _precompute_structural_infeasible(
         self,

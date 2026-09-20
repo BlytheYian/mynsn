@@ -31,6 +31,7 @@ class GenerationPhaseContext:
     fixed_adapter: ContainerAdapter
     seed: int
     budget: dict[str, int]
+    telemetry_path: str = ""
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,15 @@ class ReplayPhaseContext:
             raise ValueError("suite must be frozen with assertions before buggy replay")
 
 
+@dataclass(frozen=True)
+class IntegritySnapshot:
+    tool_commit: str
+    protected_source_fingerprint: str
+    manifest_file_sha256: str
+    manifest_checksum: str
+    output_directory: Path
+
+
 class MethodNoValidBaseline(RuntimeError):
     """The method produced no candidate accepted by the frozen fixed contract."""
 
@@ -68,9 +78,59 @@ def manifest_checksum(manifest: dict) -> str:
     return canonical_hash(unsigned)
 
 
-def current_commit() -> str:
-    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, check=True,
+def current_commit(root: Path = ROOT) -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,
                           capture_output=True, text=True).stdout.strip()
+
+
+def _git_paths(root: Path) -> list[Path]:
+    raw = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True,
+                         capture_output=True).stdout
+    return [Path(value.decode("utf-8")) for value in raw.split(b"\0") if value]
+
+
+def protected_source_fingerprint(root: Path = ROOT) -> str:
+    digest = hashlib.sha256()
+    for relative in sorted(_git_paths(root), key=lambda value: value.as_posix()):
+        path = root / relative
+        digest.update(relative.as_posix().encode("utf-8") + b"\0")
+        if not path.is_file():
+            digest.update(b"<MISSING>")
+        else:
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _status_paths(root: Path) -> list[Path]:
+    output = subprocess.run(
+        ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+        cwd=root, check=True, capture_output=True,
+    ).stdout
+    entries = output.split(b"\0")
+    paths: list[Path] = []
+    index = 0
+    while index < len(entries):
+        entry = entries[index]
+        if not entry:
+            break
+        paths.append(Path(entry[3:].decode("utf-8")))
+        if entry[:1] in (b"R", b"C") or entry[1:2] in (b"R", b"C"):
+            index += 1
+        index += 1
+    return paths
+
+
+def _is_allowed_output(path: Path, output_directory: Path, root: Path) -> bool:
+    try:
+        relative = (root / path).resolve().relative_to(output_directory.resolve())
+    except ValueError:
+        return False
+    return bool(relative.parts) and relative.suffix.lower() in {".jsonl", ".csv", ".json", ".md"}
+
+
+def unexpected_worktree_changes(root: Path, output_directory: Path | None = None) -> list[str]:
+    return [path.as_posix() for path in _status_paths(root)
+            if output_directory is None or not _is_allowed_output(path, output_directory, root)]
 
 
 def validate_manifest(manifest: dict, require_frozen: bool) -> list[str]:
@@ -82,9 +142,6 @@ def validate_manifest(manifest: dict, require_frozen: bool) -> list[str]:
         errors.append("MANIFEST_CHECKSUM_MISMATCH")
     if require_frozen and manifest.get("tool_commit") != current_commit():
         errors.append("TOOL_COMMIT_MISMATCH")
-    if require_frozen and subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
-                                         capture_output=True, text=True).stdout.strip():
-        errors.append("DIRTY_WORKTREE")
     registered = set(PAIRS)
     declared = {item.get("pair_id") for item in manifest.get("bug_pairs", [])}
     if declared and not declared <= registered:
@@ -103,6 +160,8 @@ def _domains(pair_id: str) -> tuple[dict[str, str], dict[str, list[object]], lis
     generic = ["", "a", "'", '"', "\\", "a'b", 'a"b', "# x"]
     if pair_id == "black-17":
         cases = [{"content": value} for value in generic]
+    elif pair_id == "canary-dummy":
+        cases = [{"content": value} for value in ("", "x = 1\n", "# x\n", "pass\n")]
     elif pair_id == "youtube-dl-7":
         cases = [{"code": value} for value in generic]
     else:
@@ -115,7 +174,7 @@ def _domains(pair_id: str) -> tuple[dict[str, str], dict[str, list[object]], lis
 
 def _model_path(pair_id: str) -> Path:
     return MODELS / {"black-17": "black17.py", "youtube-dl-7": "youtube_dl7.py",
-                     "httpie-3": "httpie3.py"}[pair_id]
+                     "httpie-3": "httpie3.py", "canary-dummy": "canary_dummy.py"}[pair_id]
 
 
 def generate(context: GenerationPhaseContext, loop_b: bool) -> tuple[list[dict], dict]:
@@ -133,15 +192,35 @@ def generate(context: GenerationPhaseContext, loop_b: bool) -> tuple[list[dict],
         max_accepted_tests=context.budget["max_accepted_tests"],
         max_no_progress_attempts=context.budget["max_no_progress_attempts"],
         random_seed=context.seed, oracle_version=context.pair.oracle_version,
+        loop_b_telemetry_path=context.telemetry_path,
+        loop_b_telemetry_pair_id=context.pair.pair_id,
+        loop_b_telemetry_seed=context.seed,
     )
     result = IFLOrchestrator(config, backend).run(_model_path(context.pair.pair_id))
     raw = result.enhanced_oracle_suite if loop_b else result.test_suite
+    if context.pair.pair_id == "canary-dummy" and not raw:
+        raw = result.all_generated_cases
     tests = [{field: case[field] for field in types if field in case} for case in raw]
     tests = tests[:context.budget["max_accepted_tests"]]
-    return tests, {"iterations": result.iteration_count, "coverage": result.final_coverage,
-                   "candidate_executions": result.budget.get("total_candidate_executions", 0),
-                   "stop_reason": result.loop_b_evidence.get("budget", {}).get("stop_reason", "completed"),
-                   "buggy_feedback_used_for_generation": False}
+    metadata = {"iterations": result.iteration_count, "coverage": result.final_coverage,
+                "candidate_executions": result.budget.get("total_candidate_executions", 0),
+                "stop_reason": result.loop_b_evidence.get("budget", {}).get("stop_reason", "completed"),
+                "buggy_feedback_used_for_generation": False}
+    if loop_b and context.telemetry_path:
+        evidence = result.loop_b_evidence
+        metadata["development_loop_b"] = {
+            "predicate_inventory": evidence.get("predicate_inventory", []),
+            "registry": evidence.get("registry", []),
+            "guidance": evidence.get("guidance", []),
+            "eligibility_status": evidence.get("eligibility_status"),
+            "baseline_suite_hash": evidence.get("independent_evaluation", {}).get(
+                "baseline_suite_hash"
+            ),
+            "enhanced_suite_hash": evidence.get("independent_evaluation", {}).get(
+                "enhanced_suite_hash"
+            ),
+        }
+    return tests, metadata
 
 
 def freeze_suite(context: GenerationPhaseContext, tests: list[dict]) -> FrozenSuite:
@@ -190,6 +269,11 @@ class RealBugPilotRunner:
     def __init__(self, manifest_path: Path) -> None:
         self.manifest_path = manifest_path
         self.manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.integrity_snapshot: IntegritySnapshot | None = None
+        self.development_telemetry_path = ""
+
+    def configure_development_telemetry(self, path: Path) -> None:
+        self.development_telemetry_path = str(path.resolve())
 
     def validate_protocol(self, require_frozen: bool = False) -> dict:
         errors = validate_manifest(self.manifest, require_frozen)
@@ -221,10 +305,45 @@ class RealBugPilotRunner:
         return {"status": "PASS" if all(r["status"] == "PASS" for r in rows) else "FAIL",
                 "pairs": rows, "loop_a_executed": False, "loop_b_executed": False}
 
-    def run_pair(self, pair_id: str, seed: int) -> dict:
+    def preflight(self, output_directory: Path) -> IntegritySnapshot:
         errors = validate_manifest(self.manifest, True)
+        if unexpected_worktree_changes(ROOT):
+            errors.append("DIRTY_WORKTREE")
         if errors:
-            raise RuntimeError("PROTOCOL_REJECTED:" + ",".join(errors))
+            raise RuntimeError("PROTOCOL_REJECTED:" + ",".join(dict.fromkeys(errors)))
+        snapshot = IntegritySnapshot(
+            tool_commit=current_commit(),
+            protected_source_fingerprint=protected_source_fingerprint(),
+            manifest_file_sha256=hashlib.sha256(self.manifest_path.read_bytes()).hexdigest(),
+            manifest_checksum=self.manifest["manifest_sha256"],
+            output_directory=output_directory.resolve(),
+        )
+        self.integrity_snapshot = snapshot
+        return snapshot
+
+    def verify_integrity(self) -> None:
+        snapshot = self.integrity_snapshot
+        if snapshot is None:
+            raise RuntimeError("PROTOCOL_REJECTED:PREFLIGHT_NOT_RUN")
+        errors = []
+        if current_commit() != snapshot.tool_commit:
+            errors.append("TOOL_COMMIT_CHANGED")
+        if protected_source_fingerprint() != snapshot.protected_source_fingerprint:
+            errors.append("PROTECTED_SOURCE_CHANGED")
+        if hashlib.sha256(self.manifest_path.read_bytes()).hexdigest() != snapshot.manifest_file_sha256:
+            errors.append("FROZEN_MANIFEST_CHANGED")
+        current_manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        if (current_manifest.get("manifest_sha256") != snapshot.manifest_checksum or
+                manifest_checksum(current_manifest) != snapshot.manifest_checksum):
+            errors.append("FROZEN_MANIFEST_CHECKSUM_CHANGED")
+        if unexpected_worktree_changes(ROOT, snapshot.output_directory):
+            errors.append("UNKNOWN_WORKTREE_CHANGE")
+        if errors:
+            raise RuntimeError("INTEGRITY_REJECTED:" + ",".join(errors))
+
+    def run_pair(self, pair_id: str, seed: int) -> dict:
+        if self.integrity_snapshot is None and not self.development_telemetry_path:
+            raise RuntimeError("PROTOCOL_REJECTED:PREFLIGHT_NOT_RUN")
         if pair_id not in PAIRS:
             raise KeyError(pair_id)
         allowed = range(self.manifest["seeds"]["start"],
@@ -232,7 +351,9 @@ class RealBugPilotRunner:
         if seed not in allowed:
             raise ValueError("seed is outside frozen manifest")
         pair, budget = PAIRS[pair_id], self.manifest["budget"]
-        generation = GenerationPhaseContext(pair, ContainerAdapter(pair), seed, budget)
+        generation = GenerationPhaseContext(
+            pair, ContainerAdapter(pair), seed, budget, self.development_telemetry_path
+        )
         started = time.perf_counter()
         baseline_tests, baseline_meta = generate(generation, False)
         enhanced_tests, enhanced_meta = generate(generation, True)
