@@ -1,7 +1,7 @@
 {
   "release": "IFL-Test v3.0",
   "status": "RELEASED",
-  "release_commit": "2622c49a9536702996cc0b52e3b0240109023573",
+  "release_commit": "059d817eb4ec68075cbaaaa2811a4b1b1ad08096",
   "release_tag": "ifl-test-v3.0",
   "method_scope": "development/retrospective; no new Historical Bug Pilot",
   "frozen_method_manifest_hash": "b1e17b2a2f14f591825d64a7d60052d02c7daeb5d82baecd40a85e0e067a5698",
@@ -138,5 +138,5 @@
     "compileall": "PASS",
     "git_diff_check": "PASS"
   },
-  "release_manifest_sha256": "03973a7959c749e61b26d6ce1abba85b66a13502b78f48484a2ad85f9725fd1d"
+  "release_manifest_sha256": "aec80a7d4a0ae0b512153896b699a2b57f051d6fc83389d3fde3195fe10dda94"
 }
