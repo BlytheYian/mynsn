@@ -80,6 +80,9 @@ class IFLConfig(BaseSettings):
 
     # Loop B: use a small, deterministic mutant split for enhancement evidence.
     loop_b_enabled: bool = Field(default=False)
+    # ``boundary`` preserves the established Loop B v2 path.  The v3 facade
+    # is opt-in so existing MyNSN integrations keep their current behaviour.
+    loop_b_strategy: str = Field(default="boundary")
     loop_b_guidance_mutants: int = Field(default=2)
     loop_b_heldout_mutants: int = Field(default=2)
     loop_b_candidate_budget: int = Field(default=8)
@@ -92,6 +95,9 @@ class IFLConfig(BaseSettings):
     loop_b_telemetry_path: str = Field(default="")
     loop_b_telemetry_pair_id: str = Field(default="")
     loop_b_telemetry_seed: int = Field(default=0)
+    loop_b_feedback_attempt_budget: int = Field(default=3)
+    loop_b_feedback_mode: str = Field(default="execution_evidence")
+    loop_b_feedback_max_tokens: int = Field(default=512)
 
     # ── 臨床比例資料 ──
     fixture_name: str = Field(default="")

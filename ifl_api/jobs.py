@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ifl_mcdc.config import IFLConfig
+from ifl_mcdc.mutation_feedback_module import MutationFeedbackIFLModule
 from ifl_mcdc.orchestrator import IFLOrchestrator
 
 from .schemas import JobCreateRequest
@@ -136,6 +137,7 @@ def _make_config(req: JobCreateRequest, api_key: str) -> IFLConfig:
         runtime_method=req.runtime_method,
         runtime_scenario_builder=req.runtime_scenario_builder,
         loop_b_enabled=req.loop_b_enabled,
+        loop_b_strategy=req.loop_b_strategy,
         loop_b_guidance_mutants=req.loop_b_guidance_mutants,
         loop_b_heldout_mutants=req.loop_b_heldout_mutants,
         loop_b_candidate_budget=req.loop_b_candidate_budget,
@@ -143,6 +145,9 @@ def _make_config(req: JobCreateRequest, api_key: str) -> IFLConfig:
         max_accepted_tests=req.max_accepted_tests,
         max_no_progress_attempts=req.max_no_progress_attempts,
         per_test_timeout=req.per_test_timeout,
+        loop_b_feedback_attempt_budget=req.loop_b_feedback_attempt_budget,
+        loop_b_feedback_mode=req.loop_b_feedback_mode,
+        loop_b_feedback_max_tokens=req.loop_b_feedback_max_tokens,
         random_seed=req.random_seed,
         oracle_version=req.oracle_version,
         preceding_direction=req.preceding_direction,
@@ -181,10 +186,20 @@ def _execute(
             job.progress.update(info)
             _publish(job, loop, {"type": "progress", **info})
 
-        orchestrator = _TrackedOrchestrator(config, on_progress, job.cancel_event)
-        result = orchestrator.run(tmp_path)
-
-        job.result = dataclasses.asdict(result)
+        if req.loop_b_enabled and req.loop_b_strategy == "mutation_feedback_llm":
+            # The v3 module is a separate facade so Loop A and the v2
+            # boundary strategy remain byte-for-byte independent.
+            result = MutationFeedbackIFLModule(config).run(tmp_path)
+            job.result = result.to_api_dict()
+            job.progress.update({
+                "iteration": job.progress["max_iterations"],
+                "test_case_count": len(job.result["test_suite"]),
+                "latest_case": None,
+            })
+        else:
+            orchestrator = _TrackedOrchestrator(config, on_progress, job.cancel_event)
+            result = orchestrator.run(tmp_path)
+            job.result = dataclasses.asdict(result)
         job.status = "succeeded"
     except JobCancelledError:
         job.status = "cancelled"

@@ -71,6 +71,7 @@ class JobCreateRequest(BaseModel):
     runtime_method: str = ""
     runtime_scenario_builder: str = ""
     loop_b_enabled: bool = False
+    loop_b_strategy: Literal["boundary", "mutation_feedback_llm"] = "boundary"
     loop_b_guidance_mutants: int = 2
     loop_b_heldout_mutants: int = 2
     loop_b_candidate_budget: int = 8
@@ -78,6 +79,9 @@ class JobCreateRequest(BaseModel):
     max_accepted_tests: int = 0
     max_no_progress_attempts: int = 8
     per_test_timeout: float = 0.0
+    loop_b_feedback_attempt_budget: int = Field(default=3, ge=1)
+    loop_b_feedback_mode: Literal["none", "feedback_only", "execution_evidence"] = "execution_evidence"
+    loop_b_feedback_max_tokens: int = Field(default=512, ge=1)
     random_seed: int = 42
     oracle_version: str = "unspecified"
     preceding_direction: Literal["sequential", "none"] = "sequential"
