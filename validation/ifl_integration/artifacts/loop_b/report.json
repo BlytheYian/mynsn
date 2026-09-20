@@ -1,0 +1,132 @@
+{
+  "protocol": {
+    "seed": 7,
+    "guidance_mutants": 2,
+    "heldout_mutants": 1,
+    "candidate_budget_per_survivor": 8,
+    "oracle": "original-versus-mutant return value or exception type",
+    "output_frontier_source": "AST parsed before mutant registry split"
+  },
+  "result": {
+    "enabled": true,
+    "baseline_size": 6,
+    "registry": [
+      {
+        "mutant_id": "M1",
+        "split": "guidance",
+        "operator": "Gt_to_GtE",
+        "line_no": 2,
+        "boundary_case": {
+          "x": 0
+        }
+      },
+      {
+        "mutant_id": "M2",
+        "split": "guidance",
+        "operator": "Lt_to_LtE",
+        "line_no": 3,
+        "boundary_case": {
+          "y": 0
+        }
+      },
+      {
+        "mutant_id": "M3",
+        "split": "heldout",
+        "operator": "Gt_to_GtE",
+        "line_no": 4,
+        "boundary_case": {
+          "z": 0
+        }
+      }
+    ],
+    "guidance": [
+      {
+        "mutant_id": "M1",
+        "split": "guidance",
+        "operator": "Gt_to_GtE",
+        "line_no": 2,
+        "boundary_case": {
+          "x": 0
+        },
+        "baseline_killed": false,
+        "accepted_test": {
+          "x": 0,
+          "y": -88,
+          "z": -82
+        },
+        "acceptance_strategy": "baseline_boundary"
+      },
+      {
+        "mutant_id": "M2",
+        "split": "guidance",
+        "operator": "Lt_to_LtE",
+        "line_no": 3,
+        "boundary_case": {
+          "y": 0
+        },
+        "baseline_killed": false,
+        "accepted_test": {
+          "x": 66,
+          "y": 0,
+          "z": -82
+        },
+        "acceptance_strategy": "baseline_boundary"
+      }
+    ],
+    "output_frontier": [
+      {
+        "obligation_id": "O1",
+        "expression": "y < 0",
+        "line_no": 3,
+        "location": "return",
+        "boundary_case": {
+          "y": 0
+        },
+        "path_case": {
+          "x": 1
+        },
+        "case_present_before": false,
+        "accepted_test": {
+          "x": 1,
+          "y": 0,
+          "z": 1
+        }
+      },
+      {
+        "obligation_id": "O2",
+        "expression": "z > 0",
+        "line_no": 4,
+        "location": "return",
+        "boundary_case": {
+          "z": 0
+        },
+        "path_case": {
+          "x": 0
+        },
+        "case_present_before": false,
+        "accepted_test": {
+          "x": 0,
+          "y": -62,
+          "z": 0
+        }
+      }
+    ],
+    "heldout": [
+      {
+        "mutant_id": "M3",
+        "split": "heldout",
+        "operator": "Gt_to_GtE",
+        "line_no": 4,
+        "boundary_case": {
+          "z": 0
+        },
+        "killed": true
+      }
+    ],
+    "accepted_count": 4,
+    "enhanced_size": 10,
+    "heldout_killed": 1,
+    "heldout_total": 1
+  },
+  "interpretation": "This is a controlled mechanism check. It validates the split and evidence gate, not a claim that IFL is superior on external projects."
+}

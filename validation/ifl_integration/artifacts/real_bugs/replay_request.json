@@ -1,0 +1,1148 @@
+{
+  "sources": {
+    "ansible-2:fixed": "def target(a, b):\n    if not (a <= b):\n        return 1\n    return 0\n",
+    "ansible-2:buggy": "def target(a, b):\n    if not (a < b):\n        return 1\n    return 0\n",
+    "ansible-15:fixed": "def target(state_changed, vrf_changed):\n    if state_changed:\n        return 1\n    return 0\n",
+    "ansible-15:buggy": "def target(state_changed, vrf_changed):\n    if state_changed and not vrf_changed:\n        return 1\n    return 0\n",
+    "luigi-18:fixed": "def target(has_disable_time, new_status):\n    if has_disable_time and new_status != 2:\n        return 1\n    return 0\n",
+    "luigi-18:buggy": "def target(has_disable_time, new_status):\n    if has_disable_time:\n        return 1\n    return 0\n",
+    "luigi-19:fixed": "def target(new_failed, can_disable, already_disabled):\n    if new_failed and can_disable and not already_disabled:\n        return 1\n    return 0\n",
+    "luigi-19:buggy": "def target(new_failed, can_disable, already_disabled):\n    if new_failed and can_disable:\n        return 1\n    return 0\n",
+    "tornado-14:fixed": "def target(has_current_loop):\n    if has_current_loop:\n        return 1\n    return 0\n",
+    "tornado-14:buggy": "def target(has_current_loop):\n    if not has_current_loop:\n        return 1\n    return 0\n",
+    "youtube-dl-1:fixed": "def target(is_bool, value, negated, has_value):\n    if negated:\n        if is_bool:\n            return value is False\n        return not has_value\n    if is_bool:\n        return value is True\n    return has_value\n",
+    "youtube-dl-1:buggy": "def target(is_bool, value, negated, has_value):\n    if negated:\n        return not has_value\n    return has_value\n",
+    "keras-28:fixed": "def target(start, end, index):\n    if start <= index and index <= end:\n        return 1\n    return 0\n",
+    "keras-28:buggy": "def target(start, end, index):\n    if start <= index and index < end:\n        return 1\n    return 0\n"
+  },
+  "cases": [
+    {
+      "id": "ansible-2:fixed:0",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": -2,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:buggy:0",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": -2,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:fixed:2",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": -2,
+        "b": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:buggy:2",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": -2,
+        "b": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:fixed:6",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": -1,
+        "b": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:buggy:6",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": -1,
+        "b": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:fixed:8",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": -1,
+        "b": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:buggy:8",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": -1,
+        "b": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:fixed:10",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": 0,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:buggy:10",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": 0,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:fixed:12",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": 0,
+        "b": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-2:buggy:12",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": 0,
+        "b": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:fixed:20",
+      "source": "ansible-2:fixed",
+      "inputs": {
+        "a": 2,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-2:buggy:20",
+      "source": "ansible-2:buggy",
+      "inputs": {
+        "a": 2,
+        "b": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-15:fixed:0",
+      "source": "ansible-15:fixed",
+      "inputs": {
+        "state_changed": false,
+        "vrf_changed": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-15:buggy:0",
+      "source": "ansible-15:buggy",
+      "inputs": {
+        "state_changed": false,
+        "vrf_changed": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-15:fixed:1",
+      "source": "ansible-15:fixed",
+      "inputs": {
+        "state_changed": false,
+        "vrf_changed": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-15:buggy:1",
+      "source": "ansible-15:buggy",
+      "inputs": {
+        "state_changed": false,
+        "vrf_changed": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "ansible-15:fixed:2",
+      "source": "ansible-15:fixed",
+      "inputs": {
+        "state_changed": true,
+        "vrf_changed": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "ansible-15:buggy:2",
+      "source": "ansible-15:buggy",
+      "inputs": {
+        "state_changed": true,
+        "vrf_changed": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-18:fixed:0",
+      "source": "luigi-18:fixed",
+      "inputs": {
+        "has_disable_time": false,
+        "new_status": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-18:buggy:0",
+      "source": "luigi-18:buggy",
+      "inputs": {
+        "has_disable_time": false,
+        "new_status": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-18:fixed:1",
+      "source": "luigi-18:fixed",
+      "inputs": {
+        "has_disable_time": false,
+        "new_status": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-18:buggy:1",
+      "source": "luigi-18:buggy",
+      "inputs": {
+        "has_disable_time": false,
+        "new_status": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-18:fixed:4",
+      "source": "luigi-18:fixed",
+      "inputs": {
+        "has_disable_time": true,
+        "new_status": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-18:buggy:4",
+      "source": "luigi-18:buggy",
+      "inputs": {
+        "has_disable_time": true,
+        "new_status": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-18:fixed:5",
+      "source": "luigi-18:fixed",
+      "inputs": {
+        "has_disable_time": true,
+        "new_status": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-18:buggy:5",
+      "source": "luigi-18:buggy",
+      "inputs": {
+        "has_disable_time": true,
+        "new_status": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-19:fixed:2",
+      "source": "luigi-19:fixed",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-19:buggy:2",
+      "source": "luigi-19:buggy",
+      "inputs": {
+        "new_failed": false,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-19:fixed:4",
+      "source": "luigi-19:fixed",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-19:buggy:4",
+      "source": "luigi-19:buggy",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": false,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-19:fixed:6",
+      "source": "luigi-19:fixed",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-19:buggy:6",
+      "source": "luigi-19:buggy",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "luigi-19:fixed:7",
+      "source": "luigi-19:fixed",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "luigi-19:buggy:7",
+      "source": "luigi-19:buggy",
+      "inputs": {
+        "new_failed": true,
+        "can_disable": true,
+        "already_disabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "tornado-14:fixed:0",
+      "source": "tornado-14:fixed",
+      "inputs": {
+        "has_current_loop": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "tornado-14:buggy:0",
+      "source": "tornado-14:buggy",
+      "inputs": {
+        "has_current_loop": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "tornado-14:fixed:1",
+      "source": "tornado-14:fixed",
+      "inputs": {
+        "has_current_loop": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "tornado-14:buggy:1",
+      "source": "tornado-14:buggy",
+      "inputs": {
+        "has_current_loop": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:2",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": false,
+        "value": false,
+        "negated": true,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:2",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": false,
+        "value": false,
+        "negated": true,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:3",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": false,
+        "value": false,
+        "negated": true,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:3",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": false,
+        "value": false,
+        "negated": true,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:4",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": false,
+        "value": true,
+        "negated": false,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:4",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": false,
+        "value": true,
+        "negated": false,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:6",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": false,
+        "value": true,
+        "negated": true,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:6",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": false,
+        "value": true,
+        "negated": true,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:8",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": true,
+        "value": false,
+        "negated": false,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:8",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": true,
+        "value": false,
+        "negated": false,
+        "has_value": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:9",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": true,
+        "value": false,
+        "negated": false,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:9",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": true,
+        "value": false,
+        "negated": false,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:13",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": true,
+        "value": true,
+        "negated": false,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:13",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": true,
+        "value": true,
+        "negated": false,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "youtube-dl-1:fixed:15",
+      "source": "youtube-dl-1:fixed",
+      "inputs": {
+        "is_bool": true,
+        "value": true,
+        "negated": true,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "youtube-dl-1:buggy:15",
+      "source": "youtube-dl-1:buggy",
+      "inputs": {
+        "is_bool": true,
+        "value": true,
+        "negated": true,
+        "has_value": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "keras-28:fixed:0",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:0",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:fixed:1",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:1",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:2",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:buggy:2",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 0,
+        "end": 1,
+        "index": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:5",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 0,
+        "end": 2,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:5",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 0,
+        "end": 2,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:fixed:11",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 0,
+        "end": 3,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:11",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 0,
+        "end": 3,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:13",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 1,
+        "end": 1,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:13",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 1,
+        "end": 1,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:15",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 1,
+        "end": 1,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:buggy:15",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 1,
+        "end": 1,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:17",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 1,
+        "end": 2,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:17",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 1,
+        "end": 2,
+        "index": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:fixed:19",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 1,
+        "end": 2,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:buggy:19",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 1,
+        "end": 2,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:28",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 2,
+        "end": 2,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:buggy:28",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 2,
+        "end": 2,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:32",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:buggy:32",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "keras-28:fixed:34",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:34",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:fixed:35",
+      "source": "keras-28:fixed",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "keras-28:buggy:35",
+      "source": "keras-28:buggy",
+      "inputs": {
+        "start": 2,
+        "end": 3,
+        "index": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    }
+  ]
+}

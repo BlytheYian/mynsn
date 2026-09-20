@@ -1,0 +1,2712 @@
+{
+  "protocol": {
+    "pair": "tqdm-6",
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+    ],
+    "initial_random_budget": 2,
+    "loop_b_enabled": true,
+    "oracle": "fixed return versus buggy exception",
+    "methods": [
+      "ifl",
+      "random",
+      "boundary"
+    ],
+    "state_domain": [
+      {
+        "is_generator": false,
+        "has_total": false
+      },
+      {
+        "is_generator": false,
+        "has_total": true
+      },
+      {
+        "is_generator": true,
+        "has_total": false
+      },
+      {
+        "is_generator": true,
+        "has_total": true
+      }
+    ],
+    "fixed_commit": "6dad2e89019317e875c46d5a3a82a811ad6de2f9",
+    "buggy_commit": "a4b9c86db548b2d0dbb5af7a6bbdc26ab47e1eec"
+  },
+  "methods": {
+    "ifl": {
+      "detected_runs": 29,
+      "runs": 30,
+      "mean_budget": 3.6666666666666665
+    },
+    "random": {
+      "detected_runs": 18,
+      "runs": 30,
+      "mean_budget": 3.6666666666666665
+    },
+    "boundary": {
+      "detected_runs": 0,
+      "runs": 30,
+      "mean_budget": 3.6666666666666665
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 0,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 0,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 1,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 1,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 1,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 2,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 2,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 2,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 3,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 3,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 3,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 4,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 4,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 4,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 5,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 5,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 5,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 6,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 6,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 6,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 7,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 7,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 7,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 8,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 8,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 8,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 9,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 9,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 9,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 10,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 10,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 10,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 11,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 11,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 11,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 12,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 12,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 12,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 13,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 13,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 13,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 14,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 14,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 14,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 15,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 15,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 15,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 16,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 16,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 16,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 17,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 17,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 17,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 18,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 18,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 18,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 19,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 19,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 19,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 20,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 20,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 20,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 21,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 21,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 21,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 22,
+      "method": "ifl",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 22,
+      "method": "random",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 22,
+      "method": "boundary",
+      "budget": 3,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 23,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 23,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 23,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 24,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 24,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 24,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 25,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 25,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 25,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 26,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 26,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 26,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 27,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 27,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 27,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 28,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 1
+      }
+    },
+    {
+      "seed": 28,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 28,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    },
+    {
+      "seed": 29,
+      "method": "ifl",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {
+        "coverage": 1.0,
+        "failures": [],
+        "iterations": 2
+      }
+    },
+    {
+      "seed": 29,
+      "method": "random",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        }
+      ],
+      "detected": true,
+      "witnesses": [
+        {
+          "is_generator": true,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": false
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "seed": 29,
+      "method": "boundary",
+      "budget": 4,
+      "suite": [
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        },
+        {
+          "is_generator": false,
+          "has_total": false
+        },
+        {
+          "is_generator": true,
+          "has_total": true
+        }
+      ],
+      "detected": false,
+      "witnesses": [],
+      "metadata": {}
+    }
+  ],
+  "limit": "The IFL backend is deterministic MockLLM; this validates state-model plumbing, not real-LLM quality."
+}

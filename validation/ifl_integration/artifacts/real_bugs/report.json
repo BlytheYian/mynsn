@@ -1,0 +1,1442 @@
+{
+  "protocol_hash": "45b5dba9d2941dff38a56a1c78d46c5ff7b12b6a50b5b55f897173fa8baf5741",
+  "frozen_hash": "e0858d4f3a2b7ce3ba63a827b4762a0a4f214672ca99dc4029fae45f145ce359",
+  "statuses": [
+    {
+      "pair": "ansible-2",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "ansible-2",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "ansible-2",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "ansible-15",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "ansible-15",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "ansible-15",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-18",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-18",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 1,
+      "smt_calls": 1,
+      "mock_calls": 1,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-18",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 1,
+      "smt_calls": 2,
+      "mock_calls": 2,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-19",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 1,
+      "smt_calls": 1,
+      "mock_calls": 1,
+      "pairs": 3,
+      "conditions": 3,
+      "suite": 4,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-19",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 3,
+      "conditions": 3,
+      "suite": 4,
+      "uncovered": []
+    },
+    {
+      "pair": "luigi-19",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 3,
+      "smt_calls": 5,
+      "mock_calls": 6,
+      "pairs": 3,
+      "conditions": 3,
+      "suite": 4,
+      "uncovered": []
+    },
+    {
+      "pair": "tornado-14",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "tornado-14",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "tornado-14",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 1,
+      "conditions": 1,
+      "suite": 2,
+      "uncovered": []
+    },
+    {
+      "pair": "youtube-dl-1",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 8,
+      "smt_calls": 7,
+      "mock_calls": 3,
+      "pairs": 2,
+      "conditions": 3,
+      "suite": 3,
+      "uncovered": [
+        "D3.c1"
+      ]
+    },
+    {
+      "pair": "youtube-dl-1",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 3,
+      "conditions": 3,
+      "suite": 4,
+      "uncovered": []
+    },
+    {
+      "pair": "youtube-dl-1",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 8,
+      "smt_calls": 7,
+      "mock_calls": 4,
+      "pairs": 2,
+      "conditions": 3,
+      "suite": 3,
+      "uncovered": [
+        "D3.c1"
+      ]
+    },
+    {
+      "pair": "keras-28",
+      "seed": 7,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    },
+    {
+      "pair": "keras-28",
+      "seed": 19,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    },
+    {
+      "pair": "keras-28",
+      "seed": 43,
+      "status": "completed",
+      "iterations": 0,
+      "smt_calls": 0,
+      "mock_calls": 0,
+      "pairs": 2,
+      "conditions": 2,
+      "suite": 3,
+      "uncovered": []
+    }
+  ],
+  "scores": [
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        6
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 1,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 8,
+      "stop": "candidate-budget-exhausted"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        6
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 1,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        0
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 4,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        12
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 5,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        0
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 4,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        12
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 2,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        12
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 2,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-2",
+      "project": "ansible",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        12
+      ],
+      "distinguishing_inputs": 5,
+      "baseline_size": 2,
+      "enhanced_size": 3,
+      "attempts": 2,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "ansible-15",
+      "project": "ansible",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 1,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-18",
+      "project": "luigi",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        5
+      ],
+      "enhanced_witnesses": [
+        5
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "luigi-19",
+      "project": "luigi",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        7
+      ],
+      "enhanced_witnesses": [
+        7
+      ],
+      "distinguishing_inputs": 1,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        0,
+        1
+      ],
+      "enhanced_witnesses": [
+        0,
+        1
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        0,
+        1
+      ],
+      "enhanced_witnesses": [
+        0,
+        1
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        0,
+        1
+      ],
+      "enhanced_witnesses": [
+        0,
+        1
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "tornado-14",
+      "project": "tornado",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        1,
+        0
+      ],
+      "enhanced_witnesses": [
+        1,
+        0
+      ],
+      "distinguishing_inputs": 2,
+      "baseline_size": 2,
+      "enhanced_size": 2,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        9
+      ],
+      "enhanced_witnesses": [
+        9
+      ],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        9
+      ],
+      "enhanced_witnesses": [
+        9
+      ],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        9
+      ],
+      "enhanced_witnesses": [
+        9
+      ],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 4,
+      "enhanced_size": 4,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "youtube-dl-1",
+      "project": "youtube-dl",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": false,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [],
+      "distinguishing_inputs": 4,
+      "baseline_size": 3,
+      "enhanced_size": 3,
+      "attempts": 0,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 7,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        11
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 6,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 7,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        11
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 5,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 7,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        11
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 6,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 19,
+      "method": "random",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        35
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 5,
+      "attempts": 7,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 19,
+      "method": "boundary",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        1
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 5,
+      "attempts": 6,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 19,
+      "method": "targeted",
+      "baseline_detected": false,
+      "enhanced_detected": true,
+      "baseline_witnesses": [],
+      "enhanced_witnesses": [
+        35
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 5,
+      "attempts": 7,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 43,
+      "method": "random",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        11
+      ],
+      "enhanced_witnesses": [
+        11,
+        13
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 6,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 43,
+      "method": "boundary",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        11
+      ],
+      "enhanced_witnesses": [
+        11,
+        13
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 5,
+      "stop": "guidance-complete"
+    },
+    {
+      "pair": "keras-28",
+      "project": "keras",
+      "seed": 43,
+      "method": "targeted",
+      "baseline_detected": true,
+      "enhanced_detected": true,
+      "baseline_witnesses": [
+        11
+      ],
+      "enhanced_witnesses": [
+        11,
+        13
+      ],
+      "distinguishing_inputs": 8,
+      "baseline_size": 3,
+      "enhanced_size": 4,
+      "attempts": 6,
+      "stop": "guidance-complete"
+    }
+  ],
+  "summary": {
+    "methods": {
+      "random": {
+        "baseline": 11,
+        "enhanced": 16,
+        "baseline_unique": 5,
+        "enhanced_unique": 6,
+        "strict_baseline": 9,
+        "strict_enhanced": 12,
+        "attempts": 26,
+        "additions": 7,
+        "mutation_evaluations": 87
+      },
+      "boundary": {
+        "baseline": 11,
+        "enhanced": 15,
+        "baseline_unique": 5,
+        "enhanced_unique": 6,
+        "strict_baseline": 9,
+        "strict_enhanced": 11,
+        "attempts": 31,
+        "additions": 6,
+        "mutation_evaluations": 96
+      },
+      "targeted": {
+        "baseline": 11,
+        "enhanced": 16,
+        "baseline_unique": 5,
+        "enhanced_unique": 6,
+        "strict_baseline": 9,
+        "strict_enhanced": 12,
+        "attempts": 26,
+        "additions": 7,
+        "mutation_evaluations": 87
+      }
+    },
+    "invalid_witnesses": [],
+    "strict_pairs": [
+      "ansible-2",
+      "ansible-15",
+      "luigi-18",
+      "luigi-19",
+      "tornado-14"
+    ]
+  },
+  "replay": {
+    "cases": 82,
+    "failures": [],
+    "passed": true
+  },
+  "protected_files": 57,
+  "sources_unchanged": true
+}

@@ -1,0 +1,12 @@
+{
+  "mutation_feedback_manifest.json": "f5fb6d58ec4cb23cc5742e05436783d7728e956807c4c471137d2611c0d04315",
+  "per_mutant.json": "17081bdf6600e563b04cd77caa9cc2f2ef77a96c2aa911e3f7bf588b2206f208",
+  "surviving_mutant_queue.json": "0defd8221d7ffd1c3bbcf49d785bf82bf896439b84a3641da846c8d8abd68718",
+  "per_attempt.jsonl": "134f58e12910ee6a40f83bfbc06a0283add24200c0f0016024fb2c500f323741",
+  "prompt_records.jsonl": "17eeb6875eb92e55ae7290982bd7f22d1a2075484b73c3149ef3b673cff003da",
+  "candidate_funnel.json": "90dca8d80f58efb228eebcfce9a24a77aa940a4faa188934d3f9c5ff3a33b455",
+  "method_comparison.json": "a2ee2ebf80f7a3c723bbcb15d83cebdc98f32833d4d7500b68b38b52b525250e",
+  "targeted_mutation_results.json": "ce78dd95ab352f9f5b2b81f07b56be99819d614544f782713cea7a795826fbd8",
+  "heldout_secondary_results.json": "c0676b5cc7215f058b5e42192e78a445f27fb1ce0f6dc51afaa55ec207a6285a",
+  "report.md": "ca9bf8a67522b336ef81efdf595bf2d3ae63fe0e79683fe98ba28615eb1def68"
+}

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ifl_mcdc.config import IFLConfig
+from ifl_mcdc.mutation_feedback_module import MutationFeedbackIFLModule
 from ifl_mcdc.orchestrator import IFLOrchestrator
 
 from .schemas import JobCreateRequest
@@ -133,6 +134,28 @@ def _make_config(req: JobCreateRequest, api_key: str) -> IFLConfig:
         domain_context=req.domain_context,
         domain_types=req.domain_types,
         domain_bounds=req.domain_bounds,
+        domain_values=req.domain_values,
+        runtime_module_name=req.runtime_module_name,
+        runtime_import_paths=req.runtime_import_paths,
+        runtime_reset_hook=req.runtime_reset_hook,
+        runtime_factory=req.runtime_factory,
+        runtime_constructor_fields=req.runtime_constructor_fields,
+        runtime_method=req.runtime_method,
+        runtime_scenario_builder=req.runtime_scenario_builder,
+        loop_b_enabled=req.loop_b_enabled,
+        loop_b_strategy=req.loop_b_strategy,
+        loop_b_guidance_mutants=req.loop_b_guidance_mutants,
+        loop_b_heldout_mutants=req.loop_b_heldout_mutants,
+        loop_b_candidate_budget=req.loop_b_candidate_budget,
+        max_candidate_executions=req.max_candidate_executions,
+        max_accepted_tests=req.max_accepted_tests,
+        max_no_progress_attempts=req.max_no_progress_attempts,
+        per_test_timeout=req.per_test_timeout,
+        loop_b_feedback_attempt_budget=req.loop_b_feedback_attempt_budget,
+        loop_b_feedback_mode=req.loop_b_feedback_mode,
+        loop_b_feedback_max_tokens=req.loop_b_feedback_max_tokens,
+        random_seed=req.random_seed,
+        oracle_version=req.oracle_version,
         preceding_direction=req.preceding_direction,
         min_initial_random=req.min_initial_random,
         max_iterations=req.max_iterations,
@@ -174,23 +197,34 @@ def _execute(
             job.visualization_events.append(stored)
             _publish(job, loop, {"type": "pipeline_event", "event": stored})
 
-        orchestrator = _TrackedOrchestrator(
-            config, on_progress, on_visualization_event, job.cancel_event
-        )
-        result = orchestrator.run(tmp_path)
-        on_visualization_event({
-            "event_type": "run_completed",
-            "layer": None,
-            "stage": "completed",
-            "payload": {
-                "iteration": result.iteration_count,
-                "raw": result.raw_coverage,
-                "feasible": result.feasible_coverage,
-            },
-        })
-
-        job.result = dataclasses.asdict(result)
-        job.result["visualization_events"] = list(job.visualization_events)
+        if req.loop_b_enabled and req.loop_b_strategy == "mutation_feedback_llm":
+            # The v3 module is a separate facade so Loop A and the v2
+            # boundary strategy remain byte-for-byte independent. It predates
+            # the visualization-event pipeline and doesn't emit any.
+            result = MutationFeedbackIFLModule(config).run(tmp_path)
+            job.result = result.to_api_dict()
+            job.progress.update({
+                "iteration": job.progress["max_iterations"],
+                "test_case_count": len(job.result["test_suite"]),
+                "latest_case": None,
+            })
+        else:
+            orchestrator = _TrackedOrchestrator(
+                config, on_progress, on_visualization_event, job.cancel_event
+            )
+            result = orchestrator.run(tmp_path)
+            on_visualization_event({
+                "event_type": "run_completed",
+                "layer": None,
+                "stage": "completed",
+                "payload": {
+                    "iteration": result.iteration_count,
+                    "raw": result.raw_coverage,
+                    "feasible": result.feasible_coverage,
+                },
+            })
+            job.result = dataclasses.asdict(result)
+            job.result["visualization_events"] = list(job.visualization_events)
         job.status = "succeeded"
     except JobCancelledError:
         job.status = "cancelled"

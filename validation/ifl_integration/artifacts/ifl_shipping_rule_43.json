@@ -1,0 +1,910 @@
+{
+  "status": "completed",
+  "result": {
+    "converged": true,
+    "final_coverage": 1.0,
+    "test_suite": [
+      {
+        "amount": 0,
+        "member": false,
+        "region": 1,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "amount": 7,
+        "member": false,
+        "region": 0,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "amount": 7,
+        "member": false,
+        "region": 0,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "amount": 8,
+        "member": false,
+        "region": 2,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "amount": 8,
+        "member": false,
+        "region": 3,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "amount": 2,
+        "member": true,
+        "region": 0,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "amount": 5,
+        "member": true,
+        "region": 0,
+        "__test_id": "T7",
+        "__source": "llm"
+      }
+    ],
+    "iteration_count": 1,
+    "total_tokens": 376,
+    "infeasible_paths": [],
+    "loss_history": [
+      4,
+      0
+    ],
+    "all_generated_cases": [
+      {
+        "amount": 0,
+        "member": false,
+        "region": 1,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "amount": 7,
+        "member": false,
+        "region": 0,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "amount": 7,
+        "member": false,
+        "region": 0,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "amount": 8,
+        "member": false,
+        "region": 2,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "amount": 8,
+        "member": false,
+        "region": 3,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "amount": 2,
+        "member": true,
+        "region": 0,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "amount": 5,
+        "member": true,
+        "region": 0,
+        "__test_id": "T7",
+        "__source": "llm"
+      },
+      {
+        "amount": 0,
+        "member": true,
+        "region": 0,
+        "__test_id": "T8",
+        "__source": "smt_comp"
+      }
+    ],
+    "gate_exhausted_paths": [],
+    "failure_log": [
+      "MASK_PATCHED:D1.c1:member=llm"
+    ],
+    "iteration_details": [
+      {
+        "iteration": 1,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "amount": 5,
+              "member": true,
+              "region": 0
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "amount": 0,
+              "member": true,
+              "region": 0
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T7",
+            "case": {
+              "amount": 5,
+              "member": true,
+              "region": 0
+            },
+            "accepted": true,
+            "loss_before": 4,
+            "loss_after": 0,
+            "reason": "coverage_improved"
+          },
+          {
+            "side": "false",
+            "test_id": "T8",
+            "case": {
+              "amount": 0,
+              "member": true,
+              "region": 0
+            },
+            "accepted": false,
+            "loss_before": 0,
+            "loss_after": 0,
+            "reason": "no_coverage_gain（loss 0 → 0）"
+          }
+        ]
+      }
+    ],
+    "gap_coverage_map": {
+      "D1.c1_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "F2T",
+        "test_id": "T7",
+        "test_case": {
+          "amount": 5,
+          "member": true,
+          "region": 0
+        },
+        "condition_expr": "amount >= 4"
+      },
+      "D1.c1_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T6",
+        "test_case": {
+          "amount": 2,
+          "member": true,
+          "region": 0
+        },
+        "condition_expr": "amount >= 4"
+      },
+      "D1.c2_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T2",
+        "test_case": {
+          "amount": 7,
+          "member": false,
+          "region": 0
+        },
+        "condition_expr": "member"
+      },
+      "D1.c2_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c2",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T2",
+        "test_case": {
+          "amount": 7,
+          "member": false,
+          "region": 0
+        },
+        "condition_expr": "member"
+      },
+      "D2.c1_T2F": {
+        "status": "covered",
+        "condition_id": "D2.c1",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T1",
+        "test_case": {
+          "amount": 0,
+          "member": false,
+          "region": 1
+        },
+        "condition_expr": "region > 1"
+      },
+      "D2.c1_F2T": {
+        "status": "covered",
+        "condition_id": "D2.c1",
+        "flip_direction": "F2T",
+        "implicit": true,
+        "test_id": "T1",
+        "test_case": {
+          "amount": 0,
+          "member": false,
+          "region": 1
+        },
+        "condition_expr": "region > 1"
+      }
+    },
+    "decision_truth_tables": {
+      "D1": {
+        "line_no": 2,
+        "expression": "amount >= 4 and member",
+        "conditions": [
+          {
+            "cond_id": "D1.c1",
+            "expression": "amount >= 4"
+          },
+          {
+            "cond_id": "D1.c2",
+            "expression": "member"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false,
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              true,
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T2"
+          },
+          {
+            "combo": [
+              false,
+              true
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T6"
+          },
+          {
+            "combo": [
+              true,
+              true
+            ],
+            "decision": true,
+            "covered": true,
+            "covering_test": "T7"
+          }
+        ]
+      },
+      "D2": {
+        "line_no": 6,
+        "expression": "region > 1",
+        "conditions": [
+          {
+            "cond_id": "D2.c1",
+            "expression": "region > 1"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": true,
+            "covering_test": "T4"
+          }
+        ]
+      }
+    },
+    "probe_records": [
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c2",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c2",
+        "value": true,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      }
+    ],
+    "execution_log": [],
+    "loop_b_evidence": {
+      "enabled": false
+    },
+    "output_obligations": []
+  },
+  "subject": "shipping_rule",
+  "seed": 43,
+  "backend": "MockLLMBackend (not a real LLM)",
+  "mock_calls": 2,
+  "smt_calls": [
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    }
+  ],
+  "executions": [
+    {
+      "test_id": "T1",
+      "inputs": {
+        "amount": 0,
+        "member": false,
+        "region": 1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 0,
+            "member": false,
+            "region": 1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 0,
+            "member": false,
+            "region": 1,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T2",
+      "inputs": {
+        "amount": 7,
+        "member": false,
+        "region": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 7,
+            "member": false,
+            "region": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 7,
+            "member": false,
+            "region": 0,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T3",
+      "inputs": {
+        "amount": 7,
+        "member": false,
+        "region": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 7,
+            "member": false,
+            "region": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 7,
+            "member": false,
+            "region": 0,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T4",
+      "inputs": {
+        "amount": 8,
+        "member": false,
+        "region": 2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 8,
+            "member": false,
+            "region": 2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "amount": 8,
+            "member": false,
+            "region": 2,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T5",
+      "inputs": {
+        "amount": 8,
+        "member": false,
+        "region": 3
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 8,
+            "member": false,
+            "region": 3
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "amount": 8,
+            "member": false,
+            "region": 3,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T6",
+      "inputs": {
+        "amount": 2,
+        "member": true,
+        "region": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "amount": 2,
+            "member": true,
+            "region": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 2,
+            "member": true,
+            "region": 0,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T7",
+      "inputs": {
+        "amount": 5,
+        "member": true,
+        "region": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true,
+            true
+          ],
+          "result": true,
+          "values": {
+            "amount": 5,
+            "member": true,
+            "region": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 5,
+            "member": true,
+            "region": 0,
+            "fee": 0
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T8",
+      "inputs": {
+        "amount": 0,
+        "member": true,
+        "region": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false,
+            true
+          ],
+          "result": false,
+          "values": {
+            "amount": 0,
+            "member": true,
+            "region": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "amount": 0,
+            "member": true,
+            "region": 0,
+            "fee": 8
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    }
+  ],
+  "sampler_log": [
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 242,
+      "completion_tokens": 10,
+      "total_tokens": 252
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 114,
+      "completion_tokens": 10,
+      "total_tokens": 124
+    }
+  ],
+  "log": "\n【初始隨機測試】\n  生成數量: 6 個 (嘗試 6)\n  True 側: OK\n  False 側: OK\n\n"
+}

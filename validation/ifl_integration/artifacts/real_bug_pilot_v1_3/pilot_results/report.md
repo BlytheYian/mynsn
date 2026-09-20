@@ -1,0 +1,104 @@
+# Real Bug Pilot
+
+## Guidance Mutation Results
+
+Reported separately; not aggregated into real-bug seed counts.
+
+## Held-out Mutation Results
+
+NOT_EVALUATED
+
+## Historical Real Bug-Fix Replay Results
+
+| Pair | Seed | Outcome | Fixed | Buggy | Replay |
+| --- | ---: | --- | --- | --- | --- |
+| black-17 | 0 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| black-17 | 1 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 2 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 3 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 4 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 5 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 6 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 7 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 8 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 9 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 10 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 11 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| black-17 | 12 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 13 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| black-17 | 14 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| black-17 | 15 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 16 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 17 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 18 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| black-17 | 19 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| black-17 | 20 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 21 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 22 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 23 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 24 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 25 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 26 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| black-17 | 27 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| black-17 | 28 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| black-17 | 29 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| youtube-dl-7 | 0 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 1 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 2 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 3 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 4 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 5 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 6 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 7 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 8 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 9 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| youtube-dl-7 | 10 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 11 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 12 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 13 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 14 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| youtube-dl-7 | 15 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 16 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 17 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 18 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 19 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 20 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 21 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 22 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 23 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 24 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 25 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| youtube-dl-7 | 26 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 27 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 28 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| youtube-dl-7 | 29 | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | METHOD_NO_VALID_BASELINE |
+| httpie-3 | 0 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 1 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 2 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| httpie-3 | 3 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 4 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 5 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 6 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 7 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 8 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 9 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 10 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 11 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 12 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 13 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 14 | BOTH_FAIL | PASS | PASS | COMPLETED |
+| httpie-3 | 15 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 16 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 17 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 18 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 19 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 20 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 21 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 22 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 23 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 24 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 25 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 26 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 27 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 28 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |
+| httpie-3 | 29 | BOTH_SUCCESS | PASS | FAIL | COMPLETED |

@@ -6,8 +6,10 @@ IFL 主控迴圈：協調三層模組，執行完整的 IFL 迭代回饋迴圈�
 from __future__ import annotations
 
 import inspect
+import json
 import random
 import sys
+import time
 import types
 import uuid
 from dataclasses import dataclass, field
@@ -15,12 +17,37 @@ from pathlib import Path
 from typing import cast
 
 from ifl_mcdc.config import IFLConfig
+from ifl_mcdc.evaluation import (
+    DifferentialSuiteMerger,
+    IndependentEvaluator,
+    OracleConfirmedSuiteMerger,
+)
 from ifl_mcdc.exceptions import LLMSamplingError, Z3TimeoutError, Z3UNSATError
 from ifl_mcdc.layer1.ast_parser import ASTParser
 from ifl_mcdc.layer1.coverage_engine import MCDCCoverageEngine
 from ifl_mcdc.layer1.probe_injector import ProbeInjector
+from ifl_mcdc.layer1.runtime_adapter import RuntimeAdapter
 from ifl_mcdc.layer2.gap_analyzer import GapAnalyzer
 from ifl_mcdc.layer2.smt_synthesizer import SMTConstraintSynthesizer
+from ifl_mcdc.layer2.mutation_loop import Mutant, build_mutants, build_predicate_registry
+from ifl_mcdc.layer2.predicate_operators import InputContract
+from ifl_mcdc.layer2.candidate_planner import CandidatePlanner
+from ifl_mcdc.layer2.candidate_telemetry import (
+    CandidateTelemetry,
+    candidate_hash,
+    canonical_input,
+)
+from ifl_mcdc.layer2.evidence_gate import EvidenceGate
+from ifl_mcdc.layer2.evidence_store import (
+    BudgetController,
+    CandidatePool,
+    CandidateRecord,
+    EvidenceStore,
+    IndependencePairMatcher,
+    case_key,
+)
+from ifl_mcdc.layer2.mutant_registry import split_mutants
+from ifl_mcdc.layer2.obligation_planner import MultiDecisionObligationPlanner
 from ifl_mcdc.layer3.acceptance_gate import AcceptanceGate
 from ifl_mcdc.layer3.domain_validator import DomainValidator
 from ifl_mcdc.layer3.llm_sampler import LLMBackend, LLMSampler
@@ -59,6 +86,24 @@ class IFLResult:
     # 各決策節點的靜態 2^k 真值表：{node_id: {line_no, expression, conditions, rows}}
     probe_records: list[dict] = field(default_factory=list)
     # 所有測試案例的探針紀錄（含隨機初始）：[{test_id, cond_id, value, decision}, ...]
+    execution_log: list[dict] = field(default_factory=list)
+    loop_b_evidence: dict = field(default_factory=dict)
+    output_obligations: list[dict] = field(default_factory=list)
+    obligations: list[dict] = field(default_factory=list)
+    candidate_pool: list[dict] = field(default_factory=list)
+    accepted_suite: list[dict] = field(default_factory=list)
+    evidence_store: list[dict] = field(default_factory=list)
+    budget: dict = field(default_factory=dict)
+    mutant_manifest: dict = field(default_factory=dict)
+    independent_evaluation: dict = field(default_factory=dict)
+    enhanced_differential_suite: list[dict[str, object]] = field(default_factory=list)
+    enhanced_oracle_suite: list[dict[str, object]] = field(default_factory=list)
+    structural_evidence_view: list[dict[str, object]] = field(default_factory=list)
+    oracle_assertions: list[dict[str, object]] = field(default_factory=list)
+    heldout_mutation_evaluation: dict[str, object] = field(default_factory=dict)
+    real_bug_replay_evaluation: dict[str, object] | None = None
+    architecture_version: str = "1.0"
+    experiment_protocol_version: str = "1.0"
 
 
 class IFLOrchestrator:
@@ -78,6 +123,9 @@ class IFLOrchestrator:
         actual_backend = backend if backend is not None else config.llm_backend
         self.sampler = LLMSampler(actual_backend, config.domain_validator, config.llm_retry_delay)
         self.gate = AcceptanceGate(self.engine)
+        self.runtime = RuntimeAdapter(config.runtime_module_name, config.runtime_import_paths,
+                                      config.runtime_reset_hook)
+        self.execution_log: list[dict] = []
         self._infeasible: set[str] = set()           # 結構性不可行（SMT UNSAT）
         self._gate_exhausted: set[str] = set()       # 實用性放棄（GATE_EXHAUSTED，理論上可達）
         self._gap_map: dict[str, dict] = {}          # 缺口覆蓋狀態（供 gap_coverage_map 輸出）
@@ -164,6 +212,9 @@ class IFLOrchestrator:
         )
 
         # 保留 decision_nodes[0] 供初始隨機測試生成使用（_generate_random_test 主要靠 domain_types）
+        obligation_planner = MultiDecisionObligationPlanner(
+            self.config.func_name, decision_nodes, self.parser.output_obligations
+        )
         dn = decision_nodes[0]
 
         # ── 步驟 3：初始隨機測試 ──
@@ -176,14 +227,16 @@ class IFLOrchestrator:
         covered_true = False
         covered_false = False
         attempts = 0
-        max_attempts = 30  # 隨機嘗試的上限——原本是 100，正常函式通常遠早於這個數字
+        # Keep the initial random phase within the configured test budget.
+        # The default remains six, preserving the existing production flow.
+        max_attempts = max(1, self.config.min_initial_random)
         # 就湊到 True/False 兩側；真的一路撞到上限，多半代表函式本身有系統性問題
         # （例如呼叫時缺參數），不是單純運氣不好，調低上限讓這種情況更快浮現出來。
         
         # Phase 1: 不斷嘗試直到覆蓋 True 和 False 兩側
         while attempts < max_attempts and (not covered_true or not covered_false):
             test_case = self._generate_random_test(
-                dn, self.config.domain_types, self.config.domain_bounds
+                dn, self.config.domain_types, self.config.domain_bounds, self.config.domain_values
             )
             test_id = self._run_test(runtime, test_case, log)
             entry = {**test_case, "__test_id": test_id, "__source": "random"}
@@ -202,10 +255,10 @@ class IFLOrchestrator:
             attempts += 1
         
         # Phase 2: 如果仍未成功，增加到至少 6 個測試
-        min_initial = max(6, self.config.min_initial_random)
+        min_initial = max(1, self.config.min_initial_random)
         while attempts < max_attempts and len(test_suite) < min_initial:
             test_case = self._generate_random_test(
-                dn, self.config.domain_types, self.config.domain_bounds
+                dn, self.config.domain_types, self.config.domain_bounds, self.config.domain_values
             )
             test_id = self._run_test(runtime, test_case, log)
             entry = {**test_case, "__test_id": test_id, "__source": "random"}
@@ -332,31 +385,23 @@ class IFLOrchestrator:
             best_preceding: list[DecisionNode] = []
 
             # 第一趟：只選不在 _infeasible 且不在 _temp_skipped 的 gap
-            for dn_idx, (dn_i, mat_i) in enumerate(zip(decision_nodes, matrices)):
-                gaps = self.analyzer.analyze(mat_i)
-                g = next((g for g in gaps
-                           if g.condition_id not in self._infeasible
-                           and g.condition_id not in self._temp_skipped), None)
-                if g is None:
-                    continue
-                if best_gap is None or g.estimated_difficulty < best_gap.estimated_difficulty:
-                    best_gap = g
-                    best_dn = dn_i
-                    best_matrix = mat_i
-                    best_preceding = decision_nodes[:dn_idx]
+            planned = obligation_planner.next_gap(
+                matrices, self._infeasible | self._temp_skipped
+            )
+            if planned is not None:
+                dn_idx, best_gap = planned
+                best_dn = decision_nodes[dn_idx]
+                best_matrix = matrices[dn_idx]
+                best_preceding = decision_nodes[:dn_idx]
 
             # 第二趟：若所有剩餘 gap 都暫時跳過，回頭重試一個（給新的機會）
             if best_gap is None and self._temp_skipped:
-                for dn_idx, (dn_i, mat_i) in enumerate(zip(decision_nodes, matrices)):
-                    gaps = self.analyzer.analyze(mat_i)
-                    g = next((g for g in gaps if g.condition_id not in self._infeasible), None)
-                    if g is None:
-                        continue
-                    if best_gap is None or g.estimated_difficulty < best_gap.estimated_difficulty:
-                        best_gap = g
-                        best_dn = dn_i
-                        best_matrix = mat_i
-                        best_preceding = decision_nodes[:dn_idx]
+                planned = obligation_planner.next_gap(matrices, self._infeasible)
+                if planned is not None:
+                    dn_idx, best_gap = planned
+                    best_dn = decision_nodes[dn_idx]
+                    best_matrix = matrices[dn_idx]
+                    best_preceding = decision_nodes[:dn_idx]
                 if best_gap is not None:
                     # 解除暫停，重設各失敗計數，給它新的嘗試機會
                     self._temp_skipped.discard(best_gap.condition_id)
@@ -471,6 +516,19 @@ class IFLOrchestrator:
                 self._emit_gap_retry(iteration, gap, "SMT_TIMEOUT_SKIPPED")
                 loss_history.append(_total_loss())
                 continue
+            except (TypeError, NotImplementedError) as _smt_exc:
+                # The runtime may execute a real Python construct that the
+                # bounded int/bool SMT converter cannot model.  Preserve the
+                # random/runtime evidence and report this gap instead of
+                # aborting the whole IFL job.
+                self._solution_history.pop(gap.condition_id, None)
+                self._temp_skipped.add(gap.condition_id)
+                obligation_planner.mark_unsupported(
+                    gap.condition_id, f"SMT_UNSUPPORTED:{type(_smt_exc).__name__}"
+                )
+                failure_log.append(f"SMT_UNSUPPORTED_SKIPPED:{gap.condition_id}:{type(_smt_exc).__name__}")
+                loss_history.append(_total_loss())
+                continue
 
             if not smt_result.satisfiable:
                 if gap.condition_id in self._infeasible:
@@ -571,7 +629,7 @@ class IFLOrchestrator:
 
                 # 補全 domain_types 中缺少的函數參數（LLM 可能只輸出部分欄位）
                 new_case = self._fill_missing_params(
-                    new_case, self.config.domain_types, self.config.domain_bounds
+                    new_case, self.config.domain_types, self.config.domain_bounds, self.config.domain_values
                 )
 
                 # 路徑可達性檢查：sequential 模式——前置節點應為 False，若 LLM 輸出為 True 則覆蓋
@@ -1060,6 +1118,121 @@ class IFLOrchestrator:
                     self._gap_map[_key] = {"status": "uncovered", "condition_id": _cid, "flip_direction": _flip}
                 self._gap_map[_key]["condition_expr"] = _expr
 
+        # Freeze Loop A from replayable independence-pair evidence only.
+        observations = {row["test_id"]: row for row in self.execution_log
+                        if row.get("test_id")}
+        generated_by_id = {entry.get("__test_id"): entry for entry in all_generated
+                           if entry.get("__test_id")}
+
+        def _observation(row: dict[str, object]) -> tuple[str, str, str]:
+            return (str(row.get("status", "")), str(row.get("value_repr", "")),
+                    str(row.get("exception_type", "")))
+
+        preliminary_pairs = IndependencePairMatcher.find(
+            matrices, log, lambda test_id: observations.get(test_id, {}).get("status") == "return"
+        )
+        replay_ok: set[str] = set()
+        for test_id in {item for pair in preliminary_pairs for item in pair.test_ids}:
+            entry = generated_by_id.get(test_id)
+            expected = observations.get(test_id)
+            if entry is None or expected is None:
+                continue
+            public = {key: value for key, value in entry.items() if not key.startswith("__")}
+            replay_id = self._run_test(runtime, public, log)
+            replay_row = self.execution_log[-1]
+            replay_row["loop_a_role"] = "deterministic_replay"
+            replay_row["replays_test_id"] = test_id
+            if _observation(expected) == _observation(replay_row):
+                replay_ok.add(test_id)
+
+        pair_matches = [pair for pair in preliminary_pairs
+                        if all(test_id in replay_ok for test_id in pair.test_ids)]
+        paired_conditions = {pair.condition_id for pair in pair_matches}
+        observed_tests = list(dict.fromkeys(record.test_id for record in log.records))
+        for decision in decision_nodes:
+            first_id = decision.condition_set.conditions[0].cond_id
+            record_maps = [{record.cond_id: record for record in log.get_by_test(test_id)}
+                           for test_id in observed_tests]
+            for condition in decision.condition_set.conditions:
+                short_circuited = any(first_id in records and condition.cond_id not in records
+                                      for records in record_maps)
+                if short_circuited and condition.cond_id not in paired_conditions:
+                    obligation_planner.mark_unsupported(
+                        condition.cond_id, "SHORT_CIRCUIT_NO_STRICT_PAIR"
+                    )
+        accepted_ids = {test_id for pair in pair_matches for test_id in pair.test_ids}
+        baseline_v0 = [entry for entry in all_generated if entry.get("__test_id") in accepted_ids]
+        test_suite[:] = baseline_v0
+
+        candidate_pool = CandidatePool()
+        for attempt, entry in enumerate(all_generated, start=1):
+            test_id = str(entry.get("__test_id", ""))
+            public = {key: value for key, value in entry.items() if not key.startswith("__")}
+            candidate_pool.add(CandidateRecord(
+                test_id=test_id, case=public, source=str(entry.get("__source", "unknown")),
+                target_gap=str(entry.get("__target_gap", "")),
+                strategy=str(entry.get("__source", "unknown")), attempt=attempt,
+                consumed_budget=attempt,
+                outcome=str(observations.get(test_id, {}).get("status", "unknown")),
+            ))
+        evidence_store = EvidenceStore()
+        for pair in pair_matches:
+            evidence_store.add("STRUCTURAL_GAIN", list(pair.test_ids),
+                               obligation_id=pair.obligation_id,
+                               details={"decision_id": pair.decision_id,
+                                        "condition_id": pair.condition_id,
+                                        "direction": pair.direction,
+                                        "subtype": "ADDS_MCDC_PAIR"})
+        for record in candidate_pool.to_list():
+            if record["test_id"] and record["test_id"] not in accepted_ids:
+                evidence_store.add(
+                    "PAIR_INCOMPLETE", [str(record["test_id"])],
+                    obligation_id=str(record.get("target_gap", "")),
+                    details={"reason": "candidate_did_not_complete_replayable_pair",
+                             "strategy": record.get("strategy", "")},
+                )
+
+        loop_a_candidate_count = len(candidate_pool.to_list())
+        loop_a_accepted_count = len(baseline_v0)
+        loop_b_evidence = self._run_loop_b(
+            source_path, runtime, log, decision_nodes, test_suite, all_generated,
+            candidate_pool, evidence_store,
+        ) if self.config.loop_b_enabled else {
+            "enabled": False, "budget": {}, "manifest": {},
+            "independent_evaluation": {},
+        }
+        budget_summary = dict(loop_b_evidence.get("budget", {}))
+        budget_summary.update({
+            "loop_a_candidate_executions": loop_a_candidate_count,
+            "loop_a_accepted_tests": loop_a_accepted_count,
+            "total_candidate_executions": len(candidate_pool.to_list()),
+            "total_accepted_tests": len(test_suite),
+            "random_seed": self.config.random_seed,
+        })
+        stop_mapping = {
+            "SMT_UNSUPPORTED": "UNSUPPORTED",
+            "SMT_UNSAT": "INFEASIBLE",
+            "PATH_UNSAT": "INFEASIBLE",
+            "COMP_SKIPPED": "NO_PROGRESS",
+            "GATE_EXHAUSTED": "NO_PROGRESS",
+            "SMT_TIMEOUT": "TIMEOUT",
+            "LLM_FAIL": "NO_PROGRESS",
+        }
+        for failure in failure_log:
+            category = next((value for prefix, value in stop_mapping.items()
+                             if failure.startswith(prefix)), "NO_PROGRESS")
+            evidence_store.add(category, [], details={"phase": "loop_a", "message": failure})
+        if iteration >= self.config.max_iterations and _total_loss() > 0:
+            evidence_store.add("BUDGET_EXHAUSTED", [],
+                               details={"phase": "loop_a", "budget": "max_iterations"})
+        for row in self.execution_log:
+            evidence_store.add(
+                "EXECUTION_TRACE", [str(row.get("test_id", ""))],
+                details={**row,
+                         "oracle_verdict": "PASS" if row.get("status") == "return" else "UNKNOWN"},
+            )
+        evidence_store.add("BUDGET_CONSUMED", [], details=budget_summary)
+
         # ── 建構各決策節點的靜態 2^k 真值表 ──
         # 從 ProbeLog 收集每個 test case 的條件真假值（以 decision_id+combo 為 key）
         _tested: dict[str, dict[tuple, str]] = {}   # node_id → {combo_tuple: test_id}
@@ -1105,6 +1278,38 @@ class IFLOrchestrator:
                 "rows":       _rows,
             }
 
+        independent_evaluation = dict(loop_b_evidence.get("independent_evaluation", {}))
+        heldout_total = int(independent_evaluation.get("heldout_total", 0))
+        if heldout_total > 0 and independent_evaluation.get("replay_status") == "complete":
+            heldout_evaluation: dict[str, object] = {
+                "status": "COMPLETED",
+                "reason": None,
+                "fault_set_id": loop_b_evidence.get("manifest", {}).get("manifest_id"),
+                "baseline_killed": int(independent_evaluation["baseline_heldout_kills"]),
+                "differential_killed": int(independent_evaluation[
+                    "differential_evaluation"]["enhanced_heldout_kills"]),
+                "regression_oracle_killed": int(
+                    independent_evaluation["enhanced_heldout_kills"]
+                ),
+                "spec_oracle_killed": None,
+                "total_valid_mutants": heldout_total,
+                "incremental_regression_killed": int(
+                    independent_evaluation["oracle_confirmed_improvement"]
+                ),
+            }
+        else:
+            heldout_evaluation = {
+                "status": "NOT_EVALUATED",
+                "reason": "NO_VALID_HELDOUT_FAULT_SET",
+                "fault_set_id": None,
+                "baseline_killed": None,
+                "differential_killed": None,
+                "regression_oracle_killed": None,
+                "spec_oracle_killed": None,
+                "total_valid_mutants": None,
+                "incremental_regression_killed": None,
+            }
+
         return IFLResult(
             converged=_total_loss() == 0 and not self._gate_exhausted,
             final_coverage=_total_coverage(),
@@ -1130,7 +1335,499 @@ class IFLOrchestrator:
                 }
                 for r in log.records
             ],
+            execution_log=self.execution_log,
+            loop_b_evidence=loop_b_evidence,
+            output_obligations=[item.to_dict() for item in self.parser.output_obligations],
+            obligations=obligation_planner.snapshot(matrices),
+            candidate_pool=candidate_pool.to_list(),
+            accepted_suite=[dict(item) for item in test_suite],
+            evidence_store=evidence_store.to_list(),
+            budget=budget_summary,
+            mutant_manifest=dict(loop_b_evidence.get("manifest", {})),
+            independent_evaluation=independent_evaluation,
+            enhanced_differential_suite=list(loop_b_evidence.get("differential_suite", test_suite)),
+            enhanced_oracle_suite=list(loop_b_evidence.get("oracle_suite", test_suite)),
+            structural_evidence_view=list(loop_b_evidence.get("structural_evidence_view", [])),
+            oracle_assertions=list(loop_b_evidence.get("oracle_assertions", [])),
+            heldout_mutation_evaluation=heldout_evaluation,
+            real_bug_replay_evaluation={
+                "status": "AVAILABLE_AS_BATCH_REPORT",
+                "report_id": "state-contracts",
+                "bug_pair_ids": ["tqdm-3", "tqdm-6", "tqdm-9"],
+                "report_path": "validation/ifl_integration/artifacts/state_contracts/report.json",
+            },
+            architecture_version="1.0",
+            experiment_protocol_version="1.0",
         )
+
+    def _run_loop_b(
+        self,
+        source_path: str | Path,
+        original_module: types.ModuleType,
+        log: ProbeLog,
+        decisions: list[DecisionNode] | DecisionNode,
+        test_suite: list[dict[str, object]],
+        all_generated: list[dict[str, object]],
+        candidate_pool: CandidatePool | None = None,
+        evidence_store: EvidenceStore | None = None,
+    ) -> dict:
+        """Use guidance mutants to accept compensation tests, then score held-out mutants."""
+        if isinstance(decisions, DecisionNode):
+            decisions = [decisions]
+        candidate_pool = candidate_pool or CandidatePool()
+        evidence_store = evidence_store or EvidenceStore()
+        source = Path(source_path).read_text(encoding="utf-8")
+        guidance_count = max(0, self.config.loop_b_guidance_mutants)
+        heldout_count = max(0, self.config.loop_b_heldout_mutants)
+        # Use the bounded predicate registry when AST decisions are available.  The
+        # legacy numeric builder remains the fallback for callers that do not have
+        # decision metadata yet.
+        contract = InputContract(
+            types=dict(self.config.domain_types),
+            values=dict(self.config.domain_values),
+            bounds=dict(self.config.domain_bounds),
+        )
+        function_name = self.config.func_name or ""
+        mutants, predicate_inventory = build_predicate_registry(
+            source, decisions, contract, guidance_count + heldout_count, function_name
+        )
+        if not mutants and not predicate_inventory:
+            mutants = build_mutants(source, guidance_count + heldout_count)
+            predicate_inventory = []
+        guidance, heldout, manifest = split_mutants(
+            source, mutants, guidance_count, heldout_count, self.config.random_seed
+        )
+        baseline = [dict(entry) for entry in test_suite]
+        differential_accepted: list[dict[str, object]] = []
+        oracle_accepted: list[dict[str, object]] = []
+        structural_evidence: list[dict[str, object]] = []
+        oracle_assertions: list[dict[str, object]] = []
+        accepted_case_keys = {case_key(entry) for entry in baseline}
+        budget = BudgetController(
+            max_candidate_executions=max(0, self.config.max_candidate_executions),
+            max_accepted_tests=max(0, self.config.max_accepted_tests),
+            max_no_progress_attempts=max(0, self.config.max_no_progress_attempts),
+        )
+        execution_start = len(self.execution_log)
+        evidence: dict = {
+            "enabled": True,
+            "baseline_size": len(baseline),
+            "registry": [self._mutant_summary(
+                mutant, "guidance" if mutant.mutant_id in manifest.guidance_mutant_ids else "heldout"
+            ) for mutant in mutants],
+            "predicate_inventory": predicate_inventory,
+            "eligibility_status": (
+                "GUIDANCE_MUTANTS_AVAILABLE" if mutants else "LOOP_B_NOT_APPLICABLE"
+            ),
+            "manifest": manifest.to_dict(),
+            "guidance": [],
+            "output_frontier": [],
+            "heldout": [],
+            "accepted_count": 0,
+        }
+        telemetry = CandidateTelemetry(
+            self.config.loop_b_telemetry_path,
+            self.config.loop_b_telemetry_pair_id,
+            self.config.loop_b_telemetry_seed,
+        )
+
+        def public_case(entry: dict[str, object]) -> dict[str, object]:
+            return {key: value for key, value in entry.items() if not key.startswith("__")}
+
+        def outcome(module: types.ModuleType, case: dict[str, object], role: str) -> tuple[str, str, str]:
+            started = time.monotonic()
+            self._run_test(module, case, log)
+            row = self.execution_log[-1]
+            row["loop_b_role"] = role
+            elapsed = time.monotonic() - started
+            row["elapsed_seconds"] = elapsed
+            if self.config.per_test_timeout and elapsed > self.config.per_test_timeout:
+                row["soft_timeout"] = True
+                return ("timeout", "", "Timeout")
+            return (str(row["status"]), str(row.get("value_repr", "")), str(row.get("exception_type", "")))
+
+        def differs(mutant_module: types.ModuleType, case: dict[str, object], role: str) -> bool:
+            original = outcome(original_module, case, f"{role}:original")
+            mutant = outcome(mutant_module, case, f"{role}:mutant")
+            return original[0] == "return" and EvidenceGate.kills(original, mutant)
+
+        def predicate_sensitive(mutant: Mutant, case: dict[str, object]) -> bool:
+            if not mutant.original_expression or not mutant.mutated_expression:
+                return False
+            try:
+                original_predicate = bool(eval(mutant.original_expression,
+                                               {"__builtins__": {}}, dict(case)))  # noqa: S307
+                mutated_predicate = bool(eval(mutant.mutated_expression,
+                                              {"__builtins__": {}}, dict(case)))  # noqa: S307
+                return original_predicate != mutated_predicate
+            except Exception:
+                return False
+
+        for mutant in guidance:
+            mutant_module = self.runtime.load(source_path, mutant.source)
+            baseline_killed = any(differs(mutant_module, public_case(entry), mutant.mutant_id)
+                                  for entry in baseline)
+            row = {**self._mutant_summary(mutant, "guidance"), "baseline_killed": baseline_killed,
+                   "accepted_test": None}
+            if baseline_killed:
+                telemetry.append({
+                    "event": "target_skipped", "candidate_id": None,
+                    "candidate_hash": None, "target_mutant_id": mutant.mutant_id,
+                    "target_decision_id": None, "strategy": None,
+                    "canonical_input": None, "generated": False,
+                    "domain_verdict": "NOT_EVALUATED",
+                    "fixed_execution_status": "NOT_EVALUATED",
+                    "duplicate_input": None, "duplicate_test_oracle": None,
+                    "reached": None, "infected": None, "output_different": None,
+                    "assertion_created": None,
+                    "original_oracle_verdict": "NOT_EVALUATED",
+                    "mutant_oracle_verdict": "NOT_EVALUATED",
+                    "evidence_gate_verdict": "NOT_EVALUATED",
+                    "accepted_to_suite": False,
+                    "rejection_reason": "BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT",
+                    "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                })
+            if not baseline_killed:
+                mapped = [item for item in decisions if item.node_id == mutant.mapped_decision_id]
+                if mutant.mapping_status != "MAPPED" or not mapped:
+                    row["stop_reason"] = "UNMAPPED_MUTANT"
+                    row["mapping_status"] = mutant.mapping_status
+                    evidence["eligibility_status"] = "UNMAPPED_MUTANT"
+                    evidence["guidance"].append(row)
+                    continue
+                target_decision = mapped[0]
+                cases = CandidatePlanner.typed_candidates(
+                    baseline, mutant, contract, max(0, self.config.loop_b_candidate_budget)
+                )
+                if not cases:
+                    cases = CandidatePlanner.guidance_candidates(
+                        baseline, mutant.boundary_case,
+                        max(0, self.config.loop_b_candidate_budget),
+                        lambda: self._generate_random_test(
+                            target_decision, self.config.domain_types,
+                            self.config.domain_bounds, self.config.domain_values
+                        ),
+                    )
+                candidate_ids: list[str] = []
+                for planned_attempt, (planned_case, planned_strategy) in enumerate(cases, start=1):
+                    candidate_id = f"{mutant.mutant_id}:{planned_attempt}"
+                    candidate_ids.append(candidate_id)
+                    telemetry.append({
+                        "event": "candidate_generated", "candidate_id": candidate_id,
+                        "candidate_hash": candidate_hash(planned_case),
+                        "target_mutant_id": mutant.mutant_id,
+                        "target_decision_id": target_decision.node_id,
+                        "strategy": planned_strategy,
+                        "canonical_input": canonical_input(planned_case),
+                        "generated": True, "domain_verdict": "PENDING",
+                        "fixed_execution_status": "PENDING",
+                        "duplicate_input": None, "duplicate_test_oracle": None,
+                        "reached": None, "infected": None, "output_different": None,
+                        "assertion_created": None,
+                        "original_oracle_verdict": "PENDING",
+                        "mutant_oracle_verdict": "PENDING",
+                        "evidence_gate_verdict": "PENDING",
+                        "accepted_to_suite": False, "rejection_reason": "PENDING",
+                        "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                    })
+                for attempt, (case, strategy) in enumerate(cases, start=1):
+                    if not budget.can_execute():
+                        row["stop_reason"] = budget.stop_reason
+                        telemetry.append({
+                            "event": "candidate_evaluated", "candidate_id": candidate_ids[attempt - 1],
+                            "candidate_hash": candidate_hash(case),
+                            "target_mutant_id": mutant.mutant_id,
+                            "target_decision_id": target_decision.node_id,
+                            "strategy": strategy, "canonical_input": canonical_input(case),
+                            "generated": True, "domain_verdict": "NOT_EVALUATED",
+                            "fixed_execution_status": "NOT_EVALUATED",
+                            "duplicate_input": None, "duplicate_test_oracle": None,
+                            "reached": False, "infected": False,
+                            "output_different": False, "assertion_created": False,
+                            "original_oracle_verdict": "NOT_EVALUATED",
+                            "mutant_oracle_verdict": "NOT_EVALUATED",
+                            "evidence_gate_verdict": "NOT_EVALUATED",
+                            "accepted_to_suite": False,
+                            "rejection_reason": budget.stop_reason or "BUDGET_EXHAUSTED",
+                            "suite_delta": 0, "budget_consumed": budget.candidate_executions,
+                        })
+                        break
+                    budget.executed()
+                    duplicate = case_key(case) in accepted_case_keys
+                    valid = self.config.domain_validator.validate(json.dumps(case)).passed
+                    original = outcome(original_module, case, f"{mutant.mutant_id}:original") if valid else ("", "", "")
+                    original_id = str(self.execution_log[-1]["test_id"]) if valid else ""
+                    replay = outcome(original_module, case, f"{mutant.mutant_id}:replay") if valid else ("", "", "")
+                    mutant_result = outcome(mutant_module, case, f"{mutant.mutant_id}:mutant") if valid else None
+                    infected = valid and predicate_sensitive(mutant, case)
+                    regression_assertion_valid = bool(
+                        mutant_result is not None and original == replay
+                        and original[0] == "return"
+                        and original != mutant_result
+                    )
+                    differential_verdict = EvidenceGate.evaluate_candidate(
+                        in_domain=valid, original=original, replay=replay,
+                        duplicate=duplicate, mutant=mutant_result,
+                        mutant_sensitive=infected,
+                    )
+                    verdict = differential_verdict
+                    if differential_verdict.evidence_type == "OUTPUT_DIFFERENT":
+                        evidence_store.add(
+                            "OUTPUT_DIFFERENT", [original_id] if original_id else [],
+                            mutant_id=mutant.mutant_id,
+                            details={"accepted": False,
+                                     "reason": differential_verdict.reason,
+                                     "strategy": strategy,
+                                     "reach": mutant_result is not None,
+                                     "infect": infected,
+                                     "propagate": True,
+                                     "original_observation": original,
+                                     "mutant_observation": mutant_result},
+                        )
+                        if regression_assertion_valid:
+                            verdict = EvidenceGate.evaluate_candidate(
+                                in_domain=valid, original=original, replay=replay,
+                                duplicate=duplicate, mutant=mutant_result,
+                                mutant_sensitive=infected,
+                                regression_assertion_valid=True,
+                            )
+                    accepted_to_suite = verdict.evidence_type in {
+                        "REGRESSION_ORACLE_KILLED", "SPEC_ORACLE_KILLED",
+                    }
+                    telemetry.append({
+                        "event": "candidate_evaluated",
+                        "candidate_id": candidate_ids[attempt - 1],
+                        "candidate_hash": candidate_hash(case),
+                        "target_mutant_id": mutant.mutant_id,
+                        "target_decision_id": target_decision.node_id,
+                        "strategy": strategy, "canonical_input": canonical_input(case),
+                        "generated": True,
+                        "domain_verdict": "VALID" if valid else "DOMAIN_INVALID",
+                        "fixed_execution_status": original[0] if valid else "NOT_EXECUTED",
+                        "duplicate_input": duplicate,
+                        "duplicate_test_oracle": duplicate,
+                        "reached": mutant_result is not None,
+                        "infected": infected,
+                        "output_different": bool(mutant_result is not None and original != mutant_result),
+                        "assertion_created": regression_assertion_valid,
+                        "original_oracle_verdict": (
+                            "PASS" if regression_assertion_valid else
+                            "FAIL" if valid and original[0] != "return" else "NOT_CONFIRMED"
+                        ),
+                        "mutant_oracle_verdict": (
+                            "FAIL" if regression_assertion_valid else
+                            "PASS" if mutant_result is not None else "NOT_EVALUATED"
+                        ),
+                        "evidence_gate_verdict": verdict.evidence_type,
+                        "accepted_to_suite": accepted_to_suite,
+                        "rejection_reason": "" if accepted_to_suite else verdict.reason,
+                        "suite_delta": 1 if accepted_to_suite else 0,
+                        "budget_consumed": budget.candidate_executions,
+                    })
+                    candidate_pool.add(CandidateRecord(
+                        test_id=original_id, case=dict(case), source="loop_b",
+                        target_gap=mutant.mutant_id, strategy=strategy,
+                        selection_reason="surviving_guidance_mutant",
+                        attempt=attempt, consumed_budget=budget.candidate_executions,
+                        outcome=verdict.evidence_type,
+                    ))
+                    if infected:
+                        evidence_store.add(
+                            "MUTANT_SENSITIVE", [original_id], mutant_id=mutant.mutant_id,
+                            details={"strategy": strategy,
+                                     "original_predicate": mutant.original_expression,
+                                     "mutated_predicate": mutant.mutated_expression,
+                                     "xor_witness": dict(case)},
+                        )
+                    budget.progress(verdict.accepted)
+                    if verdict.evidence_type != differential_verdict.evidence_type:
+                        evidence_store.add(
+                            verdict.evidence_type, [original_id] if original_id else [],
+                            mutant_id=mutant.mutant_id,
+                            details={"accepted": verdict.accepted, "reason": verdict.reason,
+                                     "strategy": strategy, "assertion_replay": "PASS"},
+                        )
+                    elif verdict.evidence_type != "OUTPUT_DIFFERENT":
+                        evidence_store.add(verdict.evidence_type,
+                                           [original_id] if original_id else [],
+                                           mutant_id=mutant.mutant_id,
+                                           details={"accepted": verdict.accepted,
+                                                    "reason": verdict.reason,
+                                                    "strategy": strategy,
+                                                    "reach": mutant_result is not None,
+                                                    "infect": infected,
+                                                    "propagate": mutant_result is not None and original != mutant_result,
+                                                    "original_observation": original,
+                                                    "mutant_observation": mutant_result})
+                    if differential_verdict.evidence_type == "OUTPUT_DIFFERENT":
+                        test_id = original_id
+                        accepted = {**case, "__test_id": test_id, "__source": "loop_b_killing",
+                                    "__guidance_mutant": mutant.mutant_id,
+                                    "__oracle": {
+                                        "kind": "original_output_snapshot",
+                                        "expected_status": original[0],
+                                        "expected_value_repr": original[1],
+                                        "expected_exception_type": original[2],
+                                    },
+                                    "__target_evidence": {
+                                        "mutant_id": mutant.mutant_id,
+                                        "operator_id": mutant.operator_id or mutant.operator,
+                                        "decision_id": mutant.mapped_decision_id,
+                                        "condition_id": mutant.mapped_condition_id,
+                                    }}
+                        differential_accepted.append(accepted)
+                    if verdict.evidence_type in {
+                        "REGRESSION_ORACLE_KILLED", "SPEC_ORACLE_KILLED",
+                    }:
+                        oracle_accepted.append(accepted)
+                        all_generated.append(accepted)
+                        accepted_case_keys.add(case_key(case))
+                        row["accepted_test"] = case
+                        row["acceptance_strategy"] = strategy
+                        evidence["accepted_count"] += 1
+                        if verdict.evidence_type == "REGRESSION_ORACLE_KILLED":
+                            assertion = {
+                                "mutant_id": mutant.mutant_id,
+                                "test_case": dict(case),
+                                "oracle_kind": "original_output_snapshot",
+                                "expected_status": original[0],
+                                "expected_value_repr": original[1],
+                                "expected_exception_type": original[2],
+                                "original_replay": "PASS",
+                                "mutant_replay": "FAIL",
+                            }
+                            oracle_assertions.append(assertion)
+                            row["regression_assertion"] = assertion
+                        break
+            evidence["guidance"].append(row)
+
+        if guidance and all(item.get("baseline_killed") for item in evidence["guidance"]):
+            evidence["eligibility_status"] = "NO_COMPENSATION_NEEDED"
+
+        for obligation in self.parser.output_obligations:
+            required = obligation.test_case
+            covered = any(all(public_case(entry).get(key) == value for key, value in required.items())
+                          for entry in test_suite)
+            row = {**obligation.to_dict(), "case_present_before": covered, "accepted_test": None}
+            if not covered and budget.can_execute():
+                template = public_case(baseline[0]) if baseline else {}
+                case = {**template, **required}
+                budget.executed()
+                duplicate = case_key(case) in accepted_case_keys
+                valid = self.config.domain_validator.validate(json.dumps(case)).passed
+                original = outcome(original_module, case, f"{obligation.obligation_id}:original") if valid else ("", "", "")
+                original_id = str(self.execution_log[-1]["test_id"]) if valid else ""
+                replay = outcome(original_module, case, f"{obligation.obligation_id}:replay") if valid else ("", "", "")
+                verdict = EvidenceGate.evaluate_candidate(
+                    in_domain=valid, original=original, replay=replay,
+                    duplicate=duplicate, adds_state=valid and not duplicate,
+                )
+                candidate_pool.add(CandidateRecord(
+                    test_id=original_id, case=case, source="loop_b",
+                    target_gap=obligation.obligation_id, strategy="boundary",
+                    selection_reason="output_frontier", attempt=1,
+                    consumed_budget=budget.candidate_executions,
+                    outcome=verdict.evidence_type,
+                ))
+                budget.progress(verdict.accepted)
+                evidence_store.add(verdict.evidence_type, [original_id] if original_id else [],
+                                   obligation_id=obligation.obligation_id,
+                                   details={"accepted": verdict.accepted, "reason": verdict.reason})
+                if verdict.accepted:
+                    accepted = {**case, "__test_id": original_id,
+                                "__source": "loop_b_output_boundary",
+                                "__output_obligation": obligation.obligation_id}
+                    structural_evidence.append(accepted)
+                    row["accepted_test"] = case
+                else:
+                    row["skipped"] = verdict.evidence_type
+                    row["reason"] = verdict.reason
+            elif not covered:
+                row["skipped"] = budget.stop_reason
+            evidence["output_frontier"].append(row)
+
+        # Generation is complete here. Held-out mutants are loaded only by the independent evaluator.
+        differential_suite = DifferentialSuiteMerger.merge(baseline, differential_accepted)
+        oracle_suite = OracleConfirmedSuiteMerger.merge(baseline, oracle_accepted)
+        test_suite[:] = oracle_suite
+        heldout_modules: dict[str, types.ModuleType] = {}
+
+        def heldout_killed(mutant: Mutant, entry: dict[str, object], phase: str) -> bool:
+            module = heldout_modules.get(mutant.mutant_id)
+            if module is None:
+                module = self.runtime.load(source_path, mutant.source)
+                heldout_modules[mutant.mutant_id] = module
+            return differs(module, public_case(entry), f"heldout:{phase}:{mutant.mutant_id}")
+
+        evaluation_metadata = {"source_hash": manifest.source_hash,
+                               "oracle_version": self.config.oracle_version,
+                               "mutant_manifest_version": manifest.tool_version,
+                               "heldout_manifest": manifest.to_dict()}
+        differential_evaluation = IndependentEvaluator.compare(
+            baseline, differential_suite, heldout, heldout_killed,
+            metadata={**evaluation_metadata, "suite_version": "v1-differential"},
+        )
+        independent = IndependentEvaluator.compare(
+            baseline, oracle_suite, heldout, heldout_killed,
+            metadata={"source_hash": manifest.source_hash,
+                      **evaluation_metadata, "suite_version": "v1-oracle-confirmed"},
+        )
+        independent["differential_evaluation"] = differential_evaluation
+        independent["oracle_confirmed_improvement"] = independent["incremental_heldout_kills"]
+        independent["differential_improvement"] = differential_evaluation[
+            "incremental_heldout_kills"
+        ]
+        evidence["heldout"] = independent["heldout"]
+
+        evidence["enhanced_size"] = len(test_suite)
+        evidence["heldout_killed"] = independent["enhanced_heldout_kills"]
+        evidence["heldout_total"] = len(heldout)
+        evidence["budget"] = budget.snapshot()
+        evidence["budget"]["total_loop_b_executions"] = len(self.execution_log) - execution_start
+        evidence["independent_evaluation"] = independent
+        evidence["differential_suite"] = differential_suite
+        evidence["oracle_suite"] = oracle_suite
+        evidence["structural_evidence_view"] = structural_evidence
+        evidence["oracle_assertions"] = oracle_assertions
+        evidence["evidence_counts"] = {
+            evidence_type: sum(record.evidence_type == evidence_type
+                               for record in evidence_store.records)
+            for evidence_type in ("MUTANT_SENSITIVE", "STRUCTURAL_GAIN", "OUTPUT_DIFFERENT",
+                                  "REGRESSION_ORACLE_KILLED", "SPEC_ORACLE_KILLED",
+                                  "NO_NEW_EVIDENCE", "UNSUPPORTED", "ORACLE_UNKNOWN")
+        }
+        evidence["fault_revelation_count"] = (
+            evidence["evidence_counts"]["REGRESSION_ORACLE_KILLED"]
+            + evidence["evidence_counts"]["SPEC_ORACLE_KILLED"]
+        )
+        denominator = max(1, budget.candidate_executions)
+        mutant_denominator = max(1, len(guidance))
+        evidence["metrics"] = {
+            "output_difference_rate": evidence["evidence_counts"]["OUTPUT_DIFFERENT"] / denominator,
+            "regression_oracle_mutation_score": (
+                evidence["evidence_counts"]["REGRESSION_ORACLE_KILLED"] / mutant_denominator
+            ),
+            "specification_oracle_mutation_score": (
+                evidence["evidence_counts"]["SPEC_ORACLE_KILLED"] / mutant_denominator
+            ),
+        }
+        return evidence
+
+    @staticmethod
+    def _mutant_summary(mutant: Mutant, split: str) -> dict[str, object]:
+        return {"mutant_id": mutant.mutant_id, "split": split,
+                "operator": mutant.operator, "line_no": mutant.line_no,
+                "boundary_case": mutant.boundary_case,
+                "original_expression": mutant.original_expression,
+                "mutated_expression": mutant.mutated_expression,
+                "operator_id": mutant.operator_id,
+                "function_id": mutant.function_id,
+                "target_ast_node_type": mutant.target_ast_node_type,
+                "target_source_span": mutant.target_source_span,
+                "mapped_decision_id": mutant.mapped_decision_id,
+                "mapped_condition_id": mutant.mapped_condition_id,
+                "mapping_status": mutant.mapping_status,
+                "mapping_reason": mutant.mapping_reason}
 
     def _precompute_structural_infeasible(
         self,
@@ -1234,9 +1931,15 @@ class IFLOrchestrator:
         self._emit_visualization_event(
             "instrumentation_completed", 1, "instrumentation_done", total=len(conditions)
         )
-        module_name = f"_ifl_inst_{Path(str(source_path)).stem}"
-        runtime = self._load_from_string(instrumented_source, module_name)
         log = ProbeLog()
+        import ifl_mcdc.layer1.probe_injector as pi
+        pi._GLOBAL_LOG = log
+        bindings = {
+            "_ifl_probe": pi._ifl_probe,
+            "_ifl_record_decision": pi._ifl_record_decision,
+            "_ifl_probe_ifexp": pi._ifl_probe_ifexp,
+        }
+        runtime = self.runtime.load(source_path, instrumented_source, bindings)
         self._inject_probes(runtime, log)
         return decision_nodes, runtime, log
 
@@ -1258,10 +1961,27 @@ class IFLOrchestrator:
 
         test_id = f"T{uuid.uuid4().hex[:8]}"
         setattr(pi._CURRENT_TEST_ID, "value", test_id)
-        func = getattr(module, self.config.func_name)
-        result: object | None = None
-        error: str | None = None
+        self.runtime.reset(module)
         try:
+            scenario = self.runtime.build_scenario(self.config.runtime_scenario_builder, module, test_case)
+            constructor_fields = set(self.config.runtime_constructor_fields)
+            if scenario:
+                func = scenario["callable"]
+                call_args = list(scenario.get("args", []))
+                call_kwargs = dict(scenario.get("kwargs", {}))
+            elif self.config.runtime_factory:
+                factory = self.runtime.resolve(module, self.config.runtime_factory)
+                constructor_kwargs = {k: v for k, v in test_case.items() if k in constructor_fields}
+                instance = factory(**constructor_kwargs)
+                func = getattr(instance, self.config.runtime_method) if self.config.runtime_method else instance
+                if not callable(func):
+                    raise TypeError(f"runtime method {self.config.runtime_method!r} is not callable")
+                call_args = []
+                call_kwargs = {}
+            else:
+                func = self.runtime.resolve(module, self.config.func_name)
+                call_args = []
+                call_kwargs = {}
             # test_case 可能含函式簽名沒有宣告的自由變數（例如條件式引用的模組層級
             # 常數，如 THRESHOLD）。這種名字不能當關鍵字參數傳給函式——簽名沒有
             # 這個參數，多傳了 Python 會直接拋 TypeError，函式本體（跟裡面的探針）
@@ -1271,24 +1991,35 @@ class IFLOrchestrator:
             # LLM）幫它決定的候選值全部失效，永遠只會測到同一個寫死的常數。
             # 做法：把它直接覆寫成模組屬性，讓函式內部透過一般作用域規則解析到
             # 的就是這次測試選定的值。
-            sig_params = inspect.signature(func).parameters
-            call_kwargs: dict[str, object] = {}
-            for k, v in test_case.items():
-                if k in sig_params:
-                    call_kwargs[k] = v
-                elif hasattr(module, k):
-                    setattr(module, k, v)
-            result = func(**call_kwargs)
+            if not scenario:
+                sig_params = inspect.signature(func).parameters
+                for k, v in test_case.items():
+                    if k not in constructor_fields and k in sig_params:
+                        call_kwargs[k] = v
+                    elif hasattr(module, k):
+                        setattr(module, k, v)
+            value = func(*call_args, **call_kwargs)
+            if scenario and scenario.get("oracle"):
+                scenario["oracle"](value)
+            self.execution_log.append({"test_id": test_id, "status": "return",
+                                       "value_type": type(value).__name__, "value_repr": repr(value)})
         except Exception as _exc:  # noqa: BLE001  # 使用者函式可能拋出任意例外
-            pass  # 測試失敗不影響探針記錄（已在 if 前記錄）
-            error = f"{type(_exc).__name__}: {_exc}"
+            self.execution_log.append({"test_id": test_id, "status": "exception",
+                                       "exception_type": type(_exc).__name__,
+                                       "exception_message": str(_exc)})
+        finally:
+            if 'scenario' in locals() and scenario and scenario.get("cleanup"):
+                scenario["cleanup"]()
+            self.runtime.reset(module)
+        _last_exec = self.execution_log[-1]
         self._emit_visualization_event(
             "test_executed", 2, "execution",
             test_id=test_id,
             inputs={k: v for k, v in test_case.items() if not str(k).startswith("__")},
             executed_lines=log.get_lines_by_test(test_id),
-            result=result,
-            error=error,
+            result=_last_exec.get("value_repr"),
+            error=(f"{_last_exec['exception_type']}: {_last_exec['exception_message']}"
+                   if _last_exec.get("status") == "exception" else None),
         )
         return test_id
 
@@ -1328,6 +2059,7 @@ class IFLOrchestrator:
         dn: DecisionNode,
         domain_types: dict[str, str],
         domain_bounds: dict[str, list[int]] | None = None,
+        domain_values: dict[str, list[object]] | None = None,
     ) -> dict[str, object]:
         """為決策節點的所有變數生成隨機值。
 
@@ -1345,23 +2077,26 @@ class IFLOrchestrator:
                 if var_name in seen:
                     continue
                 seen.add(var_name)
-                var_type = domain_types.get(var_name, "int")
-                if var_type == "bool":
-                    test[var_name] = cls._random_bool(var_name, domain_bounds)
-                else:
-                    bounds = (domain_bounds or {}).get(var_name, [0, 130])
-                    test[var_name] = random.randint(bounds[0], bounds[1])
+                test[var_name] = cls._random_value(var_name, domain_types, domain_bounds, domain_values)
         # 補充生成 domain_types 中其餘的函數參數（避免呼叫時缺少必要參數）
         for var_name, var_type in domain_types.items():
             if var_name in seen:
                 continue
             seen.add(var_name)
-            if var_type == "bool":
-                test[var_name] = cls._random_bool(var_name, domain_bounds)
-            else:
-                bounds = (domain_bounds or {}).get(var_name, [0, 130])
-                test[var_name] = random.randint(bounds[0], bounds[1])
+            test[var_name] = cls._random_value(var_name, domain_types, domain_bounds, domain_values)
         return test
+
+    @classmethod
+    def _random_value(cls, var_name: str, domain_types: dict[str, str],
+                      domain_bounds: dict[str, list[int]] | None,
+                      domain_values: dict[str, list[object]] | None) -> object:
+        values = (domain_values or {}).get(var_name)
+        if values:
+            return random.choice(values)
+        if domain_types.get(var_name, "int") == "bool":
+            return cls._random_bool(var_name, domain_bounds)
+        bounds = (domain_bounds or {}).get(var_name, [0, 130])
+        return random.randint(bounds[0], bounds[1])
 
     _SMALL_DOMAIN_WIDTH = 20
     # 耦合變數群組裡，域寬度 <= 這個門檻的變數視為「可窮舉」，改用依賴關係表格
@@ -1541,6 +2276,7 @@ class IFLOrchestrator:
         case: dict[str, object],
         domain_types: dict[str, str],
         domain_bounds: dict[str, list[int]] | None,
+        domain_values: dict[str, list[object]] | None = None,
     ) -> dict[str, object]:
         """補全 LLM 輸出中缺少的函數參數。
 
@@ -1552,11 +2288,9 @@ class IFLOrchestrator:
         for var_name, var_type in (domain_types or {}).items():
             if var_name in result:
                 continue
-            if var_type == "bool":
-                result[var_name] = IFLOrchestrator._random_bool(var_name, domain_bounds)
-            else:
-                bounds = (domain_bounds or {}).get(var_name, [0, 130])
-                result[var_name] = random.randint(bounds[0], bounds[1])
+            result[var_name] = IFLOrchestrator._random_value(
+                var_name, domain_types, domain_bounds, domain_values
+            )
         return result
 
     @staticmethod

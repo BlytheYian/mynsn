@@ -1,0 +1,70 @@
+{
+  "subject": {
+    "name": "six_way_gate",
+    "domains": {
+      "a": [
+        false,
+        true
+      ],
+      "b": [
+        false,
+        true
+      ],
+      "c": [
+        false,
+        true
+      ],
+      "d": [
+        false,
+        true
+      ],
+      "e": [
+        false,
+        true
+      ],
+      "f": [
+        false,
+        true
+      ]
+    },
+    "exceptions": [],
+    "source": "def target(a, b, c, d, e, f):\n    if a and b and c and d and e and f:\n        return 1\n    return 0\n"
+  },
+  "seed": 7,
+  "source_path": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\artifacts\\source_six_way_gate.py",
+  "signature": "target(a, b, c, d, e, f)",
+  "domain_types": {
+    "a": "bool",
+    "b": "bool",
+    "c": "bool",
+    "d": "bool",
+    "e": "bool",
+    "f": "bool"
+  },
+  "domain_bounds": {
+    "a": [
+      0,
+      1
+    ],
+    "b": [
+      0,
+      1
+    ],
+    "c": [
+      0,
+      1
+    ],
+    "d": [
+      0,
+      1
+    ],
+    "e": [
+      0,
+      1
+    ],
+    "f": [
+      0,
+      1
+    ]
+  }
+}

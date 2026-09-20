@@ -1,0 +1,14 @@
+{
+  "question": "Did Loop A generate but reject tests that LLM-only retained because they added no MC/DC obligation?",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "answer": null,
+  "reason": "The frozen outputs retain Loop A aggregate candidate counts and accepted-suite hashes, but not Loop A rejected candidate inputs, rejection reasons, or candidate-to-suite identities.",
+  "available_evidence": {
+    "loop_a_candidate_counts": true,
+    "loop_a_suite_hashes": true,
+    "loop_a_rejected_inputs": false,
+    "loop_a_rejection_reasons": false,
+    "llm_only_suite_inputs": false
+  },
+  "rerun_performed": false
+}

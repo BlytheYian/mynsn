@@ -1,0 +1,6775 @@
+{
+  "sources": {
+    "threshold:original": "def target(x):\n    if x > 2:\n        return 10\n    return 0\n",
+    "threshold:M1": "def target(x):\n    if x >= 2:\n        return 10\n    return 0",
+    "threshold:M2": "def target(x):\n    if x <= 2:\n        return 10\n    return 0",
+    "masked_value:original": "def target(x, expose):\n    if x > 2:\n        value = 10\n    else:\n        value = 5\n    if expose:\n        return value\n    return 0\n",
+    "masked_value:M1": "def target(x, expose):\n    if x >= 2:\n        value = 10\n    else:\n        value = 5\n    if expose:\n        return value\n    return 0",
+    "masked_value:M2": "def target(x, expose):\n    if x <= 2:\n        value = 10\n    else:\n        value = 5\n    if expose:\n        return value\n    return 0",
+    "masked_value:M3": "def target(x, expose):\n    if x > 2:\n        value = 10\n    else:\n        value = 5\n    if not expose:\n        return value\n    return 0",
+    "nested_return:original": "def target(x, y):\n    if x < 0:\n        return -1\n    if x > 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y\n",
+    "nested_return:M1": "def target(x, y):\n    if x <= 0:\n        return -1\n    if x > 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y",
+    "nested_return:M2": "def target(x, y):\n    if x >= 0:\n        return -1\n    if x > 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y",
+    "nested_return:M3": "def target(x, y):\n    if x < 0:\n        return -1\n    if x >= 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y",
+    "nested_return:M4": "def target(x, y):\n    if x < 0:\n        return -1\n    if x <= 2:\n        if y >= 1:\n            return x + y\n        return 20\n    return y",
+    "nested_return:M5": "def target(x, y):\n    if x < 0:\n        return -1\n    if x > 2:\n        if y > 1:\n            return x + y\n        return 20\n    return y",
+    "nested_return:M6": "def target(x, y):\n    if x < 0:\n        return -1\n    if x > 2:\n        if y < 1:\n            return x + y\n        return 20\n    return y",
+    "and_or:original": "def target(x, enabled, override):\n    if (x > 2 and enabled) or override:\n        return 1\n    return 0\n",
+    "and_or:M1": "def target(x, enabled, override):\n    if (x > 2 and enabled) and override:\n        return 1\n    return 0",
+    "and_or:M2": "def target(x, enabled, override):\n    if (x > 2 or enabled) or override:\n        return 1\n    return 0",
+    "and_or:M3": "def target(x, enabled, override):\n    if x > 2 and enabled or not override:\n        return 1\n    return 0",
+    "and_or:M4": "def target(x, enabled, override):\n    if x >= 2 and enabled or override:\n        return 1\n    return 0",
+    "and_or:M5": "def target(x, enabled, override):\n    if x <= 2 and enabled or override:\n        return 1\n    return 0",
+    "and_or:M6": "def target(x, enabled, override):\n    if x > 2 and (not enabled) or override:\n        return 1\n    return 0",
+    "local_arithmetic:original": "def target(x, mode):\n    shifted = x * 2 + 1\n    if shifted >= 5:\n        result = shifted\n    else:\n        result = -shifted\n    if mode:\n        return result\n    return 0\n",
+    "local_arithmetic:M1": "def target(x, mode):\n    shifted = x * 2 + 1\n    if shifted > 5:\n        result = shifted\n    else:\n        result = -shifted\n    if mode:\n        return result\n    return 0",
+    "local_arithmetic:M2": "def target(x, mode):\n    shifted = x * 2 + 1\n    if shifted < 5:\n        result = shifted\n    else:\n        result = -shifted\n    if mode:\n        return result\n    return 0",
+    "local_arithmetic:M3": "def target(x, mode):\n    shifted = x * 2 + 1\n    if shifted >= 5:\n        result = shifted\n    else:\n        result = -shifted\n    if not mode:\n        return result\n    return 0",
+    "bounded_loop:original": "def target(n, cap):\n    i = 0\n    total = 0\n    while i < n:\n        if i >= cap:\n            return total\n        total += i\n        i += 1\n    return total\n",
+    "bounded_loop:M1": "def target(n, cap):\n    i = 0\n    total = 0\n    while i <= n:\n        if i >= cap:\n            return total\n        total += i\n        i += 1\n    return total",
+    "bounded_loop:M2": "def target(n, cap):\n    i = 0\n    total = 0\n    while i >= n:\n        if i >= cap:\n            return total\n        total += i\n        i += 1\n    return total",
+    "bounded_loop:M3": "def target(n, cap):\n    i = 0\n    total = 0\n    while i < n:\n        if i > cap:\n            return total\n        total += i\n        i += 1\n    return total",
+    "bounded_loop:M4": "def target(n, cap):\n    i = 0\n    total = 0\n    while i < n:\n        if i < cap:\n            return total\n        total += i\n        i += 1\n    return total",
+    "guarded_division:original": "def target(x):\n    if x != 0 and 10 / x > 2:\n        return 1\n    return 0\n",
+    "guarded_division:M1": "def target(x):\n    if x != 0 or 10 / x > 2:\n        return 1\n    return 0",
+    "guarded_division:M2": "def target(x):\n    if x == 0 and 10 / x > 2:\n        return 1\n    return 0",
+    "guarded_division:M3": "def target(x):\n    if x != 0 and 10 / x >= 2:\n        return 1\n    return 0",
+    "guarded_division:M4": "def target(x):\n    if x != 0 and 10 / x <= 2:\n        return 1\n    return 0",
+    "string_rules:original": "def target(text, enabled):\n    if text == 'quit':\n        return -1\n    if len(text) > 2 and enabled:\n        return len(text)\n    return 0\n",
+    "string_rules:M1": "def target(text, enabled):\n    if text != 'quit':\n        return -1\n    if len(text) > 2 and enabled:\n        return len(text)\n    return 0",
+    "string_rules:M2": "def target(text, enabled):\n    if text == 'quit':\n        return -1\n    if len(text) > 2 or enabled:\n        return len(text)\n    return 0",
+    "string_rules:M3": "def target(text, enabled):\n    if text == 'quit':\n        return -1\n    if len(text) >= 2 and enabled:\n        return len(text)\n    return 0",
+    "string_rules:M4": "def target(text, enabled):\n    if text == 'quit':\n        return -1\n    if len(text) <= 2 and enabled:\n        return len(text)\n    return 0",
+    "string_rules:M5": "def target(text, enabled):\n    if text == 'quit':\n        return -1\n    if len(text) > 2 and (not enabled):\n        return len(text)\n    return 0",
+    "finite_float:original": "def target(x, enabled):\n    if x >= 0.5:\n        value = 2\n    else:\n        value = 1\n    if enabled:\n        return value\n    return 0\n",
+    "finite_float:M1": "def target(x, enabled):\n    if x > 0.5:\n        value = 2\n    else:\n        value = 1\n    if enabled:\n        return value\n    return 0",
+    "finite_float:M2": "def target(x, enabled):\n    if x < 0.5:\n        value = 2\n    else:\n        value = 1\n    if enabled:\n        return value\n    return 0",
+    "finite_float:M3": "def target(x, enabled):\n    if x >= 0.5:\n        value = 2\n    else:\n        value = 1\n    if not enabled:\n        return value\n    return 0",
+    "list_rules:original": "def target(items, enabled):\n    if len(items) > 1:\n        if enabled:\n            return sum(items)\n        return len(items)\n    return 0\n",
+    "list_rules:M1": "def target(items, enabled):\n    if len(items) >= 1:\n        if enabled:\n            return sum(items)\n        return len(items)\n    return 0",
+    "list_rules:M2": "def target(items, enabled):\n    if len(items) <= 1:\n        if enabled:\n            return sum(items)\n        return len(items)\n    return 0",
+    "list_rules:M3": "def target(items, enabled):\n    if len(items) > 1:\n        if not enabled:\n            return sum(items)\n        return len(items)\n    return 0",
+    "helper_call:original": "def helper(x):\n    if x > 2:\n        return 10\n    return 5\n\ndef target(x, enabled):\n    value = helper(x)\n    if enabled:\n        return value\n    return 0\n",
+    "helper_call:M1": "def helper(x):\n    if x >= 2:\n        return 10\n    return 5\n\ndef target(x, enabled):\n    value = helper(x)\n    if enabled:\n        return value\n    return 0",
+    "helper_call:M2": "def helper(x):\n    if x <= 2:\n        return 10\n    return 5\n\ndef target(x, enabled):\n    value = helper(x)\n    if enabled:\n        return value\n    return 0",
+    "helper_call:M3": "def helper(x):\n    if x > 2:\n        return 10\n    return 5\n\ndef target(x, enabled):\n    value = helper(x)\n    if not enabled:\n        return value\n    return 0",
+    "declared_exception:original": "def target(x):\n    if x < 0:\n        raise ValueError('negative')\n    if x >= 2:\n        return x * 2\n    return x\n",
+    "declared_exception:M1": "def target(x):\n    if x <= 0:\n        raise ValueError('negative')\n    if x >= 2:\n        return x * 2\n    return x",
+    "declared_exception:M2": "def target(x):\n    if x >= 0:\n        raise ValueError('negative')\n    if x >= 2:\n        return x * 2\n    return x",
+    "declared_exception:M3": "def target(x):\n    if x < 0:\n        raise ValueError('negative')\n    if x > 2:\n        return x * 2\n    return x",
+    "declared_exception:M4": "def target(x):\n    if x < 0:\n        raise ValueError('negative')\n    if x < 2:\n        return x * 2\n    return x"
+  },
+  "cases": [
+    {
+      "id": "threshold:original:1",
+      "source": "threshold:original",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "threshold:original:5",
+      "source": "threshold:original",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "threshold:original:9",
+      "source": "threshold:original",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:original:10",
+      "source": "threshold:original",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M1:1",
+      "source": "threshold:M1",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "threshold:M1:5",
+      "source": "threshold:M1",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M1:9",
+      "source": "threshold:M1",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M1:10",
+      "source": "threshold:M1",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M2:1",
+      "source": "threshold:M2",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M2:5",
+      "source": "threshold:M2",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "threshold:M2:9",
+      "source": "threshold:M2",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "threshold:M2:10",
+      "source": "threshold:M2",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:original:2",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": -2,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:original:5",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": -1,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:original:7",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 0,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:original:11",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 2,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:original:13",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 3,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:original:14",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 4,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:original:17",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 5,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:original:20",
+      "source": "masked_value:original",
+      "inputs": {
+        "x": 7,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M1:2",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": -2,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M1:5",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": -1,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:M1:7",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 0,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:M1:11",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 2,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M1:13",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 3,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M1:14",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 4,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M1:17",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 5,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M1:20",
+      "source": "masked_value:M1",
+      "inputs": {
+        "x": 7,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M2:2",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": -2,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M2:5",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": -1,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M2:7",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 0,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M2:11",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 2,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M2:13",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 3,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:M2:14",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 4,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M2:17",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 5,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:M2:20",
+      "source": "masked_value:M2",
+      "inputs": {
+        "x": 7,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:2",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": -2,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "masked_value:M3:5",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": -1,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:7",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 0,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:11",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 2,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:13",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 3,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:14",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 4,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "masked_value:M3:17",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 5,
+        "expose": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "masked_value:M3:20",
+      "source": "masked_value:M3",
+      "inputs": {
+        "x": 7,
+        "expose": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "nested_return:original:0",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:original:11",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:original:21",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:original:22",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:original:23",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "nested_return:original:24",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:original:45",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:original:51",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:original:56",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:original:57",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:original:66",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    },
+    {
+      "id": "nested_return:original:69",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "nested_return:original:73",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      }
+    },
+    {
+      "id": "nested_return:original:76",
+      "source": "nested_return:original",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "nested_return:M1:0",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:11",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:21",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:22",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:23",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:24",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M1:45",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M1:51",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M1:56",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M1:57",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M1:66",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    },
+    {
+      "id": "nested_return:M1:69",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "nested_return:M1:73",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      }
+    },
+    {
+      "id": "nested_return:M1:76",
+      "source": "nested_return:M1",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "nested_return:M2:0",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:M2:11",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "nested_return:M2:21",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:22",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:23",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:24",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:45",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:51",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:56",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:57",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:66",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:69",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:73",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M2:76",
+      "source": "nested_return:M2",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M3:0",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M3:11",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M3:21",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:M3:22",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M3:23",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "nested_return:M3:24",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M3:45",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M3:51",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M3:56",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M3:57",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M3:66",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    },
+    {
+      "id": "nested_return:M3:69",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "nested_return:M3:73",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 8
+      }
+    },
+    {
+      "id": "nested_return:M3:76",
+      "source": "nested_return:M3",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "nested_return:M4:0",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M4:11",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M4:21",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M4:22",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M4:23",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M4:24",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M4:45",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M4:51",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "nested_return:M4:56",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:M4:57",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M4:66",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M4:69",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M4:73",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M4:76",
+      "source": "nested_return:M4",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M5:0",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M5:11",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M5:21",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:M5:22",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M5:23",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "nested_return:M5:24",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M5:45",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:51",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:56",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:57",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:66",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:69",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "nested_return:M5:73",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M5:76",
+      "source": "nested_return:M5",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "nested_return:M6:0",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": -3,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M6:11",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M6:21",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "nested_return:M6:22",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "nested_return:M6:23",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 0,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "nested_return:M6:24",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 0,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "nested_return:M6:45",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 3,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M6:51",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 4,
+        "y": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M6:56",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "nested_return:M6:57",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "nested_return:M6:66",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 6,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M6:69",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 6,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M6:73",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 7,
+        "y": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "nested_return:M6:76",
+      "source": "nested_return:M6",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      }
+    },
+    {
+      "id": "and_or:original:0",
+      "source": "and_or:original",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:14",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:15",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:original:16",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:21",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:original:22",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:24",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:28",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:36",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:original:38",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:original:42",
+      "source": "and_or:original",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M1:0",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:14",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:15",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:16",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:21",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:22",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:24",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:28",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:36",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:38",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M1:42",
+      "source": "and_or:M1",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M2:0",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M2:14",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:15",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:16",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M2:21",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:22",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:24",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:28",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:36",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:38",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M2:42",
+      "source": "and_or:M2",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:0",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:14",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:15",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M3:16",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:21",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M3:22",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:24",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:28",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:36",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:38",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M3:42",
+      "source": "and_or:M3",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M4:0",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:14",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:15",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M4:16",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:21",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M4:22",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M4:24",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:28",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:36",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M4:38",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M4:42",
+      "source": "and_or:M4",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M5:0",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:14",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M5:15",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M5:16",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:21",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M5:22",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M5:24",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:28",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:36",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:38",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M5:42",
+      "source": "and_or:M5",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:0",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": -3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:14",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:15",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 0,
+        "enabled": true,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M6:16",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 1,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:21",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 2,
+        "enabled": false,
+        "override": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M6:22",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 2,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:24",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 3,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M6:28",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 4,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M6:36",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 6,
+        "enabled": false,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "and_or:M6:38",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 6,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "and_or:M6:42",
+      "source": "and_or:M6",
+      "inputs": {
+        "x": 7,
+        "enabled": true,
+        "override": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:original:2",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": -2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:original:5",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": -1,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "local_arithmetic:original:7",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 0,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "local_arithmetic:original:10",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:original:11",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 2,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "local_arithmetic:original:13",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 3,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    },
+    {
+      "id": "local_arithmetic:original:14",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 4,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:original:17",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 5,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "local_arithmetic:original:20",
+      "source": "local_arithmetic:original",
+      "inputs": {
+        "x": 7,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:2",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": -2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:5",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": -1,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:7",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 0,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:10",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:11",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 2,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -5
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:13",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 3,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:14",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 4,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:17",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 5,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      }
+    },
+    {
+      "id": "local_arithmetic:M1:20",
+      "source": "local_arithmetic:M1",
+      "inputs": {
+        "x": 7,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:2",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": -2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:5",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": -1,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:7",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 0,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:10",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:11",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 2,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -5
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:13",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 3,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -7
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:14",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 4,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:17",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 5,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -11
+      }
+    },
+    {
+      "id": "local_arithmetic:M2:20",
+      "source": "local_arithmetic:M2",
+      "inputs": {
+        "x": 7,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:2",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": -2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:5",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": -1,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:7",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 0,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:10",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 2,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:11",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 2,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:13",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 3,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:14",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 4,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 9
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:17",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 5,
+        "mode": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "local_arithmetic:M3:20",
+      "source": "local_arithmetic:M3",
+      "inputs": {
+        "x": 7,
+        "mode": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 15
+      }
+    },
+    {
+      "id": "bounded_loop:original:4",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 0,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:6",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 1,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:7",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 1,
+        "cap": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:15",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 3,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:20",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 4,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:26",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 5,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:29",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 5,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:original:31",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 6,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:original:34",
+      "source": "bounded_loop:original",
+      "inputs": {
+        "n": 6,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:M1:4",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 0,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:6",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 1,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:7",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 1,
+        "cap": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "bounded_loop:M1:15",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 3,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:20",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 4,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:26",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 5,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:29",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 5,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:M1:31",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 6,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M1:34",
+      "source": "bounded_loop:M1",
+      "inputs": {
+        "n": 6,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:M2:4",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 0,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:M2:6",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 1,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:7",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 1,
+        "cap": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:15",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 3,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:20",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 4,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:26",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 5,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:29",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 5,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:31",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 6,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M2:34",
+      "source": "bounded_loop:M2",
+      "inputs": {
+        "n": 6,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:4",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 0,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:6",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 1,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:7",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 1,
+        "cap": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:15",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 3,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:20",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 4,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M3:26",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 5,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "bounded_loop:M3:29",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 5,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "bounded_loop:M3:31",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 6,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "bounded_loop:M3:34",
+      "source": "bounded_loop:M3",
+      "inputs": {
+        "n": 6,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "bounded_loop:M4:4",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 0,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:6",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 1,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:7",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 1,
+        "cap": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:15",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 3,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "bounded_loop:M4:20",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 4,
+        "cap": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "bounded_loop:M4:26",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 5,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:29",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 5,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:31",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 6,
+        "cap": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "bounded_loop:M4:34",
+      "source": "bounded_loop:M4",
+      "inputs": {
+        "n": 6,
+        "cap": 4
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:original:1",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:original:4",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:original:5",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:original:6",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:original:8",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": 5
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:original:9",
+      "source": "guarded_division:original",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M1:1",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M1:4",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M1:5",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M1:6",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M1:8",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": 5
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M1:9",
+      "source": "guarded_division:M1",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M2:1",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M2:4",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M2:5",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M2:6",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M2:8",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": 5
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M2:9",
+      "source": "guarded_division:M2",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M3:1",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M3:4",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M3:5",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M3:6",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M3:8",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": 5
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M3:9",
+      "source": "guarded_division:M3",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M4:1",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M4:4",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": 1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M4:5",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M4:6",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": 3
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "guarded_division:M4:8",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": 5
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "guarded_division:M4:9",
+      "source": "guarded_division:M4",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "string_rules:original:1",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:original:3",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:original:5",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:original:6",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:original:7",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "string_rules:original:8",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:original:9",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:original:10",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:original:11",
+      "source": "string_rules:original",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M1:1",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:3",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:5",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:6",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:7",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:8",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M1:9",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M1:10",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M1:11",
+      "source": "string_rules:M1",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M2:1",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M2:3",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "string_rules:M2:5",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "string_rules:M2:6",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "string_rules:M2:7",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "string_rules:M2:8",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M2:9",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M2:10",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M2:11",
+      "source": "string_rules:M2",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M3:1",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M3:3",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M3:5",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "string_rules:M3:6",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M3:7",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "string_rules:M3:8",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M3:9",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M3:10",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M3:11",
+      "source": "string_rules:M3",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M4:1",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M4:3",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "string_rules:M4:5",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "string_rules:M4:6",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M4:7",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M4:8",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M4:9",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M4:10",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M4:11",
+      "source": "string_rules:M4",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M5:1",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M5:3",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "a",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M5:5",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "ab",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M5:6",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "abc",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "string_rules:M5:7",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "abc",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "string_rules:M5:8",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "quit",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M5:9",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "quit",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "string_rules:M5:10",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "abcd",
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "string_rules:M5:11",
+      "source": "string_rules:M5",
+      "inputs": {
+        "text": "abcd",
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:original:3",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:original:4",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.25,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:original:5",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.25,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:original:7",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:original:8",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.75,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:original:9",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 0.75,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:original:11",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 1.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:original:12",
+      "source": "finite_float:original",
+      "inputs": {
+        "x": 2.0,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M1:3",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M1:4",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.25,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M1:5",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.25,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M1:7",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M1:8",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.75,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M1:9",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 0.75,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:M1:11",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 1.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:M1:12",
+      "source": "finite_float:M1",
+      "inputs": {
+        "x": 2.0,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M2:3",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:M2:4",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.25,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M2:5",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.25,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:M2:7",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M2:8",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.75,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M2:9",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 0.75,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M2:11",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 1.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M2:12",
+      "source": "finite_float:M2",
+      "inputs": {
+        "x": 2.0,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:3",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:4",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.25,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "finite_float:M3:5",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.25,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:7",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:8",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.75,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "finite_float:M3:9",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 0.75,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:11",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 1.0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "finite_float:M3:12",
+      "source": "finite_float:M3",
+      "inputs": {
+        "x": 2.0,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "list_rules:original:1",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:original:3",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          0
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:original:4",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:original:5",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:original:6",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "list_rules:original:7",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "list_rules:original:9",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          -1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:original:10",
+      "source": "list_rules:original",
+      "inputs": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "list_rules:M1:1",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M1:3",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          0
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M1:4",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:M1:5",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:M1:6",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "list_rules:M1:7",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "list_rules:M1:9",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          -1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:M1:10",
+      "source": "list_rules:M1",
+      "inputs": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "list_rules:M2:1",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M2:3",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          0
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M2:4",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:M2:5",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 1
+      }
+    },
+    {
+      "id": "list_rules:M2:6",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M2:7",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M2:9",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          -1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M2:10",
+      "source": "list_rules:M2",
+      "inputs": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M3:1",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M3:3",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          0
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M3:4",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M3:5",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          1
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "list_rules:M3:6",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 3
+      }
+    },
+    {
+      "id": "list_rules:M3:7",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "list_rules:M3:9",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          -1,
+          2
+        ],
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "list_rules:M3:10",
+      "source": "list_rules:M3",
+      "inputs": {
+        "items": [
+          1,
+          2,
+          3
+        ],
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "helper_call:original:2",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": -2,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:original:5",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": -1,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:original:7",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:original:11",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 2,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:original:13",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 3,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:original:14",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 4,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:original:17",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:original:20",
+      "source": "helper_call:original",
+      "inputs": {
+        "x": 7,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M1:2",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": -2,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M1:5",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": -1,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:M1:7",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:M1:11",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 2,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M1:13",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 3,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M1:14",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 4,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M1:17",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M1:20",
+      "source": "helper_call:M1",
+      "inputs": {
+        "x": 7,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M2:2",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": -2,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M2:5",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": -1,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M2:7",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M2:11",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 2,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M2:13",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 3,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:M2:14",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 4,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M2:17",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:M2:20",
+      "source": "helper_call:M2",
+      "inputs": {
+        "x": 7,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:2",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": -2,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 5
+      }
+    },
+    {
+      "id": "helper_call:M3:5",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": -1,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:7",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 0,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:11",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 2,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:13",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 3,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:14",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 4,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "helper_call:M3:17",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 5,
+        "enabled": true
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "helper_call:M3:20",
+      "source": "helper_call:M3",
+      "inputs": {
+        "x": 7,
+        "enabled": false
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 10
+      }
+    },
+    {
+      "id": "declared_exception:original:1",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:original:2",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": -1
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:original:3",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "declared_exception:original:5",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "declared_exception:original:9",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 12
+      }
+    },
+    {
+      "id": "declared_exception:original:10",
+      "source": "declared_exception:original",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 14
+      }
+    },
+    {
+      "id": "declared_exception:M1:1",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M1:2",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": -1
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M1:3",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": 0
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M1:5",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      }
+    },
+    {
+      "id": "declared_exception:M1:9",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 12
+      }
+    },
+    {
+      "id": "declared_exception:M1:10",
+      "source": "declared_exception:M1",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 14
+      }
+    },
+    {
+      "id": "declared_exception:M2:1",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      }
+    },
+    {
+      "id": "declared_exception:M2:2",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": -1
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      }
+    },
+    {
+      "id": "declared_exception:M2:3",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": 0
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M2:5",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M2:9",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M2:10",
+      "source": "declared_exception:M2",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M3:1",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M3:2",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": -1
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M3:3",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "declared_exception:M3:5",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "declared_exception:M3:9",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 12
+      }
+    },
+    {
+      "id": "declared_exception:M3:10",
+      "source": "declared_exception:M3",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 14
+      }
+    },
+    {
+      "id": "declared_exception:M4:1",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": -2
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M4:2",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": -1
+      },
+      "expected": {
+        "status": "exception",
+        "type": "ValueError",
+        "message": "negative"
+      }
+    },
+    {
+      "id": "declared_exception:M4:3",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": 0
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 0
+      }
+    },
+    {
+      "id": "declared_exception:M4:5",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": 2
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      }
+    },
+    {
+      "id": "declared_exception:M4:9",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": 6
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 6
+      }
+    },
+    {
+      "id": "declared_exception:M4:10",
+      "source": "declared_exception:M4",
+      "inputs": {
+        "x": 7
+      },
+      "expected": {
+        "status": "return",
+        "type": "int",
+        "value": 7
+      }
+    }
+  ]
+}

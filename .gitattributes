@@ -1,0 +1,5 @@
+/ifl_mcdc/layer2/evidence_gate.py text eol=lf
+/ifl_mcdc/layer2/mutation_feedback.py text eol=lf
+/validation/ifl_integration/mutation_feedback_development.py text eol=lf
+/validation/ifl_integration/mutation_feedback_worker.py text eol=lf
+/validation/ifl_integration/artifacts/loop_b_v2_retrospective_rebuild/sources/*.py text eol=lf

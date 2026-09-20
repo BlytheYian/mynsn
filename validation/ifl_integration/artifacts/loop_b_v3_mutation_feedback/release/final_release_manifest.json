@@ -1,0 +1,142 @@
+{
+  "release": "IFL-Test v3.0",
+  "status": "RELEASED",
+  "release_commit": "059d817eb4ec68075cbaaaa2811a4b1b1ad08096",
+  "release_tag": "ifl-test-v3.0",
+  "method_scope": "development/retrospective; no new Historical Bug Pilot",
+  "frozen_method_manifest_hash": "b1e17b2a2f14f591825d64a7d60052d02c7daeb5d82baecd40a85e0e067a5698",
+  "mutant_split_manifest_hash": "585aea383c77f3bc254dad8da4b172e25d74c028f66d2047baca778c15b56e9e",
+  "source_inventory_hash": "452ca5ca3b843fe4200f42ea927727784515a2a4fc179ef5c8f59373777cbe9a",
+  "source_hashes": {
+    "ifl_mcdc/evaluation.py": "c2c330774c73ca3264c4be43eebdad156602f64a7499ac73e62650e80da3a238",
+    "ifl_mcdc/layer1/ast_parser.py": "c8bb81917b3a200075650b9f7e5a7f3f4ecbbf50c21c1cd0f2dc20e5fc20265e",
+    "ifl_mcdc/layer2/candidate_planner.py": "365919b75ab2cef6fd8d2f594cc5fb0c9d2cd6c1bbac42655d055d3ee397792a",
+    "ifl_mcdc/layer2/evidence_gate.py": "c21201a06d9edba9394892538e0afb88bf51cb31528efd3a440d5754480beec0",
+    "ifl_mcdc/layer2/mutation_feedback.py": "5172da2d9ad3f674cdf254376764fa828a6957a0b4daa1b9b2850c5fa2afcb0e",
+    "ifl_mcdc/layer2/mutation_loop.py": "7fb38c2a2be4796f95fb2a5dbc5de4b8e4a0feaa939d86638102285e5f9eead8",
+    "ifl_mcdc/layer2/predicate_operators.py": "302637a6205cef14c9c23fbc177673b3d9c2a68e976a963084d5e96f58bf69d1",
+    "ifl_mcdc/models/decision_node.py": "331b0bc7c6af86ebbac6c887889b8e37cc50030bad01dcd432831fa5538a64d5",
+    "ifl_mcdc/orchestrator.py": "6cd97832ed4e58b2fdad45a794a3c041eda2d88457f3de27a41178833f27be2c",
+    "validation/ifl_integration/mutation_feedback_development.py": "40cc3e50ed960aff1a6d312389b72bf32ac9631b025e5ea45b0fae3e184d2725",
+    "validation/ifl_integration/mutation_feedback_final_analysis.py": "0a72b7fedb9956879069644e0d4efd25565cfb3eebcecc291af497065e00d332",
+    "validation/ifl_integration/mutation_feedback_paper_tables.py": "fae0eeb3a12132de8a9d2ac9183e6a0616cad5023ad5a5a51eeba8c3338e249c",
+    "validation/ifl_integration/mutation_feedback_synthetic.py": "9dfb10cef4b4bf7c60bd3ae8ee64c68a54d84950c8a11e8b484159ba540628f2",
+    "validation/ifl_integration/mutation_feedback_worker.py": "d059f7319f56274d5639c46dc6e0454de4f3e9dbb5dc8085a01d21adcb2e02b7",
+    "validation/ifl_integration/release_v3.py": "de067d5ccc975a780c2ba8da4099e9ea44bb10ecf7e9df6ce13c460f09fb92cb",
+    "validation/ifl_integration/test_mutation_feedback_v3.py": "a58690863965e6c00f64d6e6bfbee692794f37f9e17b411ba95398603e078e1c"
+  },
+  "release_document_hashes": {
+    "final_mutation_tables.md": "9ac04c234c1cc27bd8a76bfee2015077ad30bb1abec112954fc0adbe48a3504b",
+    "final_claims.md": "b4f47b7e7c0b80de47908cf5656c607f148fd244f73e3ec0161d1f269e891543",
+    "final_limitations.md": "ff210575da272cb16b979b07107eb93eed87b8eb642a91bc2204216bc2f9ff3d",
+    "final_demo_scenario.md": "8cbd0f1326f110ebe378aa985e86c6a85ff355b46a9a212828d9ef5e1226fd91"
+  },
+  "result_checksums": {
+    "synthetic": {
+      "path": "validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/synthetic/result_checksums.sha256.json",
+      "sha256": "c89994cf5bea6875139d84c9f34ba1d9e0ab43730ebb1e8a8b82f41f55ee993d"
+    },
+    "development_evaluation": {
+      "path": "validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/development_evaluation_final_retry1/result_checksums.sha256.json",
+      "sha256": "e5b7b2f318a84e4fd3c13b9f0bb0ed9e7931fefb16d970ecfd3791ea050a9743"
+    },
+    "final_analysis": {
+      "path": "validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/final_analysis/result_checksums.sha256.json",
+      "sha256": "2e142c4ffd2fe121f16e76707c4604e582fee13318f3c3b8dbdaa092bddc8c7c"
+    },
+    "paper_table_analysis": {
+      "path": "validation/ifl_integration/artifacts/loop_b_v3_mutation_feedback/paper_table_analysis/result_checksums.sha256.json",
+      "sha256": "bf9c81462df07c9b3aefefbd83a2bf8a3e807ba97e667a4892e4ee2873c60e0a"
+    }
+  },
+  "prompt_hashes": {
+    "first_attempt_task_sha256": "1eeae32edcacbdacba7b8911d6ee767abe32e899d25b248cb39d9c4a5b6f7b30",
+    "later_attempt_task_sha256": "dea38dfa1f6a060a6431583d13779bc3dd80636e2c1b0a5124d290f5910d2edc",
+    "envelope_sha256": "03c116dc9f8a9692293a62e339d3f79bdfb9aa4e588b36067724b920fd422665",
+    "response_schema_sha256": "df8e0e89bb4333d69a4f8ef12c60479494669897cefd46ac64ce0c96c8babbad",
+    "frozen_prompt_records_sha256": "17eeb6875eb92e55ae7290982bd7f22d1a2075484b73c3149ef3b673cff003da"
+  },
+  "model_config": {
+    "model": "gpt-4.1-mini",
+    "temperature": 0.0,
+    "candidate_budget": 8,
+    "accepted_test_budget": 3,
+    "per_test_timeout_seconds": 45,
+    "oracle": "original-output-snapshot-v1; Original PASS / target mutant FAIL",
+    "seeds": [
+      7,
+      19,
+      43
+    ],
+    "methods": [
+      "random_augmentation",
+      "boundary_typed_witness",
+      "llm_one_shot_mutant_prompt",
+      "mutation_feedback_only",
+      "mutation_feedback_llm"
+    ]
+  },
+  "table_v_audit": {
+    "denominator": "all_generated_mutants",
+    "all_methods_share_mutant_manifest": true,
+    "fixtures": [
+      "vaccine_eligibility",
+      "loan_approval",
+      "surgery_risk",
+      "icu_admission",
+      "gpca_alarm",
+      "tcas_sir_copy"
+    ],
+    "seeds": [
+      7,
+      19,
+      43
+    ],
+    "fixture_aggregation": "mean of three seed-level scores",
+    "arithmetic_mean": "unweighted mean of six fixture means",
+    "equivalent_status": "NOT_CLASSIFIED",
+    "valid_only_ms": "NOT_COMPUTABLE",
+    "valid_only_reason": "EQUIVALENT_STATUS_NOT_RECORDED",
+    "mutation_feedback_only_table_v_score": 0.7407407407407408,
+    "mutation_feedback_only_targeted_guidance_repair": {
+      "kills": 19,
+      "total": 36,
+      "rate": 0.5277777777777778
+    },
+    "metrics_stored_separately": true
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "python": "3.11.5 (tags/v3.11.5:cce6ba9, Aug 24 2023, 14:38:34) [MSC v.1936 64 bit (AMD64)]",
+    "executable": "C:\\Users\\zhenn\\大學\\課業\\畢業專題\\MyNSN-system\\validation\\ifl_integration\\.venv\\Scripts\\python.exe",
+    "packages": {
+      "openai": "3.16.0",
+      "z3-solver": "4.13.0.0",
+      "pytest": "9.1.1",
+      "pydantic": "2.13.5",
+      "pydantic-settings": "2.15.0",
+      "anthropic": null
+    }
+  },
+  "integrity": {
+    "llm_rerun": false,
+    "historical_bug_pilot_rerun": false,
+    "algorithm_modified_during_release": false,
+    "frozen_results_modified": false
+  },
+  "release_gate": {
+    "pytest": {
+      "scope": "repository-owned validation tests",
+      "result": "34 passed"
+    },
+    "script_style_assertions": {
+      "modules": 11,
+      "result": "PASS",
+      "container_canary": "PASS using pinned Docker runtime"
+    },
+    "third_party_fixture_collection": "EXCLUDED: validation/external and pilot_screening_sources carry upstream test trees with separate legacy dependencies",
+    "compileall": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "release_manifest_sha256": "aec80a7d4a0ae0b512153896b699a2b57f051d6fc83389d3fde3195fe10dda94"
+}

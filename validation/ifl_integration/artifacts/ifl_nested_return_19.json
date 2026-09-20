@@ -1,0 +1,1880 @@
+{
+  "status": "completed",
+  "result": {
+    "converged": false,
+    "final_coverage": 0.3333333333333333,
+    "test_suite": [
+      {
+        "x": 7,
+        "y": -2,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": -2,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": -1,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "x": 6,
+        "y": -1,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "x": -2,
+        "y": 2,
+        "__test_id": "T13",
+        "__source": "llm"
+      }
+    ],
+    "iteration_count": 12,
+    "total_tokens": 1693,
+    "infeasible_paths": [],
+    "loss_history": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "all_generated_cases": [
+      {
+        "x": 7,
+        "y": -2,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": -2,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": -1,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "x": 6,
+        "y": -1,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "x": 7,
+        "y": 4,
+        "__test_id": "T7",
+        "__source": "llm"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "__test_id": "T8",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "__test_id": "T9",
+        "__source": "llm"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "__test_id": "T10",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 2,
+        "y": -2,
+        "__test_id": "T11",
+        "__source": "llm"
+      },
+      {
+        "x": 0,
+        "y": -2,
+        "__test_id": "T12",
+        "__source": "smt_comp"
+      },
+      {
+        "x": -2,
+        "y": 2,
+        "__test_id": "T13",
+        "__source": "llm"
+      },
+      {
+        "x": 0,
+        "y": 2,
+        "__test_id": "T14",
+        "__source": "smt_comp"
+      },
+      {
+        "x": -1,
+        "y": -2,
+        "__test_id": "T15",
+        "__source": "llm"
+      },
+      {
+        "y": -1,
+        "x": -1,
+        "__test_id": "T16",
+        "__source": "smt_comp"
+      },
+      {
+        "x": -1,
+        "y": 1,
+        "__test_id": "T17",
+        "__source": "llm"
+      },
+      {
+        "y": -1,
+        "x": -1,
+        "__test_id": "T18",
+        "__source": "smt_comp"
+      },
+      {
+        "x": -3,
+        "y": 0,
+        "__test_id": "T19",
+        "__source": "llm"
+      },
+      {
+        "y": -1,
+        "x": -3,
+        "__test_id": "T20",
+        "__source": "smt_comp"
+      }
+    ],
+    "gate_exhausted_paths": [],
+    "failure_log": [
+      "PATH_UNSAT:D1.c1",
+      "PATH_UNSAT:D2.c1",
+      "PATH_UNSAT:D2.c1",
+      "PATH_UNSAT:D2.c1",
+      "GATE_TEMP_SKIP:D2.c1(1/2)"
+    ],
+    "iteration_details": [
+      {
+        "iteration": 1,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 7,
+              "y": 4
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "x": 0,
+              "y": 4
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T7",
+            "case": {
+              "x": 7,
+              "y": 4
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T8",
+            "case": {
+              "x": 0,
+              "y": 4
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 0,
+              "y": -1
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "x": 0,
+              "y": -1
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T9",
+            "case": {
+              "x": 0,
+              "y": -1
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T10",
+            "case": {
+              "x": 0,
+              "y": -1
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 4,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 2,
+              "y": -2
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "x": 0,
+              "y": -2
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T11",
+            "case": {
+              "x": 2,
+              "y": -2
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T12",
+            "case": {
+              "x": 0,
+              "y": -2
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 5,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -2,
+              "y": 2
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "x": 0,
+              "y": 2
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T13",
+            "case": {
+              "x": -2,
+              "y": 2
+            },
+            "accepted": true,
+            "loss_before": 2,
+            "loss_after": 0,
+            "reason": "coverage_improved"
+          },
+          {
+            "side": "false",
+            "test_id": "T14",
+            "case": {
+              "x": 0,
+              "y": 2
+            },
+            "accepted": false,
+            "loss_before": 0,
+            "loss_after": 0,
+            "reason": "no_coverage_gain（loss 0 → 0）"
+          }
+        ]
+      },
+      {
+        "iteration": 10,
+        "gap": "D3.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -1,
+              "y": -2
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "y": -1,
+              "x": -1
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T15",
+            "case": {
+              "x": -1,
+              "y": -2
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T16",
+            "case": {
+              "y": -1,
+              "x": -1
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 11,
+        "gap": "D3.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -1,
+              "y": 1
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "y": -1,
+              "x": -1
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T17",
+            "case": {
+              "x": -1,
+              "y": 1
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T18",
+            "case": {
+              "y": -1,
+              "x": -1
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 12,
+        "gap": "D3.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -3,
+              "y": 0
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "y": -1,
+              "x": -3
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T19",
+            "case": {
+              "x": -3,
+              "y": 0
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T20",
+            "case": {
+              "y": -1,
+              "x": -3
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      }
+    ],
+    "gap_coverage_map": {
+      "D1.c1_F2T": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "F2T",
+        "test_id": "T13",
+        "test_case": {
+          "x": -2,
+          "y": 2
+        },
+        "condition_expr": "x < 0"
+      },
+      "D1.c1_T2F": {
+        "status": "covered",
+        "condition_id": "D1.c1",
+        "flip_direction": "T2F",
+        "implicit": true,
+        "test_id": "T1",
+        "test_case": {
+          "x": 7,
+          "y": -2
+        },
+        "condition_expr": "x < 0"
+      },
+      "D2.c1_T2F": {
+        "status": "uncovered",
+        "condition_id": "D2.c1",
+        "flip_direction": "T2F",
+        "condition_expr": "x > 2"
+      },
+      "D2.c1_F2T": {
+        "status": "uncovered",
+        "condition_id": "D2.c1",
+        "flip_direction": "F2T",
+        "condition_expr": "x > 2"
+      },
+      "D3.c1_T2F": {
+        "status": "uncovered",
+        "condition_id": "D3.c1",
+        "flip_direction": "T2F",
+        "condition_expr": "y >= 1"
+      },
+      "D3.c1_F2T": {
+        "status": "uncovered",
+        "condition_id": "D3.c1",
+        "flip_direction": "F2T",
+        "condition_expr": "y >= 1"
+      }
+    },
+    "decision_truth_tables": {
+      "D1": {
+        "line_no": 2,
+        "expression": "x < 0",
+        "conditions": [
+          {
+            "cond_id": "D1.c1",
+            "expression": "x < 0"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": true,
+            "covering_test": "T13"
+          }
+        ]
+      },
+      "D2": {
+        "line_no": 4,
+        "expression": "x > 2",
+        "conditions": [
+          {
+            "cond_id": "D2.c1",
+            "expression": "x > 2"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": true,
+            "covering_test": "T1"
+          }
+        ]
+      },
+      "D3": {
+        "line_no": 5,
+        "expression": "y >= 1",
+        "conditions": [
+          {
+            "cond_id": "D3.c1",
+            "expression": "y >= 1"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": true,
+            "covering_test": "T1"
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": false,
+            "covering_test": null
+          }
+        ]
+      }
+    },
+    "probe_records": [
+      {
+        "test_id": "T1",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T1",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T2",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T3",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T4",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T5",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T6",
+        "cond_id": "D3.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D2.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T7",
+        "cond_id": "D3.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T8",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T9",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T10",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T11",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T12",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T13",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D1.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T14",
+        "cond_id": "D2.c1",
+        "value": false,
+        "decision": false
+      },
+      {
+        "test_id": "T15",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T16",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T17",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T18",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T19",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      },
+      {
+        "test_id": "T20",
+        "cond_id": "D1.c1",
+        "value": true,
+        "decision": true
+      }
+    ],
+    "execution_log": [],
+    "loop_b_evidence": {
+      "enabled": false
+    },
+    "output_obligations": []
+  },
+  "subject": "nested_return",
+  "seed": 19,
+  "backend": "MockLLMBackend (not a real LLM)",
+  "mock_calls": 7,
+  "smt_calls": [
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": false
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D2",
+      "condition": "D2.c1",
+      "satisfiable": false
+    },
+    {
+      "decision": "D2",
+      "condition": "D2.c1",
+      "satisfiable": false
+    },
+    {
+      "decision": "D2",
+      "condition": "D2.c1",
+      "satisfiable": false
+    },
+    {
+      "decision": "D3",
+      "condition": "D3.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D3",
+      "condition": "D3.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D3",
+      "condition": "D3.c1",
+      "satisfiable": true
+    }
+  ],
+  "executions": [
+    {
+      "test_id": "T1",
+      "inputs": {
+        "x": 7,
+        "y": -2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 7,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 7,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 7,
+            "y": -2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T2",
+      "inputs": {
+        "x": 5,
+        "y": -2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 5,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": -2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T3",
+      "inputs": {
+        "x": 5,
+        "y": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 5,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T4",
+      "inputs": {
+        "x": 3,
+        "y": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 3,
+            "y": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 3,
+            "y": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 3,
+            "y": 0
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T5",
+      "inputs": {
+        "x": 5,
+        "y": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 5,
+            "y": 0
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 5,
+            "y": 0
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T6",
+      "inputs": {
+        "x": 6,
+        "y": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 20
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 6,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 6,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 6,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T7",
+      "inputs": {
+        "x": 7,
+        "y": 4
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 11
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 7,
+            "y": 4
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 7,
+            "y": 4
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D3",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": 7,
+            "y": 4
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 5,
+      "status": "return"
+    },
+    {
+      "test_id": "T8",
+      "inputs": {
+        "x": 0,
+        "y": 4
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 4
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": 4
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": 4
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T9",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T10",
+      "inputs": {
+        "x": 0,
+        "y": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -1
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T11",
+      "inputs": {
+        "x": 2,
+        "y": -2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 2,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 2,
+            "y": -2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T12",
+      "inputs": {
+        "x": 0,
+        "y": -2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -2
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": -2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T13",
+      "inputs": {
+        "x": -2,
+        "y": 2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -2,
+            "y": 2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T14",
+      "inputs": {
+        "x": 0,
+        "y": 2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": 2
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": 2
+          },
+          "origin": "derived"
+        },
+        {
+          "decision": "D2",
+          "invocation": 1,
+          "vector": [
+            false
+          ],
+          "result": false,
+          "values": {
+            "x": 0,
+            "y": 2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 4,
+      "status": "return"
+    },
+    {
+      "test_id": "T15",
+      "inputs": {
+        "x": -1,
+        "y": -2
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -1,
+            "y": -2
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T16",
+      "inputs": {
+        "y": -1,
+        "x": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -1,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T17",
+      "inputs": {
+        "x": -1,
+        "y": 1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -1,
+            "y": 1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T18",
+      "inputs": {
+        "y": -1,
+        "x": -1
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -1,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T19",
+      "inputs": {
+        "x": -3,
+        "y": 0
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -3,
+            "y": 0
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    },
+    {
+      "test_id": "T20",
+      "inputs": {
+        "y": -1,
+        "x": -3
+      },
+      "input_valid": true,
+      "observation": {
+        "status": "return",
+        "type": "int",
+        "value": -1
+      },
+      "events": [
+        {
+          "decision": "D1",
+          "invocation": 1,
+          "vector": [
+            true
+          ],
+          "result": true,
+          "values": {
+            "x": -3,
+            "y": -1
+          },
+          "origin": "derived"
+        }
+      ],
+      "steps": 3,
+      "status": "return"
+    }
+  ],
+  "sampler_log": [
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 221,
+      "completion_tokens": 4,
+      "total_tokens": 225
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 231,
+      "completion_tokens": 4,
+      "total_tokens": 235
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 241,
+      "completion_tokens": 4,
+      "total_tokens": 245
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 231,
+      "completion_tokens": 4,
+      "total_tokens": 235
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 257,
+      "completion_tokens": 4,
+      "total_tokens": 261
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 257,
+      "completion_tokens": 4,
+      "total_tokens": 261
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 227,
+      "completion_tokens": 4,
+      "total_tokens": 231
+    }
+  ],
+  "log": "\n【初始隨機測試】\n  生成數量: 6 個 (嘗試 6)\n  True 側: OK\n  False 側: OK\n\n"
+}

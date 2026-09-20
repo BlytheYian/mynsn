@@ -1,0 +1,1930 @@
+{
+  "status": "completed",
+  "result": {
+    "converged": false,
+    "final_coverage": 0.0,
+    "test_suite": [
+      {
+        "shifted": 9,
+        "x": 1,
+        "mode": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "shifted": 118,
+        "x": 2,
+        "mode": true,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "shifted": 116,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "shifted": 4,
+        "x": 5,
+        "mode": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "shifted": 95,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "shifted": 100,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "shifted": 27,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T7",
+        "__source": "random"
+      },
+      {
+        "shifted": 39,
+        "x": -2,
+        "mode": true,
+        "__test_id": "T8",
+        "__source": "random"
+      },
+      {
+        "shifted": 126,
+        "x": -1,
+        "mode": false,
+        "__test_id": "T9",
+        "__source": "random"
+      },
+      {
+        "shifted": 129,
+        "x": 1,
+        "mode": true,
+        "__test_id": "T10",
+        "__source": "random"
+      },
+      {
+        "shifted": 96,
+        "x": -2,
+        "mode": true,
+        "__test_id": "T11",
+        "__source": "random"
+      },
+      {
+        "shifted": 15,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T12",
+        "__source": "random"
+      },
+      {
+        "shifted": 42,
+        "x": 1,
+        "mode": false,
+        "__test_id": "T13",
+        "__source": "random"
+      },
+      {
+        "shifted": 19,
+        "x": 5,
+        "mode": true,
+        "__test_id": "T14",
+        "__source": "random"
+      },
+      {
+        "shifted": 15,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T15",
+        "__source": "random"
+      },
+      {
+        "shifted": 84,
+        "x": 2,
+        "mode": false,
+        "__test_id": "T16",
+        "__source": "random"
+      },
+      {
+        "shifted": 42,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T17",
+        "__source": "random"
+      },
+      {
+        "shifted": 81,
+        "x": -3,
+        "mode": false,
+        "__test_id": "T18",
+        "__source": "random"
+      },
+      {
+        "shifted": 94,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T19",
+        "__source": "random"
+      },
+      {
+        "shifted": 29,
+        "x": 1,
+        "mode": false,
+        "__test_id": "T20",
+        "__source": "random"
+      },
+      {
+        "shifted": 92,
+        "x": 3,
+        "mode": true,
+        "__test_id": "T21",
+        "__source": "random"
+      },
+      {
+        "shifted": 121,
+        "x": 3,
+        "mode": true,
+        "__test_id": "T22",
+        "__source": "random"
+      },
+      {
+        "shifted": 91,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T23",
+        "__source": "random"
+      },
+      {
+        "shifted": 39,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T24",
+        "__source": "random"
+      },
+      {
+        "shifted": 27,
+        "x": 5,
+        "mode": false,
+        "__test_id": "T25",
+        "__source": "random"
+      },
+      {
+        "shifted": 113,
+        "x": 6,
+        "mode": true,
+        "__test_id": "T26",
+        "__source": "random"
+      },
+      {
+        "shifted": 37,
+        "x": -3,
+        "mode": true,
+        "__test_id": "T27",
+        "__source": "random"
+      },
+      {
+        "shifted": 31,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T28",
+        "__source": "random"
+      },
+      {
+        "shifted": 86,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T29",
+        "__source": "random"
+      },
+      {
+        "shifted": 66,
+        "x": 4,
+        "mode": false,
+        "__test_id": "T30",
+        "__source": "random"
+      },
+      {
+        "shifted": 0,
+        "__test_id": "T31",
+        "__source": "emergency"
+      }
+    ],
+    "iteration_count": 12,
+    "total_tokens": 2643,
+    "infeasible_paths": [],
+    "loss_history": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "all_generated_cases": [
+      {
+        "shifted": 9,
+        "x": 1,
+        "mode": true,
+        "__test_id": "T1",
+        "__source": "random"
+      },
+      {
+        "shifted": 118,
+        "x": 2,
+        "mode": true,
+        "__test_id": "T2",
+        "__source": "random"
+      },
+      {
+        "shifted": 116,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T3",
+        "__source": "random"
+      },
+      {
+        "shifted": 4,
+        "x": 5,
+        "mode": false,
+        "__test_id": "T4",
+        "__source": "random"
+      },
+      {
+        "shifted": 95,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T5",
+        "__source": "random"
+      },
+      {
+        "shifted": 100,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T6",
+        "__source": "random"
+      },
+      {
+        "shifted": 27,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T7",
+        "__source": "random"
+      },
+      {
+        "shifted": 39,
+        "x": -2,
+        "mode": true,
+        "__test_id": "T8",
+        "__source": "random"
+      },
+      {
+        "shifted": 126,
+        "x": -1,
+        "mode": false,
+        "__test_id": "T9",
+        "__source": "random"
+      },
+      {
+        "shifted": 129,
+        "x": 1,
+        "mode": true,
+        "__test_id": "T10",
+        "__source": "random"
+      },
+      {
+        "shifted": 96,
+        "x": -2,
+        "mode": true,
+        "__test_id": "T11",
+        "__source": "random"
+      },
+      {
+        "shifted": 15,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T12",
+        "__source": "random"
+      },
+      {
+        "shifted": 42,
+        "x": 1,
+        "mode": false,
+        "__test_id": "T13",
+        "__source": "random"
+      },
+      {
+        "shifted": 19,
+        "x": 5,
+        "mode": true,
+        "__test_id": "T14",
+        "__source": "random"
+      },
+      {
+        "shifted": 15,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T15",
+        "__source": "random"
+      },
+      {
+        "shifted": 84,
+        "x": 2,
+        "mode": false,
+        "__test_id": "T16",
+        "__source": "random"
+      },
+      {
+        "shifted": 42,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T17",
+        "__source": "random"
+      },
+      {
+        "shifted": 81,
+        "x": -3,
+        "mode": false,
+        "__test_id": "T18",
+        "__source": "random"
+      },
+      {
+        "shifted": 94,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T19",
+        "__source": "random"
+      },
+      {
+        "shifted": 29,
+        "x": 1,
+        "mode": false,
+        "__test_id": "T20",
+        "__source": "random"
+      },
+      {
+        "shifted": 92,
+        "x": 3,
+        "mode": true,
+        "__test_id": "T21",
+        "__source": "random"
+      },
+      {
+        "shifted": 121,
+        "x": 3,
+        "mode": true,
+        "__test_id": "T22",
+        "__source": "random"
+      },
+      {
+        "shifted": 91,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T23",
+        "__source": "random"
+      },
+      {
+        "shifted": 39,
+        "x": 6,
+        "mode": false,
+        "__test_id": "T24",
+        "__source": "random"
+      },
+      {
+        "shifted": 27,
+        "x": 5,
+        "mode": false,
+        "__test_id": "T25",
+        "__source": "random"
+      },
+      {
+        "shifted": 113,
+        "x": 6,
+        "mode": true,
+        "__test_id": "T26",
+        "__source": "random"
+      },
+      {
+        "shifted": 37,
+        "x": -3,
+        "mode": true,
+        "__test_id": "T27",
+        "__source": "random"
+      },
+      {
+        "shifted": 31,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T28",
+        "__source": "random"
+      },
+      {
+        "shifted": 86,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T29",
+        "__source": "random"
+      },
+      {
+        "shifted": 66,
+        "x": 4,
+        "mode": false,
+        "__test_id": "T30",
+        "__source": "random"
+      },
+      {
+        "shifted": 0,
+        "__test_id": "T31",
+        "__source": "emergency"
+      },
+      {
+        "x": -2,
+        "mode": false,
+        "shifted": 5,
+        "__test_id": "T32",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": -2,
+        "mode": false,
+        "__test_id": "T33",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 2,
+        "mode": false,
+        "shifted": 56,
+        "__test_id": "T34",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 2,
+        "mode": false,
+        "__test_id": "T35",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 3,
+        "mode": true,
+        "shifted": 107,
+        "__test_id": "T36",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 3,
+        "mode": true,
+        "__test_id": "T37",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 6,
+        "mode": true,
+        "shifted": 158,
+        "__test_id": "T38",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 6,
+        "mode": true,
+        "__test_id": "T39",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 5,
+        "mode": true,
+        "shifted": 209,
+        "__test_id": "T40",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 5,
+        "mode": true,
+        "__test_id": "T41",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 7,
+        "mode": true,
+        "shifted": 260,
+        "__test_id": "T42",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 7,
+        "mode": true,
+        "__test_id": "T43",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 5,
+        "mode": false,
+        "shifted": 311,
+        "__test_id": "T44",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 5,
+        "mode": false,
+        "__test_id": "T45",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 3,
+        "mode": false,
+        "shifted": 362,
+        "__test_id": "T46",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": 3,
+        "mode": false,
+        "__test_id": "T47",
+        "__source": "smt_comp"
+      },
+      {
+        "x": -1,
+        "mode": true,
+        "shifted": 413,
+        "__test_id": "T48",
+        "__source": "llm"
+      },
+      {
+        "shifted": 0,
+        "x": -1,
+        "mode": true,
+        "__test_id": "T49",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 0,
+        "mode": true,
+        "shifted": 5,
+        "__test_id": "T50",
+        "__source": "llm"
+      },
+      {
+        "mode": false,
+        "x": 0,
+        "shifted": 5,
+        "__test_id": "T51",
+        "__source": "smt_comp"
+      },
+      {
+        "x": 1,
+        "mode": true,
+        "shifted": 56,
+        "__test_id": "T52",
+        "__source": "llm"
+      },
+      {
+        "mode": false,
+        "x": 1,
+        "shifted": 56,
+        "__test_id": "T53",
+        "__source": "smt_comp"
+      }
+    ],
+    "gate_exhausted_paths": [],
+    "failure_log": [
+      "GATE_TEMP_SKIP:D1.c1(1/2)"
+    ],
+    "iteration_details": [
+      {
+        "iteration": 1,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -2,
+              "mode": false,
+              "shifted": 5
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": -2,
+              "mode": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T32",
+            "case": {
+              "x": -2,
+              "mode": false,
+              "shifted": 5
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T33",
+            "case": {
+              "shifted": 0,
+              "x": -2,
+              "mode": false
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 2,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 2,
+              "mode": false,
+              "shifted": 56
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 2,
+              "mode": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T34",
+            "case": {
+              "x": 2,
+              "mode": false,
+              "shifted": 56
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T35",
+            "case": {
+              "shifted": 0,
+              "x": 2,
+              "mode": false
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 3,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 3,
+              "mode": true,
+              "shifted": 107
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 3,
+              "mode": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T36",
+            "case": {
+              "x": 3,
+              "mode": true,
+              "shifted": 107
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T37",
+            "case": {
+              "shifted": 0,
+              "x": 3,
+              "mode": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 4,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 6,
+              "mode": true,
+              "shifted": 158
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 6,
+              "mode": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T38",
+            "case": {
+              "x": 6,
+              "mode": true,
+              "shifted": 158
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T39",
+            "case": {
+              "shifted": 0,
+              "x": 6,
+              "mode": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 5,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 5,
+              "mode": true,
+              "shifted": 209
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 5,
+              "mode": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T40",
+            "case": {
+              "x": 5,
+              "mode": true,
+              "shifted": 209
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T41",
+            "case": {
+              "shifted": 0,
+              "x": 5,
+              "mode": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 6,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 7,
+              "mode": true,
+              "shifted": 260
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 7,
+              "mode": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T42",
+            "case": {
+              "x": 7,
+              "mode": true,
+              "shifted": 260
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T43",
+            "case": {
+              "shifted": 0,
+              "x": 7,
+              "mode": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 7,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 5,
+              "mode": false,
+              "shifted": 311
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 5,
+              "mode": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T44",
+            "case": {
+              "x": 5,
+              "mode": false,
+              "shifted": 311
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T45",
+            "case": {
+              "shifted": 0,
+              "x": 5,
+              "mode": false
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 8,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 3,
+              "mode": false,
+              "shifted": 362
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": 3,
+              "mode": false
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T46",
+            "case": {
+              "x": 3,
+              "mode": false,
+              "shifted": 362
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T47",
+            "case": {
+              "shifted": 0,
+              "x": 3,
+              "mode": false
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 9,
+        "gap": "D1.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": -1,
+              "mode": true,
+              "shifted": 413
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "shifted": 0,
+              "x": -1,
+              "mode": true
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T48",
+            "case": {
+              "x": -1,
+              "mode": true,
+              "shifted": 413
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T49",
+            "case": {
+              "shifted": 0,
+              "x": -1,
+              "mode": true
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 11,
+        "gap": "D2.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 0,
+              "mode": true,
+              "shifted": 5
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "mode": false,
+              "x": 0,
+              "shifted": 5
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T50",
+            "case": {
+              "x": 0,
+              "mode": true,
+              "shifted": 5
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T51",
+            "case": {
+              "mode": false,
+              "x": 0,
+              "shifted": 5
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      },
+      {
+        "iteration": 12,
+        "gap": "D2.c1",
+        "generated_cases": [
+          {
+            "type": "llm_true",
+            "values": {
+              "x": 1,
+              "mode": true,
+              "shifted": 56
+            }
+          },
+          {
+            "type": "smt_complement",
+            "values": {
+              "mode": false,
+              "x": 1,
+              "shifted": 56
+            }
+          }
+        ],
+        "gate_results": [
+          {
+            "side": "true",
+            "test_id": "T52",
+            "case": {
+              "x": 1,
+              "mode": true,
+              "shifted": 56
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          },
+          {
+            "side": "false",
+            "test_id": "T53",
+            "case": {
+              "mode": false,
+              "x": 1,
+              "shifted": 56
+            },
+            "accepted": false,
+            "loss_before": 2,
+            "loss_after": 2,
+            "reason": "no_coverage_gain（loss 2 → 2）"
+          }
+        ]
+      }
+    ],
+    "gap_coverage_map": {
+      "D1.c1_T2F": {
+        "status": "uncovered",
+        "condition_id": "D1.c1",
+        "flip_direction": "T2F",
+        "condition_expr": "shifted >= 5"
+      },
+      "D1.c1_F2T": {
+        "status": "uncovered",
+        "condition_id": "D1.c1",
+        "flip_direction": "F2T",
+        "condition_expr": "shifted >= 5"
+      },
+      "D2.c1_T2F": {
+        "status": "uncovered",
+        "condition_id": "D2.c1",
+        "flip_direction": "T2F",
+        "condition_expr": "mode"
+      },
+      "D2.c1_F2T": {
+        "status": "uncovered",
+        "condition_id": "D2.c1",
+        "flip_direction": "F2T",
+        "condition_expr": "mode"
+      }
+    },
+    "decision_truth_tables": {
+      "D1": {
+        "line_no": 3,
+        "expression": "shifted >= 5",
+        "conditions": [
+          {
+            "cond_id": "D1.c1",
+            "expression": "shifted >= 5"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": false,
+            "covering_test": null
+          }
+        ]
+      },
+      "D2": {
+        "line_no": 7,
+        "expression": "mode",
+        "conditions": [
+          {
+            "cond_id": "D2.c1",
+            "expression": "mode"
+          }
+        ],
+        "rows": [
+          {
+            "combo": [
+              false
+            ],
+            "decision": false,
+            "covered": false,
+            "covering_test": null
+          },
+          {
+            "combo": [
+              true
+            ],
+            "decision": true,
+            "covered": false,
+            "covering_test": null
+          }
+        ]
+      }
+    },
+    "probe_records": [],
+    "execution_log": [],
+    "loop_b_evidence": {
+      "enabled": false
+    },
+    "output_obligations": []
+  },
+  "subject": "local_arithmetic",
+  "seed": 43,
+  "backend": "MockLLMBackend (not a real LLM)",
+  "mock_calls": 11,
+  "smt_calls": [
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D1",
+      "condition": "D1.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D2",
+      "condition": "D2.c1",
+      "satisfiable": true
+    },
+    {
+      "decision": "D2",
+      "condition": "D2.c1",
+      "satisfiable": true
+    }
+  ],
+  "executions": [
+    {
+      "test_id": "T1",
+      "inputs": {
+        "shifted": 9,
+        "x": 1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T2",
+      "inputs": {
+        "shifted": 118,
+        "x": 2,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T3",
+      "inputs": {
+        "shifted": 116,
+        "x": 6,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T4",
+      "inputs": {
+        "shifted": 4,
+        "x": 5,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T5",
+      "inputs": {
+        "shifted": 95,
+        "x": 6,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T6",
+      "inputs": {
+        "shifted": 100,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T7",
+      "inputs": {
+        "shifted": 27,
+        "x": -2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T8",
+      "inputs": {
+        "shifted": 39,
+        "x": -2,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T9",
+      "inputs": {
+        "shifted": 126,
+        "x": -1,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T10",
+      "inputs": {
+        "shifted": 129,
+        "x": 1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T11",
+      "inputs": {
+        "shifted": 96,
+        "x": -2,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T12",
+      "inputs": {
+        "shifted": 15,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T13",
+      "inputs": {
+        "shifted": 42,
+        "x": 1,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T14",
+      "inputs": {
+        "shifted": 19,
+        "x": 5,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T15",
+      "inputs": {
+        "shifted": 15,
+        "x": -2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T16",
+      "inputs": {
+        "shifted": 84,
+        "x": 2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T17",
+      "inputs": {
+        "shifted": 42,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T18",
+      "inputs": {
+        "shifted": 81,
+        "x": -3,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T19",
+      "inputs": {
+        "shifted": 94,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T20",
+      "inputs": {
+        "shifted": 29,
+        "x": 1,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T21",
+      "inputs": {
+        "shifted": 92,
+        "x": 3,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T22",
+      "inputs": {
+        "shifted": 121,
+        "x": 3,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T23",
+      "inputs": {
+        "shifted": 91,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T24",
+      "inputs": {
+        "shifted": 39,
+        "x": 6,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T25",
+      "inputs": {
+        "shifted": 27,
+        "x": 5,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T26",
+      "inputs": {
+        "shifted": 113,
+        "x": 6,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T27",
+      "inputs": {
+        "shifted": 37,
+        "x": -3,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T28",
+      "inputs": {
+        "shifted": 31,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T29",
+      "inputs": {
+        "shifted": 86,
+        "x": -2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T30",
+      "inputs": {
+        "shifted": 66,
+        "x": 4,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T31",
+      "inputs": {
+        "shifted": 0
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T32",
+      "inputs": {
+        "x": -2,
+        "mode": false,
+        "shifted": 5
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T33",
+      "inputs": {
+        "shifted": 0,
+        "x": -2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T34",
+      "inputs": {
+        "x": 2,
+        "mode": false,
+        "shifted": 56
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T35",
+      "inputs": {
+        "shifted": 0,
+        "x": 2,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T36",
+      "inputs": {
+        "x": 3,
+        "mode": true,
+        "shifted": 107
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T37",
+      "inputs": {
+        "shifted": 0,
+        "x": 3,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T38",
+      "inputs": {
+        "x": 6,
+        "mode": true,
+        "shifted": 158
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T39",
+      "inputs": {
+        "shifted": 0,
+        "x": 6,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T40",
+      "inputs": {
+        "x": 5,
+        "mode": true,
+        "shifted": 209
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T41",
+      "inputs": {
+        "shifted": 0,
+        "x": 5,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T42",
+      "inputs": {
+        "x": 7,
+        "mode": true,
+        "shifted": 260
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T43",
+      "inputs": {
+        "shifted": 0,
+        "x": 7,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T44",
+      "inputs": {
+        "x": 5,
+        "mode": false,
+        "shifted": 311
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T45",
+      "inputs": {
+        "shifted": 0,
+        "x": 5,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T46",
+      "inputs": {
+        "x": 3,
+        "mode": false,
+        "shifted": 362
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T47",
+      "inputs": {
+        "shifted": 0,
+        "x": 3,
+        "mode": false
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T48",
+      "inputs": {
+        "x": -1,
+        "mode": true,
+        "shifted": 413
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T49",
+      "inputs": {
+        "shifted": 0,
+        "x": -1,
+        "mode": true
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T50",
+      "inputs": {
+        "x": 0,
+        "mode": true,
+        "shifted": 5
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T51",
+      "inputs": {
+        "mode": false,
+        "x": 0,
+        "shifted": 5
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T52",
+      "inputs": {
+        "x": 1,
+        "mode": true,
+        "shifted": 56
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    },
+    {
+      "test_id": "T53",
+      "inputs": {
+        "mode": false,
+        "x": 1,
+        "shifted": 56
+      },
+      "input_valid": false,
+      "status": "invalid-input"
+    }
+  ],
+  "sampler_log": [
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 234,
+      "completion_tokens": 6,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 234,
+      "completion_tokens": 5,
+      "total_tokens": 239
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 235,
+      "completion_tokens": 5,
+      "total_tokens": 240
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 237,
+      "completion_tokens": 5,
+      "total_tokens": 242
+    },
+    {
+      "attempt": 1,
+      "elapsed": 0.0,
+      "prompt_tokens": 237,
+      "completion_tokens": 5,
+      "total_tokens": 242
+    }
+  ],
+  "log": "\n【初始隨機測試】\n  生成數量: 30 個 (嘗試 30)\n  True 側: NO\n  False 側: NO\n  WARNING: 無法生成 True/False 配對，覆蓋率可能為 0%\n      建議: 函式邏輯可能過於受限，嘗試了 30 次\n\n【應急措施】嘗試強制投放一個 False 側測試...\n"
+}

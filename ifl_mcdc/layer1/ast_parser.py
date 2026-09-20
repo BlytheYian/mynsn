@@ -9,11 +9,33 @@ TC-U-04: 語法錯誤原始碼的錯誤處理
 from __future__ import annotations
 
 import ast
+from dataclasses import dataclass
 from pathlib import Path
 
 from ifl_mcdc.exceptions import ASTParseError
 from ifl_mcdc.layer1.coupling_graph import CouplingGraphBuilder
 from ifl_mcdc.models.decision_node import AtomicCondition, ConditionSet, DecisionNode
+
+
+@dataclass(frozen=True)
+class OutputObligation:
+    """A source-level output boundary, kept separate from MC/DC decisions."""
+
+    obligation_id: str
+    expression: str
+    line_no: int
+    location: str
+    boundary_case: dict[str, object]
+    path_case: dict[str, object]
+
+    @property
+    def test_case(self) -> dict[str, object]:
+        return {**self.path_case, **self.boundary_case}
+
+    def to_dict(self) -> dict[str, object]:
+        return {"obligation_id": self.obligation_id, "expression": self.expression,
+                "line_no": self.line_no, "location": self.location,
+                "boundary_case": self.boundary_case, "path_case": self.path_case}
 
 
 class ASTParser(ast.NodeVisitor):
@@ -28,6 +50,7 @@ class ASTParser(ast.NodeVisitor):
         self._decision_nodes: list[DecisionNode] = []
         self._node_counter: int = 0
         self._source_lines: list[str] = []
+        self.output_obligations: list[OutputObligation] = []
         self._condition_depth: int = 0  # 進入條件子樹時遞增，避免誤登記計算用 IfExp
 
     def parse_file(self, filepath: str | Path) -> list[DecisionNode]:
@@ -60,6 +83,7 @@ class ASTParser(ast.NodeVisitor):
         self._decision_nodes = []
         self._node_counter = 0
         self._source_lines = source.splitlines()
+        self.output_obligations = []
         self._condition_depth = 0
         try:
             tree = ast.parse(source)
@@ -68,7 +92,49 @@ class ASTParser(ast.NodeVisitor):
             raise ASTParseError(
                 f"語法錯誤（第 {lineno} 行）：{exc.msg}"
             ) from exc
+        self.output_obligations = _OutputBoundaryCollector().collect(tree)
         self.visit(tree)
+        owners: dict[int, str] = {}
+        paths: dict[int, str] = {}
+        def index(node: ast.AST, owner: str = "<module>", path: str = "") -> None:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                owner = f"{owner}/{node.name}@{node.lineno}:{node.col_offset}"
+            owners[id(node)] = owner
+            paths[id(node)] = path
+            for name, value in ast.iter_fields(node):
+                if isinstance(value, ast.AST):
+                    index(value, owner, f"{path}.{name}")
+                elif isinstance(value, list):
+                    for i, child in enumerate(value):
+                        if isinstance(child, ast.AST):
+                            index(child, owner, f"{path}.{name}[{i}]")
+        index(tree)
+        for decision in self._decision_nodes:
+            for condition in decision.condition_set.conditions:
+                node = condition.ast_node
+                condition.function_id = owners[id(node)]
+                condition.decision_id = decision.node_id
+                condition.condition_id = condition.cond_id
+                condition.parent_decision_id = decision.node_id
+                condition.ast_node_type = type(node).__name__
+                condition.normalized_expression = ast.unparse(node)
+                condition.condition_path = paths[id(node)]
+                for field, attr in (("source_start_line", "lineno"), ("source_start_column", "col_offset"),
+                                    ("source_end_line", "end_lineno"), ("source_end_column", "end_col_offset")):
+                    setattr(condition, field, getattr(node, attr, 0))
+            nodes = [n for n in ast.walk(tree) if type(n).__name__ == decision.node_type
+                     and getattr(n, "lineno", None) == decision.line_no
+                     and hasattr(n, "test") and ast.unparse(n.test) == decision.expression_str]
+            if len(nodes) == 1:
+                node = nodes[0].test
+                decision.function_id = owners[id(node)]
+                decision.decision_id = decision.node_id
+                decision.ast_node_type = type(node).__name__
+                decision.normalized_expression = ast.unparse(node)
+                decision.condition_path = paths[id(node)]
+                for field, attr in (("source_start_line", "lineno"), ("source_start_column", "col_offset"),
+                                    ("source_end_line", "end_lineno"), ("source_end_column", "end_col_offset")):
+                    setattr(decision, field, getattr(node, attr, 0))
         return list(self._decision_nodes)
 
     def visit_If(self, node: ast.If) -> None:
@@ -198,3 +264,123 @@ class ASTParser(ast.NodeVisitor):
         start = max(0, line_no - radius - 1)
         end = min(len(self._source_lines), line_no + radius)
         return "\n".join(self._source_lines[start:end])
+
+
+class _OutputBoundaryCollector(ast.NodeVisitor):
+    """Collect directly observable comparison boundaries and simple branch paths."""
+
+    def __init__(self) -> None:
+        self._path: list[dict[str, object]] = []
+        self._items: list[OutputObligation] = []
+        self._seen: set[tuple[int, str]] = set()
+
+    def collect(self, tree: ast.AST) -> list[OutputObligation]:
+        self.visit(tree)
+        return self._items
+
+    def visit_Module(self, node: ast.Module) -> None:
+        self._visit_block(node.body)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        self._visit_block(node.body)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        self._visit_block(node.body)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        self._visit_block(node.body)
+
+    def visit_If(self, node: ast.If) -> None:
+        body_case = _branch_case(node.test, True)
+        self._path.append(body_case)
+        self._visit_block(node.body)
+        self._path.pop()
+        else_case = _branch_case(node.test, False)
+        self._path.append(else_case)
+        self._visit_block(node.orelse)
+        self._path.pop()
+
+    def visit_Return(self, node: ast.Return) -> None:
+        if node.value is not None:
+            self._add(node.value, "return")
+        self.generic_visit(node)
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        self._add(node.value, "assign")
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        if node.value is not None:
+            self._add(node.value, "assign")
+        self.generic_visit(node)
+
+    def visit_IfExp(self, node: ast.IfExp) -> None:
+        self._add(node.test, "ifexp")
+        self.generic_visit(node)
+
+    def _add(self, expression: ast.expr, location: str) -> None:
+        path_case: dict[str, object] = {}
+        for item in self._path:
+            path_case.update(item)
+        for compare in (node for node in ast.walk(expression) if isinstance(node, ast.Compare)):
+            boundary = _comparison_boundary(compare)
+            if boundary is None:
+                continue
+            key = (compare.lineno, ast.unparse(compare))
+            if key in self._seen:
+                continue
+            self._seen.add(key)
+            self._items.append(OutputObligation(
+                obligation_id=f"O{len(self._items) + 1}", expression=ast.unparse(compare),
+                line_no=compare.lineno, location=location, boundary_case=boundary,
+                path_case=dict(path_case),
+            ))
+
+    def _visit_block(self, statements: list[ast.stmt]) -> None:
+        for index, statement in enumerate(statements):
+            self.visit(statement)
+            if (isinstance(statement, ast.If) and not statement.orelse
+                    and statement.body and isinstance(statement.body[-1], (ast.Return, ast.Raise))):
+                self._path.append(_branch_case(statement.test, False))
+                self._visit_block(statements[index + 1:])
+                self._path.pop()
+                return
+
+
+def _comparison_boundary(node: ast.Compare) -> dict[str, object] | None:
+    if len(node.ops) != 1 or len(node.comparators) != 1:
+        return None
+    left, right = node.left, node.comparators[0]
+    if isinstance(left, ast.Name) and isinstance(right, ast.Constant):
+        return {left.id: right.value}
+    if isinstance(right, ast.Name) and isinstance(left, ast.Constant):
+        return {right.id: left.value}
+    return None
+
+
+def _branch_case(expression: ast.expr, wanted: bool) -> dict[str, object]:
+    """Return one in-domain-near witness for a simple comparison branch."""
+    if not isinstance(expression, ast.Compare) or len(expression.ops) != 1:
+        return {}
+    boundary = _comparison_boundary(expression)
+    if boundary is None:
+        return {}
+    name, value = next(iter(boundary.items()))
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return {name: value} if wanted else {}
+    op = expression.ops[0]
+    if isinstance(expression.left, ast.Constant):
+        op = {ast.Gt: ast.Lt, ast.GtE: ast.LtE, ast.Lt: ast.Gt, ast.LtE: ast.GtE}.get(type(op), type(op))()
+    if isinstance(op, ast.Gt):
+        return {name: value + 1 if wanted else value}
+    if isinstance(op, ast.GtE):
+        return {name: value if wanted else value - 1}
+    if isinstance(op, ast.Lt):
+        return {name: value - 1 if wanted else value}
+    if isinstance(op, ast.LtE):
+        return {name: value if wanted else value + 1}
+    if isinstance(op, ast.Eq):
+        return {name: value if wanted else value + 1}
+    if isinstance(op, ast.NotEq):
+        return {name: value + 1 if wanted else value}
+    return {}
