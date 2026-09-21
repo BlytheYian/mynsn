@@ -109,6 +109,21 @@
     cursor:pointer; transition:.15s;
   }
   .icon-btn:hover, .icon-btn.active { background:#f1f5f9; color:var(--ink); }
+  /* 按下保存後的小氣泡提示——不佔版面、不用使用者手動關掉，動畫跑完自己消失。 */
+  .save-toast {
+    position:absolute; top:-6px; left:50%; transform:translate(-50%, 0);
+    background:var(--brand); color:#fff; font-size:11px; font-weight:700;
+    padding:3px 10px; border-radius:999px; white-space:nowrap; pointer-events:none;
+    box-shadow:0 2px 8px rgba(var(--brand-rgb),.35); opacity:0;
+  }
+  .save-toast.hidden { display:none; }
+  .save-toast.show { animation:saveToastFloat 1.3s ease-out forwards; }
+  @keyframes saveToastFloat {
+    0% { opacity:0; transform:translate(-50%, 4px); }
+    18% { opacity:1; transform:translate(-50%, -6px); }
+    75% { opacity:1; transform:translate(-50%, -20px); }
+    100% { opacity:0; transform:translate(-50%, -28px); }
+  }
   .import-popover {
     position:absolute; top:calc(100% + 8px); right:0; width:380px; max-height:75vh;
     overflow-y:auto; background:#fff; border-radius:14px;
@@ -210,6 +225,9 @@
      標在勾勾右邊，不佔掉徽章本身的顏色（狀態顏色跟「有沒有被補強」是兩件
      互相獨立的事）。 */
   .gap-reinforced-star { color:#06b6d4; margin-left:3px; font-size:12px; }
+  /* Loop B 有嘗試針對這個條件補強，但最後還是沒能殺死變異體——跟補強成功的
+     星星共用同一個位置，兩者互斥（有補強成功就不會走到這個分支）。 */
+  .gap-mutation-failed-triangle { color:#dc2626; margin-left:3px; font-size:11px; }
   .gap-testcase { margin-top:8px; font-size:12px; color:#475569; }
   .gap-testcase code { background:#f8fafc; padding:1px 5px; border-radius:4px; }
   .gap-explain-text { margin-top:8px; font-size:12.5px; color:#475569; background:#f8fafc; border-radius:8px; padding:10px 12px; line-height:1.6; }
@@ -415,6 +433,11 @@
   .cases-table-scroll table { width:max-content; min-width:100%; }
   .cases-table-scroll th, .cases-table-scroll td { white-space:nowrap; }
   #param-table td code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; max-width:100%; vertical-align:middle; }
+  .param-remove-btn {
+    border:none; background:transparent; color:var(--brand); font-size:16px; line-height:1;
+    cursor:pointer; padding:4px 6px; border-radius:6px;
+  }
+  .param-remove-btn:hover { color:var(--brand-dark); background:var(--brand-tint); }
   .func-tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
   .func-tab { padding:6px 14px; border-radius:999px; font-size:12.5px; border:1px solid var(--line); background:#f8fafc; cursor:pointer; }
   .func-tab.active { background:var(--brand); color:#fff; border-color:var(--brand); }
@@ -498,7 +521,11 @@
   .viz-candidate { border:1px solid var(--line); border-radius:10px; padding:9px 10px; margin-top:7px; animation:vizCardIn .25s ease-out; }
   @keyframes vizCardIn { from { opacity:0; transform:translateY(6px); } }
   .viz-candidate-head { display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:800; }
+  .viz-candidate-head-right { display:flex; align-items:center; gap:6px; }
   .viz-candidate-status { color:var(--brand); }
+  .viz-candidate-status-failed {
+    color:#991b1b; background:#fee2e2; border-radius:6px; padding:1px 6px; margin-left:6px;
+  }
   .viz-candidate-values { margin-top:6px; font:10.5px/1.55 ui-monospace,Consolas,monospace; color:#475569; word-break:break-word; }
   /* 滿足缺口的測試案例：逐行「變數名／值」，不用字典字串——變數名跟布林值
      各自上色，一眼就能分辨哪個是變數、哪個值是布林。 */
@@ -522,6 +549,10 @@
   .replay-buttons { display:flex; align-items:center; gap:5px; }
   .replay-btn { width:29px; height:29px; padding:0; border:1px solid var(--line); border-radius:7px; background:#fff; cursor:pointer; color:#475569; }
   .replay-btn:hover { border-color:var(--brand); color:var(--brand); }
+  /* 只有即時生成才需要「停止」——歷史重播沒有背景中的 job 可以停，只有播放
+     動畫，不該顯示這顆按鈕（見 renderReplayControls）。 */
+  .replay-btn-stop { color:#dc2626; border-color:#fecaca; }
+  .replay-btn-stop:hover { border-color:#dc2626; color:#dc2626; background:#fef2f2; }
   .replay-speed { width:58px; padding:5px; font-size:11px; margin-left:auto; }
   .replay-timeline { padding:0; margin-top:8px; accent-color:var(--brand); }
   .replay-meta { display:flex; justify-content:space-between; margin-top:4px; color:#94a3b8; font-size:10px; }
@@ -659,6 +690,10 @@
         <button class="code-tab hidden" id="code-tab-report" onclick="switchCodeTab('report')">測試報告</button>
       </div>
       <div class="code-header-actions">
+        <button id="btn-save-source" type="button" class="icon-btn" style="position:relative;" aria-label="保存" title="保存到環境（建立/更新版本紀錄）">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+          <span id="save-toast" class="save-toast hidden">已儲存</span>
+        </button>
         <button id="btn-import-toggle" type="button" class="icon-btn" onclick="toggleImportPopover()" aria-label="匯入程式碼" title="匯入程式碼">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </button>
@@ -812,10 +847,9 @@
     <div class="step-indicators" id="step-indicators">
       <button class="step-dot" data-step="1" onclick="maybeGoToStep(1)" aria-label="步驟 1"></button>
       <button class="step-dot" data-step="2" onclick="maybeGoToStep(2)" aria-label="步驟 2"></button>
-      <button class="step-dot" data-step="3" onclick="maybeGoToStep(3)" aria-label="步驟 3"></button>
-      <button class="step-dot" data-step="4" onclick="maybeGoToStep(4)" aria-label="步驟 4"></button>
-      <button class="step-dot" data-step="4.5" onclick="maybeGoToStep(4.5)" aria-label="步驟 4.5：Loop B 強化"></button>
-      <button class="step-dot" data-step="5" onclick="maybeGoToStep(5)" aria-label="步驟 5"></button>
+      <button class="step-dot" data-step="4" onclick="maybeGoToStep(4)" aria-label="步驟 3"></button>
+      <button class="step-dot" data-step="4.5" onclick="maybeGoToStep(4.5)" aria-label="步驟 3.5：Loop B 強化"></button>
+      <button class="step-dot" data-step="5" onclick="maybeGoToStep(5)" aria-label="步驟 4"></button>
     </div>
 
     <div class="step-content-frame" id="stepper">
@@ -823,7 +857,29 @@
     <!-- Step 1：分析程式碼＋選函式（進到這裡代表已經在進入點選過環境／測試類型了） -->
     <div class="step-panel-body" id="step-source" data-step="1">
       <div class="step-panel-title">分析程式碼</div>
-      <div class="row" style="margin-top:0;">
+
+      <div class="settings-block" style="margin-top:0;">
+        <label class="lbl">目前使用的 AI</label>
+        <div id="active-llm-none" class="hint hidden">
+          尚未設定任何 AI 供應商的金鑰。
+          <button type="button" class="btn btn-ghost" onclick="switchPage('settings')" style="width:auto; display:inline-block; margin-top:8px;">前往設定 →</button>
+        </div>
+        <div id="active-llm-fields" class="row hidden" style="margin-top:8px;">
+          <div>
+            <label class="lbl">供應商</label>
+            <select id="active-llm-provider"></select>
+          </div>
+          <div>
+            <label class="lbl">模型名稱</label>
+            <input id="active-llm-model" />
+          </div>
+        </div>
+        <div id="llm-engine-warning" class="warning hidden" style="margin-top:8px;">
+          目前引擎不支援選到的這個供應商，沒辦法拿來實際產生測試，請換一個。
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:16px;">
         <button id="btn-analyze" class="btn btn-ghost">分析程式碼</button>
       </div>
       <div id="analyze-error" class="error" style="display:none;"></div>
@@ -876,36 +932,14 @@
           <button type="button" id="btn-add-param" class="btn-text-icon" style="margin:0;">＋ 手動新增變數</button>
         </div>
 
-        <div class="row">
-          <button id="btn-to-llm" class="btn btn-primary">下一步：選擇 AI 模型 →</button>
-          <button id="btn-back-source" class="btn btn-ghost" style="flex:0 0 auto;">← 上一步</button>
-        </div>
-    </div>
-
-    <!-- Step 3：LLM 設定 -->
-    <div class="step-panel-body" id="step-llm" data-step="3">
-      <div class="step-panel-title">選擇 AI 模型</div>
-        <div id="llm-no-provider" class="warning hidden">
-          尚未在「設定」頁面填任何 AI 供應商的金鑰。
-          <button type="button" class="btn btn-ghost" onclick="switchPage('settings')" style="width:auto; display:inline-block; margin-top:8px;">前往設定 →</button>
-        </div>
-
-        <div id="llm-picker" class="hidden">
-          <div id="llm-active-label" class="hint" style="margin-top:0;"></div>
-          <div id="llm-engine-warning" class="warning hidden">
-            目前引擎不支援「目前使用的 AI」選到的這個供應商，沒辦法拿來實際產生測試，請到「設定」頁面換一個。
-            <button type="button" class="btn btn-ghost" onclick="switchPage('settings')" style="width:auto; display:inline-block; margin-top:8px;">前往設定 →</button>
-          </div>
-        </div>
-
-        <label class="lbl" style="margin-top:20px; display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <label class="lbl" style="margin-top:16px; display:flex; align-items:center; gap:8px; cursor:pointer;">
           <input type="checkbox" id="use-mock" style="width:auto;" />
           使用測試模型（不呼叫 AI，直接顯示假資料，快速預覽介面）
         </label>
 
-        <div class="row" style="margin-top:16px;">
+        <div class="row">
           <button id="btn-generate" class="btn btn-primary">開始生成測試 →</button>
-          <button id="btn-back-config" class="btn btn-ghost" style="flex:0 0 auto;">← 上一步</button>
+          <button id="btn-back-source" class="btn btn-ghost" style="flex:0 0 auto;">← 上一步</button>
         </div>
         <div id="generate-error" class="error" style="display:none;"></div>
     </div>
@@ -989,7 +1023,7 @@
          播放／暫停。reduceVizEvent 本來就是同一條時間軸處理 Layer 1/2/3 跟
          Loop B 事件，這裡跟著搬出來，Step 4／4.5 才能共用同一個進度條。 -->
     <footer class="replay-controls hidden" id="shared-replay-controls">
-      <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+      <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><button id="replay-stop" class="replay-btn replay-btn-stop hidden" type="button" title="停止測試">■</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
       <input id="replay-timeline" class="replay-timeline" type="range" min="0" max="0" value="0" /><div class="replay-meta"><span id="replay-position">事件 0 / 0</span><button id="replay-live" class="btn-text-icon hidden" type="button">回到即時</button></div>
     </footer>
   </div><!-- /step-panel -->
@@ -1052,20 +1086,8 @@
         <div id="test-ollama-result" class="hint"></div>
       </div>
 
-      <div class="settings-block" style="margin-top:20px; padding-top:20px; border-top:1px solid var(--line);">
-        <label class="lbl">目前使用的 AI</label>
-        <div id="active-llm-none" class="hint hidden">先在上面填至少一組金鑰／位址，這裡才能選。</div>
-        <div id="active-llm-fields" class="row hidden" style="margin-top:8px;">
-          <div>
-            <label class="lbl">供應商</label>
-            <select id="active-llm-provider"></select>
-          </div>
-          <div>
-            <label class="lbl">模型名稱</label>
-            <input id="active-llm-model" />
-          </div>
-        </div>
-      </div>
+      <!-- 「目前使用的 AI」已經搬到測試流程 Step 1（分析程式碼）側欄，這裡只留
+           供應商金鑰本身；要選要用哪個 AI／哪個模型，直接在那邊選就好。 -->
 
       <div class="row" style="margin-top:20px; align-items:center;">
         <button id="btn-settings-save" class="btn btn-primary" style="flex:0 0 auto;">儲存設定</button>
@@ -1349,6 +1371,9 @@ function renderReplayControls() {
   $('viz-mode-label').textContent = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成過程' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
   $('viz-live-dot').classList.toggle('live', vizReplay.mode === 'live');
   $('replay-live').classList.toggle('hidden', vizReplay.mode !== 'live' || vizReplay.followLive);
+  // 停止按鈕只在即時生成時才有意義（背後真的有一個 ifl_api job 在跑）；
+  // 歷史重播／覆蓋形成過程只是在播事件記錄，沒有東西可以「停止」。
+  $('replay-stop').classList.toggle('hidden', vizReplay.mode !== 'live');
 }
 
 function pauseVizReplay() { vizReplay.playing=false; clearTimeout(vizReplay.timer); vizReplay.timer=null; renderReplayControls(); }
@@ -1980,9 +2005,9 @@ function lockCurrentSourceCode(source) {
   $('source-code-locked').scrollTop = 0;
   $('source-code-locked').scrollLeft = 0;
   $('code-tab-locked').classList.remove('hidden');
-  // 需求與測試報告是環境的常駐入口；重新分析時保留頁籤，報告內容仍由
-  // 執行紀錄選單區分版本，不因尚未產生新結果而整個消失。
-  $('code-tab-requirements').classList.remove('hidden');
+  // 「需求」頁籤不在這裡強制顯示——它的顯示時機交給 renderParsedRequirements()
+  // 依內容決定（真的有需求文字／解析結果時才出現），只有在「AI 從需求轉換」
+  // 成功、或開啟已有環境時才會跟著冒出來，不是分析完程式碼就一定要看到。
   switchCodeTab('locked');
 }
 
@@ -2296,30 +2321,40 @@ function populateActiveLlmPicker() {
     $('active-llm-model').value = LLM_DEFAULT_MODELS[sel.value] || '';
   }
 }
+// 「目前使用的 AI」現在住在 Step 1，沒有專屬的「儲存設定」按鈕可以按，選了
+// 供應商／改了模型名稱就要馬上存進 localStorage，不能等使用者跑去設定頁按
+// 儲存才生效。
+function commitActiveLlm() {
+  if ($('active-llm-fields').classList.contains('hidden')) return;
+  activeLlm = {
+    provider: $('active-llm-provider').value,
+    model: $('active-llm-model').value.trim(),
+  };
+  saveActiveLlm();
+  refreshLlmDisplays();
+}
 $('active-llm-provider').onchange = () => {
   $('active-llm-model').value = LLM_DEFAULT_MODELS[$('active-llm-provider').value] || '';
+  commitActiveLlm();
 };
+$('active-llm-model').addEventListener('input', commitActiveLlm);
 ['settings-openai-key', 'settings-anthropic-key', 'settings-groq-key', 'settings-ollama-url'].forEach((id) => {
   $(id).addEventListener('input', populateActiveLlmPicker);
 });
 
-// Step 3／AI 生成程式碼那兩個地方不再各自選供應商，只顯示「目前使用的 AI」是誰。
+// 「AI 生成」匯入面板要顯示目前用哪個 AI；Step 1「目前使用的 AI」本身就是
+// 可編輯的表單（active-llm-none／active-llm-fields 由 populateActiveLlmPicker
+// 維護），不需要另外顯示一份唯讀摘要，這裡只處理「引擎不支援」的警告，
+// 並鎖住開始生成測試的按鈕。
 function refreshLlmDisplays() {
   const active = getActiveLlm();
-  [
-    { labelId: 'llm-active-label', noProviderId: 'llm-no-provider', pickerId: 'llm-picker', engineOnly: true },
-    { labelId: 'ai-active-label', noProviderId: 'ai-no-provider', pickerId: 'ai-picker', engineOnly: false },
-  ].forEach(({ labelId, noProviderId, pickerId, engineOnly }) => {
-    $(noProviderId).classList.toggle('hidden', !!active);
-    $(pickerId).classList.toggle('hidden', !active);
-    if (!active) return;
-    $(labelId).textContent = `使用中：${LLM_PROVIDER_LABELS[active.provider]} · ${active.model}`;
-    if (engineOnly) {
-      const supported = ENGINE_SUPPORTED_PROVIDERS.includes(active.provider);
-      $('llm-engine-warning').classList.toggle('hidden', supported);
-      $('btn-generate').disabled = !supported;
-    }
-  });
+  $('ai-no-provider').classList.toggle('hidden', !!active);
+  $('ai-picker').classList.toggle('hidden', !active);
+  if (active) $('ai-active-label').textContent = `使用中：${LLM_PROVIDER_LABELS[active.provider]} · ${active.model}`;
+
+  const supported = !!active && ENGINE_SUPPORTED_PROVIDERS.includes(active.provider);
+  $('llm-engine-warning').classList.toggle('hidden', !active || supported);
+  $('btn-generate').disabled = !active || !supported;
 }
 
 function fillSettingsForm() {
@@ -2339,13 +2374,6 @@ $('btn-settings-save').onclick = () => {
   };
   saveProviderCreds();
   populateActiveLlmPicker();
-  if (!$('active-llm-fields').classList.contains('hidden')) {
-    activeLlm = {
-      provider: $('active-llm-provider').value,
-      model: $('active-llm-model').value.trim(),
-    };
-    saveActiveLlm();
-  }
   refreshLlmDisplays();
   show('settings-saved-msg');
   setTimeout(() => hide('settings-saved-msg'), 2000);
@@ -2418,12 +2446,28 @@ function renderStepper() {
 
 function goToStep(n) {
   currentStep = n;
+  // 回到「分析程式碼」這一步，就是要看／改原始碼本身，不管左邊程式碼框當下
+  // 停在哪個分頁（測試／需求／版本／報告），都跳回「原始碼」分頁。
+  if (n === 1) switchCodeTab('edit');
   renderStepper();
 }
+
+// 「執行過程」「Loop B」「結果」這三頁看的是同一次生成的三種視角，資料
+// 一次到齊，不像前面幾個表單步驟那樣要照順序填。
+const EXECUTION_STEPS = new Set([4, 4.5, 5]);
 
 function maybeGoToStep(n) {
   // 指示器本身就是獨立的按鈕（不再是包住整張卡片的 onclick），點卡片內其他
   // 表單元件不會冒泡到這裡，不用再攔截事件來源。
+  // 歷史重播模式下這筆紀錄的三頁資料本來就已經全部到齊（不像即時生成那樣
+  // 邊跑邊補），差別只在動畫播到第幾格；重播暫停或播完之後，使用者應該能
+  // 在這三頁之間自由跳，不用被下面「只能往回」的規則卡住。播放中還是照
+  // 原規則走，避免動畫還沒播到那一格、資料看起來不完整。
+  if (vizReplay.mode === 'replay' && !vizReplay.playing
+      && EXECUTION_STEPS.has(currentStep) && EXECUTION_STEPS.has(n)) {
+    goToStep(n);
+    return;
+  }
   // 一般規則只允許往回看已經走過的步驟，不能跳過還沒完成的步驟往前——但
   // 4 → 4.5 是例外：兩者是同一次生成過程的兩種視角（Layer 1/2/3 管線 vs.
   // Loop B 強化），不是「前面步驟還沒做完就跳過去」，使用者應該能在生成
@@ -3044,8 +3088,10 @@ $('btn-suggest-params').onclick = async () => {
   }
 };
 
-// ── Step 2 → 3 ───────────────────────────────────────────────────────────
-$('btn-to-llm').onclick = () => {
+// 「確認測試對象」直接就是「開始生成測試」的前置檢查——原本 Step 2 → 3 之間
+// 這道「參數範圍有沒有填完」的關卡，現在移到 btn-generate 自己的 onclick 裡
+// 當第一道檢查（見下面），不再需要一個獨立的「下一步」按鈕/步驟。
+function paramBoundsAreComplete() {
   const errEl = $('suggest-params-error');
   errEl.classList.add('hidden');
   const missing = [];
@@ -3060,11 +3106,10 @@ $('btn-to-llm').onclick = () => {
   if (missing.length) {
     errEl.textContent = `需求尚未定義以下參數的範圍：${missing.join('、')}。請補充需求後重新轉換，或人工填寫。`;
     errEl.classList.remove('hidden');
-    return;
+    return false;
   }
-  goToStep(3);
-};
-$('btn-back-config').onclick = () => goToStep(2);
+  return true;
+}
 
 function collectParamState() {
   const domain_types = {};
@@ -3092,9 +3137,90 @@ function collectParamState() {
   return { domain_types, domain_bounds };
 }
 
-// ── Step 3: 開始生成，供應商金鑰統一在左側「設定」頁管理 ─────────────────
+// 建立或更新環境的持久化快照——「開始生成測試」跟「保存」按鈕都要做同一件
+// 事：還沒有環境就先建立，已經有的話就 PUT 同步一次。原始碼／需求是否真的
+// 有差異、要不要多存一筆版本紀錄，由後端依 source_hash 比對決定（見
+// storage.py），這裡兩邊呼叫同一套邏輯就不用各自維護一份判斷。
+async function saveEnvironmentSnapshot() {
+  const fn = analyzeResult.functions[selectedFuncIdx];
+  const { domain_types, domain_bounds } = collectParamState();
+  const sourceCode = $('source-code').value;
+  const domainContext = $('domain-context').value.trim();
+  if (!currentEnvId) {
+    const envResp = await fetch('/api/environments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: fn.name,
+        source_code: sourceCode,
+        func_name: fn.name,
+        func_signature: fn.signature,
+        domain_context: domainContext,
+        domain_types,
+        domain_bounds,
+        parsed_requirements: parsedRequirements,
+        test_type: selectedTestType,
+      }),
+    });
+    const envData = await envResp.json();
+    if (!envResp.ok) throw new Error(envData.detail || '建立環境失敗');
+    currentEnvId = envData.env_id;
+  } else {
+    const putResp = await fetch(`/api/environments/${currentEnvId}/source`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source_code: sourceCode,
+        func_name: fn.name,
+        func_signature: fn.signature,
+        domain_context: domainContext,
+        domain_types,
+        domain_bounds,
+        parsed_requirements: parsedRequirements,
+      }),
+    });
+    const putData = await putResp.json();
+    if (!putResp.ok) throw new Error(putData.detail || '更新環境失敗');
+  }
+}
+
+// 按下保存成功後的小氣泡提示——重播動畫前先移掉 show 再強制 reflow，
+// 連續點好幾次保存也能每次都重新浮一次，不會因為 class 沒變化而卡住不動。
+function showSaveToast() {
+  const toast = $('save-toast');
+  clearTimeout(showSaveToast._hideTimer);
+  toast.classList.remove('hidden', 'show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  showSaveToast._hideTimer = setTimeout(() => toast.classList.add('hidden'), 1300);
+}
+
+// 原始碼分頁標題列的「保存」——跟開始生成測試不同，這裡只負責把環境／版本／
+// 需求存下來，不會真的送出生成請求。要先分析過、選好測試對象才知道
+// func_name/func_signature，沒有的話沒東西可以存進環境紀錄。
+$('btn-save-source').onclick = async () => {
+  if (!analyzeResult) {
+    alert('請先按「分析程式碼」選擇測試對象，才能保存');
+    return;
+  }
+  const btn = $('btn-save-source');
+  btn.disabled = true;
+  try {
+    await saveEnvironmentSnapshot();
+    await refreshVersionsTab(currentEnvId);
+    showSaveToast();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// ── 開始生成（現在直接掛在 Step 2「確認測試對象」，不再有獨立的 LLM 選擇步驟）──
 $('btn-generate').onclick = async () => {
   $('generate-error').style.display = 'none';
+
+  if (!paramBoundsAreComplete()) return;
 
   if ($('use-mock').checked) {
     loadMockResult();
@@ -3112,52 +3238,10 @@ $('btn-generate').onclick = async () => {
     $('generate-error').style.display = 'block';
     return;
   }
-  const fn = analyzeResult.functions[selectedFuncIdx];
-  const { domain_types, domain_bounds } = collectParamState();
-  const sourceCode = $('source-code').value;
-  const domainContext = $('domain-context').value.trim();
 
   $('btn-generate').disabled = true;
   try {
-    // 每個環境都要有真正的持久化紀錄，才有「常駐報告」跟「執行歷程」可看——
-    // 第一次送出（還沒有 currentEnvId）就先建立環境；已經有環境的話，原始碼／
-    // 設定這次送出時可能又改過，先同步一次（可能因此多出一個新版本）。
-    if (!currentEnvId) {
-      const envResp = await fetch('/api/environments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: fn.name,
-          source_code: sourceCode,
-          func_name: fn.name,
-          func_signature: fn.signature,
-          domain_context: domainContext,
-          domain_types,
-          domain_bounds,
-          parsed_requirements: parsedRequirements,
-          test_type: selectedTestType,
-        }),
-      });
-      const envData = await envResp.json();
-      if (!envResp.ok) throw new Error(envData.detail || '建立環境失敗');
-      currentEnvId = envData.env_id;
-    } else {
-      const putResp = await fetch(`/api/environments/${currentEnvId}/source`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          source_code: sourceCode,
-          func_name: fn.name,
-          func_signature: fn.signature,
-          domain_context: domainContext,
-          domain_types,
-          domain_bounds,
-          parsed_requirements: parsedRequirements,
-        }),
-      });
-      const putData = await putResp.json();
-      if (!putResp.ok) throw new Error(putData.detail || '更新環境失敗');
-    }
+    await saveEnvironmentSnapshot();
 
     const resp = await fetch(`/api/environments/${currentEnvId}/runs`, {
       method: 'POST',
@@ -3385,10 +3469,35 @@ async function cancelCurrentGeneration() {
   currentJobId = null;
   $('pbar').classList.add('indeterminate');
   $('pbar').style.width = '0%';
-  goToStep(3);
+  goToStep(2);
 }
 $('btn-cancel').onclick = cancelCurrentGeneration;
 $('btn-cancel-loopb').onclick = cancelCurrentGeneration;
+
+// 「停止測試」跟上面的「取消並返回上一步」是兩件不同的事：取消是放棄這次、
+// 回表單重填；停止則是中斷 job 但保留紀錄，跟「測試報告」列表那顆停止鈕
+// 呼叫同一個 /api/runs/{id}/cancel，中斷後停在報告頁——引擎沒有完整結果可存，
+// 但 cancel_run 這時會存下中斷當下的進度快照，報告頁至少看得到跑到哪。
+async function stopCurrentGeneration() {
+  if (!currentRunId) return;
+  const btn = $('replay-stop');
+  btn.disabled = true;
+  try {
+    const resp = await fetch(`/api/runs/${currentRunId}/cancel`, { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || '停止測試失敗');
+    if (ws) { ws.close(); ws = null; }
+    currentJobId = null;
+    if (currentEnvId) await refreshRunPicker(currentEnvId);
+    switchCodeTab('report');
+    goToStep(5);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('replay-stop').onclick = stopCurrentGeneration;
 
 // ── Step 5: 結果 ─────────────────────────────────────────────────────────
 async function loadResult(jobId) {
@@ -3475,9 +3584,7 @@ function buildRequirementTrace(raw, requirementsList = parsedRequirements) {
 // 的舊執行紀錄不會有這個欄位，但 condition_id 其實一直都存在
 // visualization_events 的 mutant_selected 事件裡（mutant_id → condition_id），
 // 所以缺欄位時退回去查那邊，舊資料一樣能正確標星星，不用重新生成一次。
-function buildLoopBReinforcementMap(raw) {
-  const guidance = raw.loop_b_evidence?.guidance || [];
-  if (!guidance.length) return {};
+function buildConditionByMutant(raw) {
   const conditionByMutant = {};
   (raw.visualization_events || []).forEach((event) => {
     if (event.event_type !== 'mutant_selected') return;
@@ -3486,12 +3593,37 @@ function buildLoopBReinforcementMap(raw) {
       conditionByMutant[p.mutant_id] = p.condition_id;
     }
   });
+  return conditionByMutant;
+}
+
+function buildLoopBReinforcementMap(raw) {
+  const guidance = raw.loop_b_evidence?.guidance || [];
+  if (!guidance.length) return {};
+  const conditionByMutant = buildConditionByMutant(raw);
   const map = {};
   guidance.forEach((row) => {
     if (!row.accepted_test) return;
     const condId = row.condition_id || conditionByMutant[row.mutant_id];
     if (!condId || map[condId]) return;
     map[condId] = { mutantId: row.mutant_id, testCase: row.accepted_test };
+  });
+  return map;
+}
+
+// 案例沒殺死變異體（baseline_killed 是 false），Loop B 針對它補強也沒能成功
+// （accepted_test 仍是 null）——這種情況跟補強成功共用同一個標記位置，但要
+// 换成紅色三角形，讓使用者一眼看出「這裡試過了，但沒成功」，不是「沒試過」。
+// 全部沿用既有的 guidance/visualization_events 資料，不需要後端新增回報欄位。
+function buildLoopBFailedMap(raw) {
+  const guidance = raw.loop_b_evidence?.guidance || [];
+  if (!guidance.length) return {};
+  const conditionByMutant = buildConditionByMutant(raw);
+  const map = {};
+  guidance.forEach((row) => {
+    if (row.accepted_test || row.baseline_killed !== false) return;
+    const condId = row.condition_id || conditionByMutant[row.mutant_id];
+    if (!condId || map[condId]) return;
+    map[condId] = { mutantId: row.mutant_id, stopReason: row.stop_reason };
   });
   return map;
 }
@@ -3531,7 +3663,7 @@ const GAP_STATUS_ICONS = {
   covered: '✓', infeasible: '—', gate_exhausted: '✕', uncovered: '○',
 };
 
-function renderGapCellButton(gap, reinforcement) {
+function renderGapCellButton(gap, reinforcement, failed) {
   if (!gap) return '<span class="report-hint" style="margin:0;">—</span>';
   const statusLabel = GAP_STATUS_LABELS[gap.status] || gap.status;
   const icon = GAP_STATUS_ICONS[gap.status] || '!';
@@ -3539,19 +3671,23 @@ function renderGapCellButton(gap, reinforcement) {
   // 是兩件互相獨立的事：一個條件完全可能在 MC/DC 意義上判定 infeasible，
   // 同時仍然被 Loop B 用一組不需要滿足獨立配對的輸入成功殺死變異體。只要
   // Loop B 真的針對這個條件補上一組新案例，不管這格顯示的是勾勾、不可行、
-  // 放棄還是尚未嘗試，都該標星星。
-  const star = reinforcement
-    ? '<span class="gap-reinforced-star" title="Loop B 已針對此條件補強測試案例">★</span>' : '';
+  // 放棄還是尚未嘗試，都該標星星。補強失敗（案例沒殺死、Loop B 也沒補上）
+  // 則換成紅色三角形，跟星星共用同一個位置、互斥。
+  const marker = reinforcement
+    ? '<span class="gap-reinforced-star" title="Loop B 已針對此條件補強測試案例">★</span>'
+    : failed
+      ? '<span class="gap-mutation-failed-triangle" title="變異體未被殺死，Loop B 補強也未成功">▲</span>'
+      : '';
   return (
     `<button type="button" class="gap-cell-btn gap-status-badge ${gap.status}" ` +
     `title="${escapeHtml(statusLabel)}" aria-label="${escapeHtml(statusLabel)}" ` +
-    `data-gap-direction="${gap.flip_direction}">${icon}</button>${star}`
+    `data-gap-direction="${gap.flip_direction}">${icon}</button>${marker}`
   );
 }
 
 // 展開列的內容：對應功能需求追溯，加上已覆蓋時滿足的測試案例／未覆蓋時的
 // 「AI 建議」按鈕——邏輯跟舊版卡片一模一樣，只是搬進表格的展開列裡。
-function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement) {
+function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement, failed) {
   bodyEl.innerHTML = '';
   const matchedRequirements = requirementTrace.traceByGap[gap.key] || [];
   if (matchedRequirements.length) {
@@ -3577,7 +3713,7 @@ function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement) {
   // Loop B 用不需要滿足獨立配對的輸入殺死變異體。所以補強案例只要存在就
   // 顯示，跟這個缺口是否「已覆蓋」無關；AI 建議按鈕則只在缺口本身還沒被
   // MC/DC 覆蓋時才需要（不管有沒有被補強過，缺口本身沒過就還是可以問 AI）。
-  if (reinforcement || (gap.status === 'covered' && gap.test_case)) {
+  if (reinforcement || failed || (gap.status === 'covered' && gap.test_case)) {
     // 滿足這個缺口的測試案例改用表格逐行列出「變數名／值」，取代原本
     // JSON.stringify 整包塞成一行字典字串——參數一多，字典字串會擠成一長串
     // 很難對應哪個變數是哪個值；變數名跟布林值各自上色，一眼就能分辨。
@@ -3594,29 +3730,38 @@ function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement) {
       ? Object.fromEntries(Object.entries(reinforcement.testCase).filter(([k]) => !k.startsWith('_')))
       : original;
     const fmt = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
-    const rows = Object.entries(primary).map(([k, v]) => {
-      const isBool = typeof v === 'boolean';
-      const isNum = typeof v === 'number';
-      const cls = reinforcement
-        ? (isBool ? 'vc-bool-reinforced' : (isNum ? 'vc-num-reinforced' : ''))
-        : (isBool ? 'vc-bool' : '');
-      let originalSpan = '';
-      if (reinforcement && original && Object.prototype.hasOwnProperty.call(original, k)
-          && fmt(original[k]) !== fmt(v)) {
-        originalSpan = ` <span class="vc-original">(${escapeHtml(fmt(original[k]))})</span>`;
-      }
-      return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
-        `<td class="${cls}">${escapeHtml(fmt(v))}${originalSpan}</td></tr>`;
-    }).join('');
+    // primary 可能是 null——缺口本身還沒被 MC/DC 覆蓋、Loop B 也沒補到（純粹
+    // 只是變異體沒被殺死），這時沒有案例可以列表格，只顯示紅字提示即可。
+    const rowsHtml = primary
+      ? `<table class="viz-candidate-table"><tbody>${Object.entries(primary).map(([k, v]) => {
+          const isBool = typeof v === 'boolean';
+          const isNum = typeof v === 'number';
+          const cls = reinforcement
+            ? (isBool ? 'vc-bool-reinforced' : (isNum ? 'vc-num-reinforced' : ''))
+            : (isBool ? 'vc-bool' : '');
+          let originalSpan = '';
+          if (reinforcement && original && Object.prototype.hasOwnProperty.call(original, k)
+              && fmt(original[k]) !== fmt(v)) {
+            originalSpan = ` <span class="vc-original">(${escapeHtml(fmt(original[k]))})</span>`;
+          }
+          return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
+            `<td class="${cls}">${escapeHtml(fmt(v))}${originalSpan}</td></tr>`;
+        }).join('')}</tbody></table>`
+      : '<div class="gap-testcase">此缺口沒有可顯示的測試案例</div>';
+    const statusBadge = reinforcement
+      ? '<span class="viz-candidate-status" style="color:#06b6d4">★ 已補強</span>'
+      : (gap.status === 'covered' && gap.test_case)
+        ? '<span class="viz-candidate-status" style="color:#15803d">✓ 已覆蓋</span>'
+        : '';
+    // 案例沒殺死變異體、Loop B 補強也沒成功時，不管上面那個狀態徽章有沒有
+    // 顯示，都在「測試案例」四個字旁邊額外加這個紅底字——跟右邊的星星／勾勾
+    // 徽章語意不互斥：一個條件完全可能「MC/DC 已覆蓋」同時「變異體沒被殺死」。
+    const failedBadge = failed ? '<span class="viz-candidate-status-failed">未殺死 :(</span>' : '';
     const tc = document.createElement('div');
     tc.className = 'viz-candidate';
-    tc.innerHTML = reinforcement
-      ? '<div class="viz-candidate-head"><span>Loop B 已補強的測試案例</span>' +
-        '<span class="viz-candidate-status" style="color:#06b6d4">★ 已補強</span></div>' +
-        `<table class="viz-candidate-table"><tbody>${rows}</tbody></table>`
-      : '<div class="viz-candidate-head"><span>滿足此缺口的測試案例</span>' +
-        '<span class="viz-candidate-status" style="color:#15803d">✓ 已覆蓋</span></div>' +
-        `<table class="viz-candidate-table"><tbody>${rows}</tbody></table>`;
+    tc.innerHTML =
+      `<div class="viz-candidate-head"><span>測試案例${failedBadge}</span>` +
+      `<span class="viz-candidate-head-right">${statusBadge}</span></div>${rowsHtml}`;
     bodyEl.appendChild(tc);
   }
   if (gap.status !== 'covered') {
@@ -3669,12 +3814,14 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
   // 依 condition_id 分組：同一個條件的 T2F／F2T 兩個方向收在同一列的兩欄，
   // 而不是像卡片版那樣拆成兩張獨立卡片各自重複一次條件式。
   const reinforcementMap = buildLoopBReinforcementMap(raw);
+  const failedMap = buildLoopBFailedMap(raw);
   const byCondition = new Map();
   gaps.forEach((gap) => {
     const condId = gap.condition_id || gap.key;
     if (!byCondition.has(condId)) {
       byCondition.set(condId, {
-        expr: gap.condition_expr || condId, dirs: {}, reinforcement: reinforcementMap[condId],
+        expr: gap.condition_expr || condId, dirs: {},
+        reinforcement: reinforcementMap[condId], failed: failedMap[condId],
       });
     }
     byCondition.get(condId).dirs[gap.flip_direction] = gap;
@@ -3691,8 +3838,8 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
     row.className = 'gap-row';
     row.innerHTML =
       `<td class="gap-row-expr">${escapeHtml(group.expr)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.T2F, group.reinforcement)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.F2T, group.reinforcement)}</td>`;
+      `<td>${renderGapCellButton(group.dirs.T2F, group.reinforcement, group.failed)}</td>` +
+      `<td>${renderGapCellButton(group.dirs.F2T, group.reinforcement, group.failed)}</td>`;
     tbody.appendChild(row);
 
     const detailRow = document.createElement('tr');
@@ -3713,7 +3860,10 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
         }
         openDirection = direction;
         detailRow.classList.remove('hidden');
-        renderGapDetailBody(gap, detailRow.querySelector('.gap-detail-body'), requirementTrace, group.reinforcement);
+        renderGapDetailBody(
+          gap, detailRow.querySelector('.gap-detail-body'), requirementTrace,
+          group.reinforcement, group.failed,
+        );
       });
     });
   });
@@ -3898,7 +4048,7 @@ $('btn-back-result').onclick = () => {
     resetAll();
     return;
   }
-  goToStep(3);
+  goToStep(2);
 };
 $('btn-restart').onclick = resetAll;
 
@@ -4027,13 +4177,14 @@ function enterTestFlow() {
   $('test-entry-screen').classList.add('hidden');
   $('test-layout').classList.remove('hidden');
 
-  // 版本／報告分頁選完環境（或開始建立新環境）就要看得到，不用等真的送出第一次
-  // 測試——currentEnvId 這時如果還是 null（剛選「建立新環境」／來源按鈕，環境
-  // 還沒真的建立），分頁本身先出現、內容用提示文字頂著；已經有 currentEnvId
-  // （從程式庫開啟既有環境）的話，接下來 openEnvironment 會呼叫
-  // showPersistentReportForEnv 填入真正的資料，這裡先不覆蓋。
-  $('code-tab-versions').classList.remove('hidden');
+  // 全新環境（currentEnvId 還是 null：剛選「建立新環境」／來源四按鈕其中一個）
+  // 版本／測試報告頁籤要先藏起來，等真的存了一筆版本（保存按鈕或開始生成
+  // 測試）才出現，不然上一個環境看過的版本歷程／報告內容會殘留在畫面上。
+  // 開啟既有環境時 currentEnvId 已經先被設好了，這裡不動它，接下來
+  // openEnvironment 會用真正的資料把五個頁籤都填滿、打開。
   if (!currentEnvId) {
+    $('code-tab-versions').classList.add('hidden');
+    $('code-tab-report').classList.add('hidden');
     $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
     $('versions-diff-area').innerHTML = '';
     $('report-run-picker').innerHTML = '';
@@ -4157,6 +4308,10 @@ async function openEnvironment(envId) {
     highlightLockedFunction(analyzeResult.functions[selectedFuncIdx].name);
 
     await showPersistentReportForEnv(env.id);
+    // 開啟已有環境（不是從零開始建立）時，五個頁籤預設全部出現——不用像新建
+    // 環境那樣依「分析／AI 轉換／開始測試」逐步冒出來，這個環境本來就已經
+    // 走過那些步驟。內容驅動的隱藏規則（例如需求真的是空的）在這裡不適用。
+    document.querySelectorAll('.code-tab').forEach((el) => el.classList.remove('hidden'));
     goToStep(2);
   } catch (err) {
     alert(err.message);
@@ -4167,6 +4322,9 @@ async function openEnvironment(envId) {
 let currentEnvVersions = [];
 
 async function refreshVersionsTab(envId) {
+  // 「開始生成測試」本身也會先存一次環境（saveEnvironmentSnapshot），等於
+  // 真的新增了一筆版本紀錄，所以這裡跟保存按鈕一樣直接 unhide「版本」頁籤，
+  // 不用另外分辨是哪個入口呼叫進來的。
   $('code-tab-versions').classList.remove('hidden');
   try {
     const resp = await fetch(`/api/environments/${envId}/versions`);
@@ -4380,8 +4538,10 @@ async function refreshRunPicker(envId) {
     return;
   }
   currentEnvRuns = runs;
-  $('code-tab-report').classList.toggle('hidden', runs.length === 0);
-  if (!runs.length && codeTab === 'report') switchCodeTab(lockedSourceCode ? 'locked' : 'edit');
+  // 只增不減——「測試報告」頁籤跟其他頁籤一樣，一旦出現過（開始測試、或開啟
+  // 已有環境）就不會因為執行紀錄之後被刪光而又消失，畫面改用下面的空狀態
+  // 提示（「這個環境還沒有任何執行紀錄」），不用把整個頁籤藏起來。
+  if (runs.length) $('code-tab-report').classList.remove('hidden');
   renderReportRunPicker(runs);
   renderCoverageTrendChart(runs);
   if (!runs.length) {
@@ -4429,6 +4589,34 @@ async function getRequirementsForRun(run) {
   }
 }
 
+// 中斷（取消）的測試沒有完整結果——gap_coverage_map／test_suite 都沒有，
+// 畫不出正常報告；但 cancel_run 存下了中斷當下 ifl_api 回報的最後進度
+// （見 environments_routes.py），至少能老實列出「跑到哪」，比顯示「沒有
+// 可用的最終結果」更有用。
+function renderPartialProgressReport(progress) {
+  const iter = progress.iteration ?? 0;
+  const maxIter = progress.max_iterations ?? 0;
+  const count = progress.test_case_count ?? 0;
+  const parts = [
+    '<div class="report-hint" style="margin:0 0 10px;">測試已中斷，沒有完整報告——以下是中斷當下的進度：</div>',
+    '<div class="stat-row">' +
+      `<div class="stat"><div class="stat-num">${iter}${maxIter ? ` / ${maxIter}` : ''}</div><div class="stat-label">迭代次數</div></div>` +
+      `<div class="stat"><div class="stat-num">${count}</div><div class="stat-label">已產生測試案例數</div></div>` +
+    '</div>',
+  ];
+  if (progress.latest_case) {
+    const rows = Object.entries(progress.latest_case)
+      .filter(([k]) => !k.startsWith('_'))
+      .map(([k, v]) => `<tr><td class="vc-var">${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`)
+      .join('');
+    parts.push(
+      '<div class="viz-candidate"><div class="viz-candidate-head"><span>最後一筆測試案例</span></div>' +
+      `<table class="viz-candidate-table"><tbody>${rows}</tbody></table></div>`
+    );
+  }
+  return parts.join('');
+}
+
 async function loadRunIntoReport(runId) {
   currentRunId = runId;
   $('report-run-picker').value = runId;
@@ -4442,6 +4630,10 @@ async function loadRunIntoReport(runId) {
     }
     configureRunVisualizationButton(data.run, data.raw);
     if (!data.raw) {
+      if (data.run.status === 'cancelled' && data.partial_progress) {
+        $('report-content').innerHTML = renderPartialProgressReport(data.partial_progress);
+        return;
+      }
       $('report-content').innerHTML = data.run.status === 'running' || data.run.status === 'queued'
         ? '<div class="report-hint">這次測試仍在執行。按「查看生成測試」可回到即時生成畫面。</div>'
         : `<div class="report-hint">這次測試沒有可用的最終結果（${escapeHtml(data.run.status)}）。</div>`;
@@ -4492,6 +4684,14 @@ $('btn-report-run-action').onclick = async () => {
     if (active && currentJobId === run.ifl_job_id && ws) {
       ws.close();
       ws = null;
+    }
+    // 刪掉的剛好是正在檢視（動畫／報告都指著同一筆）的那筆紀錄時，視覺化
+    // 動畫要跟著清掉，不能留著已經被刪除那筆的畫面繼續顯示；其他紀錄的
+    // 動畫不受影響。refreshRunPicker 之後會自動把選單裡最新一筆灌進來，
+    // 這裡只是先清乾淨，避免中間那一瞬間還看得到剛刪掉的舊動畫。
+    if (!active && currentRunId === run.id) {
+      loadVizEvents([], 'idle');
+      vizReplay.latestRaw = null;
     }
     await refreshRunPicker(run.env_id);
   } catch (err) {

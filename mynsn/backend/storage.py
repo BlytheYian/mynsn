@@ -113,6 +113,7 @@ _MIGRATIONS = [
     "ALTER TABLE requirement_versions ADD COLUMN domain_types TEXT NOT NULL DEFAULT '{}'",
     "ALTER TABLE requirement_versions ADD COLUMN domain_bounds TEXT NOT NULL DEFAULT '{}'",
     "CREATE INDEX IF NOT EXISTS idx_runs_requirement_version ON runs(requirement_version_id)",
+    "ALTER TABLE runs ADD COLUMN partial_progress_json TEXT",
 ]
 
 
@@ -472,6 +473,17 @@ def update_run_status(run_id: str, status: str, result: dict[str, Any] | None = 
             )
 
 
+def save_partial_progress(run_id: str, progress: dict[str, Any]) -> None:
+    """測試被中斷（取消）時沒有完整結果可存，但 ifl_api 取消當下會回傳它記到的
+    最後進度（iteration／test_case_count／latest_case）——存這個，讓報告頁至少
+    能說「中斷時跑到哪」，不用直接顯示「沒有可用的最終結果」。"""
+    with _session() as conn:
+        conn.execute(
+            "UPDATE runs SET partial_progress_json=? WHERE id=?",
+            (json.dumps(progress), run_id),
+        )
+
+
 def snapshot_run_result_by_ifl_job_id(ifl_job_id: str, status: str, result: dict[str, Any]) -> bool:
     """結果快照的掛勾點：ifl_api job 完成、前端照舊呼叫 GET .../result 時，
     後端順便查一次這個 job_id 是不是某個 run 的 ifl_job_id、而且還沒存過結果——
@@ -653,4 +665,7 @@ def get_run(run_id: str) -> dict[str, Any] | None:
             "created_at": row["created_at"],
             "finished_at": row["finished_at"],
             "result": json.loads(row["result_json"]) if row["result_json"] else None,
+            "partial_progress": (
+                json.loads(row["partial_progress_json"]) if row["partial_progress_json"] else None
+            ),
         }

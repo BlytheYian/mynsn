@@ -148,7 +148,7 @@ async def _call_llm(
 
 
 async def _call_openai(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         resp = await client.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
@@ -168,7 +168,7 @@ async def _call_openai(content: str, model: str, api_key: str, system_prompt: st
 # Groq 的 REST API 跟 OpenAI 相容（同一套 chat/completions 格式），只是換一個 base URL，
 # 所以請求／回應解析直接照抄 _call_openai，不需要另外寫一套解析邏輯。
 async def _call_groq(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         resp = await client.post(
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
@@ -186,7 +186,7 @@ async def _call_groq(content: str, model: str, api_key: str, system_prompt: str)
 
 
 async def _call_anthropic(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         resp = await client.post(
             "https://api.anthropic.com/v1/messages",
             headers={
@@ -206,7 +206,7 @@ async def _call_anthropic(content: str, model: str, api_key: str, system_prompt:
 
 
 async def _call_ollama(content: str, model: str, base_url: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT, trust_env=False) as client:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
         resp = await client.post(
             f"{base_url.rstrip('/')}/api/chat",
             json={
@@ -229,7 +229,7 @@ _TEST_TIMEOUT = httpx.Timeout(15.0, read=15.0)
 async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[bool, str]:
     try:
         if provider == "openai":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(
                     "https://api.openai.com/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
@@ -237,7 +237,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "anthropic":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(
                     "https://api.anthropic.com/v1/models",
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
@@ -245,7 +245,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "groq":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(
                     "https://api.groq.com/openai/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
@@ -253,7 +253,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                 resp.raise_for_status()
             return True, "連線成功，金鑰有效"
         if provider == "ollama":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT, trust_env=False) as client:
+            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(f"{base_url.rstrip('/')}/api/tags")
                 resp.raise_for_status()
             return True, "連線成功，Ollama 伺服器有回應"

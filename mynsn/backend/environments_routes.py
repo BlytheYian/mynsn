@@ -51,6 +51,10 @@ async def _reconcile_run(run: dict) -> dict:
         storage.snapshot_run_result_by_ifl_job_id(run["ifl_job_id"], "succeeded", raw)
         return storage.get_run(run["id"]) or run
     if ifl_status in ("failed", "cancelled"):
+        if ifl_status == "cancelled":
+            progress = status_info.get("progress")
+            if progress:
+                storage.save_partial_progress(run["id"], progress)
         storage.update_run_status_by_ifl_job_id(run["ifl_job_id"], ifl_status)
         return storage.get_run(run["id"]) or run
     return run
@@ -213,15 +217,17 @@ async def get_run(run_id: str) -> dict:
     run = await _reconcile_run(run)
     if run["result"] is not None:
         response = build_result_summary(run["result"])
-        response["run"] = {k: v for k, v in run.items() if k != "result"}
+        response["run"] = {k: v for k, v in run.items() if k not in ("result", "partial_progress")}
         return response
 
     # 未完成的 Run 仍需回傳 Job ID，前端才能把「重播」切換成「查看生成測試」
-    # 並重新接上核心 WebSocket。raw=None 明確表示目前尚無最終報告。
+    # 並重新接上核心 WebSocket。raw=None 明確表示目前尚無最終報告；取消時如果
+    # 有存到中斷當下的進度（見 cancel_run），一併帶上讓報告頁能顯示。
     return {
         "summary": None,
         "raw": None,
-        "run": {k: v for k, v in run.items() if k != "result"},
+        "partial_progress": run.get("partial_progress"),
+        "run": {k: v for k, v in run.items() if k not in ("result", "partial_progress")},
     }
 
 
@@ -235,13 +241,20 @@ async def cancel_run(run_id: str) -> dict:
 
     if run["ifl_job_id"]:
         try:
-            await ifl_client.cancel_job(run["ifl_job_id"])
+            status_info = await ifl_client.cancel_job(run["ifl_job_id"])
         except httpx.HTTPStatusError as exc:
             # 8100 重啟後記憶體中的 Job 會消失；本地 Run 仍須結束。
             if exc.response.status_code != 404:
                 raise HTTPException(exc.response.status_code, exc.response.text) from exc
         except httpx.HTTPError as exc:
             raise HTTPException(502, f"無法停止測試：{exc}") from exc
+        else:
+            # 取消當下 ifl_api 回傳的是它記到的最後進度，不是完整結果——沒有
+            # gap_coverage_map／test_suite 可以拼出完整報告，但至少能讓報告頁
+            # 說出「中斷時跑到哪」，比什麼都沒有好。
+            progress = status_info.get("progress")
+            if progress:
+                storage.save_partial_progress(run_id, progress)
 
     storage.update_run_status(run_id, "cancelled")
     return {"run_id": run_id, "status": "cancelled"}
