@@ -24,17 +24,6 @@ def _require_environment(env_id: str) -> dict:
 
 
 async def _reconcile_run(run: dict) -> dict:
-    """run 還沒存到結果快照時，主動跟 ifl_api 對一次現況再回傳。
-
-    結果快照本來是靠 WebSocket 轉發（routes.py 的 job_stream）在事件當下順便存檔，
-    但那個掛勾點只有「前端真的開著那條 WS 連線看到 done」才會觸發——如果使用者
-    中途關掉分頁、或根本沒點開進度畫面，run 會一直卡在 running，即使 ifl_api
-    背景其實早就跑完了。這裡補一個「使用者之後回來看執行紀錄時」的被動校正：
-    查一次 ifl_api 現在的真實狀態，成功就把結果存下來，失敗／取消就更新狀態，
-    避免永遠卡在 running。ifl_api 已經重啟／job 被 1 小時 TTL 清掉時查不到，
-    這裡就放棄、維持原本存的狀態——那是 ifl_api 本身記憶體限制造成的資訊遺失，
-    不是這裡能挽救的。
-    """
     if run["result"] is not None or not run["ifl_job_id"]:
         return run
     try:

@@ -459,3 +459,25 @@ pytest tests/integration/
 
 uvicorn ifl_api.main:app --port 8100
 uvicorn mynsn.backend.main:app --port 8200
+
+## Docker
+
+The application runs as two services: the IFL Core API and the Mynsn web app.
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8200`. The SQLite database is stored in the persistent
+`mynsn-data` volume. Copy `.env.example` to `.env` only when GitHub OAuth or
+other deployment-specific settings are required.
+
+```bash
+docker compose down
+```
+
+For production, set `GITHUB_OAUTH_REDIRECT_URI` to the public HTTPS callback
+URL and mount persistent storage at `/data` for the `mynsn-web` service.
+
+See `DOCKER_DEPLOY.md` for deployment on another computer, persistent-data
+handling, and local Ollama configuration.

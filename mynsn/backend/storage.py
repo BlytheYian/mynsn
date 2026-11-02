@@ -16,6 +16,7 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import time
@@ -24,7 +25,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-DB_PATH = Path(__file__).resolve().parent / "data" / "mynsn.db"
+DB_PATH = Path(
+    os.environ.get(
+        "MYNSN_DB_PATH",
+        str(Path(__file__).resolve().parent / "data" / "mynsn.db"),
+    )
+)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS environments (

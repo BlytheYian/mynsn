@@ -235,7 +235,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                     headers={"Authorization": f"Bearer {api_key}"},
                 )
                 resp.raise_for_status()
-            return True, "連線成功，金鑰有效"
+            return True, "連線成功"
         if provider == "anthropic":
             async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(
@@ -243,7 +243,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
                 )
                 resp.raise_for_status()
-            return True, "連線成功，金鑰有效"
+            return True, "連線成功"
         if provider == "groq":
             async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(
@@ -251,7 +251,7 @@ async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[b
                     headers={"Authorization": f"Bearer {api_key}"},
                 )
                 resp.raise_for_status()
-            return True, "連線成功，金鑰有效"
+            return True, "連線成功"
         if provider == "ollama":
             async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
                 resp = await client.get(f"{base_url.rstrip('/')}/api/tags")
