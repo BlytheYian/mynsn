@@ -1,5 +1,16 @@
 
 const $ = (id) => document.getElementById(id);
+const APP_BASE_URL = new URL('.', document.currentScript?.src || document.baseURI);
+
+function appUrl(path) {
+  return new URL(String(path).replace(/^\/+/, ''), APP_BASE_URL).toString();
+}
+
+function appWebSocketUrl(path) {
+  const url = new URL(String(path).replace(/^\/+/, ''), APP_BASE_URL);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.toString();
+}
 
 let analyzeResult = null;
 let selectedFuncIdx = 0;
@@ -455,7 +466,7 @@ async function refreshRequirementVersionsPicker(envId) {
   const picker = $('requirements-version-picker');
   const aiPicker = $('requirement-ai-history-picker');
   try {
-    const resp = await fetch(`/api/environments/${envId}/requirement-versions`);
+    const resp = await fetch(appUrl(`/api/environments/${envId}/requirement-versions`));
     const versions = await resp.json();
     if (!resp.ok) throw new Error(versions.detail || '載入需求版本失敗');
     picker.innerHTML = '';
@@ -496,7 +507,7 @@ async function onRequirementsVersionPicked() {
   $('requirements-used-in').textContent = '載入中…';
   $('requirements-used-in').classList.remove('hidden');
   try {
-    const resp = await fetch(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`);
+    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`));
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '載入失敗');
     $('requirements-empty-hint').classList.add('hidden');
@@ -521,7 +532,7 @@ $('requirement-ai-history-picker').addEventListener('change', async () => {
   const errEl = $('suggest-params-error');
   errEl.classList.add('hidden');
   try {
-    const resp = await fetch(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`);
+    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`));
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '載入歷史需求失敗');
     applyEnvironmentConfigToParamTable({
@@ -1146,7 +1157,7 @@ async function testConnection(provider, apiKey, baseUrl, resultElId, btnEl) {
   resultEl.textContent = '測試中…';
   btnEl.disabled = true;
   try {
-    const resp = await fetch('/api/test-llm-connection', {
+    const resp = await fetch(appUrl('/api/test-llm-connection'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provider, api_key: apiKey, base_url: baseUrl }),
@@ -1391,7 +1402,7 @@ $('btn-ai-generate').onclick = async () => {
   $('btn-ai-generate').disabled = true;
   $('btn-ai-generate').textContent = '生成中…';
   try {
-    const resp = await fetch('/api/generate-code', {
+    const resp = await fetch(appUrl('/api/generate-code'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ description, llm: buildLlmPayload(active.provider, active.model) }),
@@ -1421,7 +1432,7 @@ function ghShowDeviceError(msg) {
 }
 
 async function ghFetch(path) {
-  const resp = await fetch(path, { headers: { 'X-GitHub-Token': githubToken } });
+  const resp = await fetch(appUrl(path), { headers: { 'X-GitHub-Token': githubToken } });
   const data = await resp.json();
   if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
   return data;
@@ -1468,7 +1479,7 @@ $('btn-choose-github').onclick = () => {
   const left = window.screenX + (window.outerWidth - w) / 2;
   const top = window.screenY + (window.outerHeight - h) / 2;
   ghOAuthPopup = window.open(
-    '/api/github/oauth/login', 'gh-oauth-login',
+    appUrl('/api/github/oauth/login'), 'gh-oauth-login',
     `width=${w},height=${h},left=${left},top=${top}`
   );
 
@@ -1636,7 +1647,7 @@ $('btn-analyze').onclick = async () => {
   $('btn-analyze').disabled = true;
   $('btn-analyze').textContent = '分析中…';
   try {
-    const resp = await fetch('/api/analyze', {
+    const resp = await fetch(appUrl('/api/analyze'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source_code: source }),
@@ -1842,11 +1853,11 @@ $('btn-suggest-params').onclick = async () => {
       llm: buildLlmPayload(active.provider, active.model),
     };
     const [paramsResp, requirementsResp] = await Promise.all([
-      fetch('/api/suggest-params', {
+      fetch(appUrl('/api/suggest-params'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }),
-      fetch('/api/parse-requirements', {
+      fetch(appUrl('/api/parse-requirements'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }),
@@ -1894,7 +1905,7 @@ $('btn-suggest-params').onclick = async () => {
     });
     if (currentEnvId) {
       const snapshot = collectParamState();
-      const saveResp = await fetch(`/api/environments/${currentEnvId}/source`, {
+      const saveResp = await fetch(appUrl(`/api/environments/${currentEnvId}/source`), {
         method:'PUT', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
           source_code:lockedSourceCode || $('source-code').value,
@@ -1970,7 +1981,7 @@ async function saveEnvironmentSnapshot() {
   const sourceCode = $('source-code').value;
   const domainContext = $('domain-context').value.trim();
   if (!currentEnvId) {
-    const envResp = await fetch('/api/environments', {
+    const envResp = await fetch(appUrl('/api/environments'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1989,7 +2000,7 @@ async function saveEnvironmentSnapshot() {
     if (!envResp.ok) throw new Error(envData.detail || '建立環境失敗');
     currentEnvId = envData.env_id;
   } else {
-    const putResp = await fetch(`/api/environments/${currentEnvId}/source`, {
+    const putResp = await fetch(appUrl(`/api/environments/${currentEnvId}/source`), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2060,7 +2071,7 @@ $('btn-generate').onclick = async () => {
   try {
     await saveEnvironmentSnapshot();
 
-    const resp = await fetch(`/api/environments/${currentEnvId}/runs`, {
+    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/runs`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2202,8 +2213,7 @@ function renderLoopBPanel(loopB) {
 function openStream(jobId) {
   $('progress-console').textContent = '';
   $('progress-console-details').open = false;
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/api/jobs/${jobId}/stream`);
+  ws = new WebSocket(appWebSocketUrl(`/api/jobs/${jobId}/stream`));
   ws.onmessage = (ev) => {
     let msg;
     try { msg = JSON.parse(ev.data); } catch { logToConsole(ev.data); return; }
@@ -2254,7 +2264,7 @@ function showProgressError(text) {
 
 async function cancelCurrentGeneration() {
   if (currentJobId) {
-    await fetch(`/api/jobs/${currentJobId}`, { method: 'DELETE' }).catch(() => {});
+    await fetch(appUrl(`/api/jobs/${currentJobId}`), { method: 'DELETE' }).catch(() => {});
   }
   if (ws) { ws.close(); ws = null; }
   currentJobId = null;
@@ -2270,7 +2280,7 @@ async function stopCurrentGeneration() {
   const btn = $('replay-stop');
   btn.disabled = true;
   try {
-    const resp = await fetch(`/api/runs/${currentRunId}/cancel`, { method: 'POST' });
+    const resp = await fetch(appUrl(`/api/runs/${currentRunId}/cancel`), { method: 'POST' });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '停止測試失敗');
     if (ws) { ws.close(); ws = null; }
@@ -2287,7 +2297,7 @@ async function stopCurrentGeneration() {
 $('replay-stop').onclick = stopCurrentGeneration;
 
 async function loadResult(jobId) {
-  const resp = await fetch(`/api/jobs/${jobId}/result`);
+  const resp = await fetch(appUrl(`/api/jobs/${jobId}/result`));
   const data = await resp.json();
   if (!resp.ok) {
     showProgressError(data.detail || '取得結果失敗');
@@ -2639,7 +2649,7 @@ async function explainGap(gap, cardEl, btn) {
   const original = btn.innerHTML;
   btn.textContent = '分析中…';
   try {
-    const resp = await fetch('/api/explain-gap', {
+    const resp = await fetch(appUrl('/api/explain-gap'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2808,7 +2818,7 @@ async function loadLibrary() {
   const tbody = $('library-table').querySelector('tbody');
   tbody.innerHTML = '<tr class="empty-row"><td colspan="6">載入中…</td></tr>';
   try {
-    const resp = await fetch('/api/environments');
+    const resp = await fetch(appUrl('/api/environments'));
     const envs = await resp.json();
     if (!resp.ok) throw new Error(envs.detail || '載入失敗');
     renderLibraryTable(envs);
@@ -2844,7 +2854,7 @@ function renderLibraryTable(envs) {
     tr.querySelector('.btn-open-env').onclick = () => openEnvironment(env.id);
     tr.querySelector('.btn-delete-env').onclick = async () => {
       if (!confirm(`確定要刪除環境「${env.name}」嗎？這會一併刪除它的版本與執行紀錄。`)) return;
-      await fetch(`/api/environments/${env.id}`, { method: 'DELETE' });
+      await fetch(appUrl(`/api/environments/${env.id}`), { method: 'DELETE' });
       loadLibrary();
     };
     tbody.appendChild(tr);
@@ -3619,7 +3629,7 @@ async function openLandingLibraryPortal() {
   landingLibraryPortal.setAttribute('aria-hidden', 'false');
   landingLibraryList.innerHTML = '<div class="lab-library-empty">讀取中</div>';
   try {
-    const response = await fetch('/api/environments');
+    const response = await fetch(appUrl('/api/environments'));
     const envs = await response.json();
     if (!response.ok) throw new Error(envs.detail || '程式庫讀取失敗');
     renderLandingLibrary(envs);
@@ -3968,7 +3978,7 @@ $('btn-landing-existing').onclick = async () => {
   const sel = $('env-picker-select');
   sel.innerHTML = '<option value="">載入中…</option>';
   try {
-    const resp = await fetch('/api/environments');
+    const resp = await fetch(appUrl('/api/environments'));
     const envs = await resp.json();
     if (!resp.ok) throw new Error(envs.detail || '載入失敗');
     sel.innerHTML = '';
@@ -4018,7 +4028,7 @@ function applyEnvironmentConfigToParamTable(env) {
 async function openEnvironment(envId) {
   switchPage('test');
   try {
-    const resp = await fetch(`/api/environments/${envId}`);
+    const resp = await fetch(appUrl(`/api/environments/${envId}`));
     const env = await resp.json();
     if (!resp.ok) throw new Error(env.detail || '載入環境失敗');
 
@@ -4026,7 +4036,7 @@ async function openEnvironment(envId) {
     setSourceCode(env.source_code);
     enterTestFlow();
 
-    const analyzeResp = await fetch('/api/analyze', {
+    const analyzeResp = await fetch(appUrl('/api/analyze'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ source_code: env.source_code }),
@@ -4056,7 +4066,7 @@ let currentEnvVersions = [];
 async function refreshVersionsTab(envId) {
   $('code-tab-versions').classList.remove('hidden');
   try {
-    const resp = await fetch(`/api/environments/${envId}/versions`);
+    const resp = await fetch(appUrl(`/api/environments/${envId}/versions`));
     const versions = await resp.json();
     if (!resp.ok) throw new Error(versions.detail || '載入版本失敗');
     currentEnvVersions = versions;
@@ -4140,7 +4150,7 @@ async function showVersionDiff(idx) {
   try {
     const from = currentEnvVersions[idx - 1].id;
     const to = currentEnvVersions[idx].id;
-    const resp = await fetch(`/api/environments/${currentEnvId}/diff?from=${from}&to=${to}`);
+    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/diff?from=${from}&to=${to}`));
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '比較失敗');
     out.innerHTML = renderDiffHtml(data.diff);
@@ -4245,7 +4255,7 @@ function trashIconSvg() {
 async function refreshRunPicker(envId) {
   let runs = [];
   try {
-    const resp = await fetch(`/api/environments/${envId}/runs`);
+    const resp = await fetch(appUrl(`/api/environments/${envId}/runs`));
     runs = await resp.json();
     if (!resp.ok) throw new Error(runs.detail || '載入執行紀錄失敗');
   } catch (err) {
@@ -4285,9 +4295,9 @@ function renderReportRunPicker(runs) {
 async function getRequirementsForRun(run) {
   if (!run.requirement_version_id) return parsedRequirements;
   try {
-    const resp = await fetch(
+    const resp = await fetch(appUrl(
       `/api/environments/${run.env_id}/requirement-versions/${run.requirement_version_id}`
-    );
+    ));
     if (!resp.ok) return parsedRequirements;
     const data = await resp.json();
     return data.requirements || parsedRequirements;
@@ -4325,7 +4335,7 @@ async function loadRunIntoReport(runId) {
   $('report-run-picker').value = runId;
   renderCoverageTrendChart(currentEnvRuns);
   try {
-    const resp = await fetch(`/api/runs/${runId}`);
+    const resp = await fetch(appUrl(`/api/runs/${runId}`));
     const data = await resp.json();
     if (!resp.ok) {
       $('report-content').innerHTML = `<div class="report-hint">${escapeHtml(data.detail || '這次執行還沒有結果')}</div>`;
@@ -4377,7 +4387,7 @@ $('btn-report-run-action').onclick = async () => {
   try {
     const active = run.status === 'running' || run.status === 'queued';
     const resp = await fetch(
-      active ? `/api/runs/${run.id}/cancel` : `/api/runs/${run.id}`,
+      appUrl(active ? `/api/runs/${run.id}/cancel` : `/api/runs/${run.id}`),
       { method: active ? 'POST' : 'DELETE' }
     );
     const data = await resp.json();
