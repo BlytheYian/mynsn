@@ -17,28 +17,73 @@
   <div class="account-wrap" id="account-wrap">
     <button id="btn-account" class="account-item">
       <span id="account-avatar" class="avatar-placeholder"></span>
-      <span class="github-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></span>
+      <span class="github-mark account-provider-icon github-provider-icon" aria-hidden="true"></span>
       <span id="account-label" class="account-label">登入</span>
     </button>
-    <div id="provider-popup" class="gh-login-panel hidden">
-      <div class="lbl" style="margin-bottom:0.625rem;">選擇要登入的平台</div>
-      <button id="btn-choose-github" class="btn btn-ghost" style="width:100%; margin-bottom:0.5rem; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
-        <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub
-      </button>
-      <button class="btn btn-ghost account-item-disabled" style="width:100%;" disabled>GitLab</button>
-    </div>
-    <div id="gh-connecting-panel" class="gh-login-panel hidden">
-      <div id="gh-device-status" class="hint" style="text-align:center;">等待完成授權…</div>
-      <div id="gh-device-error" class="error hidden" style="margin-top:0.5rem;"></div>
-    </div>
-    <div id="account-menu" class="gh-login-panel hidden" style="width:10rem; padding:0.375rem;">
-      <button id="btn-gh-disconnect" class="menu-item">登出</button>
-    </div>
   </div>
 </header>
 
+<aside id="account-workspace" class="account-workspace">
+  <div id="provider-popup" class="gh-login-panel hidden">
+    <div id="oauth-provider-title" class="lbl">選擇要登入的平台</div>
+    <button id="btn-choose-github" class="btn btn-ghost account-provider-option">
+      <span class="account-provider-icon github-provider-icon" aria-hidden="true"></span>GitHub
+    </button>
+    <button id="btn-choose-gitlab" class="btn btn-ghost account-provider-option">
+      <span class="account-provider-icon gitlab-provider-icon" aria-hidden="true"></span>GitLab
+    </button>
+  </div>
+  <div id="gh-connecting-panel" class="gh-login-panel hidden">
+    <div id="gh-device-status" class="hint">等待完成授權…</div>
+    <div id="gh-device-error" class="error hidden"></div>
+  </div>
+  <div id="account-menu" class="gh-login-panel hidden">
+    <div class="account-profile-summary">
+      <span id="account-workspace-avatar" class="account-profile-avatar"></span>
+      <div class="account-profile-copy">
+        <strong id="account-workspace-name">帳號</strong>
+        <small>@<span id="account-workspace-id">—</span><span aria-hidden="true"> · </span><span id="account-workspace-provider" class="account-provider-icon github-provider-icon" title="GitHub"></span></small>
+        <button id="btn-switch-account-identity" class="account-identity-switch" type="button" aria-label="切換顯示帳號" title="切換顯示帳號">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M7.2 16.8l-1.4 1.4a3.4 3.4 0 0 1-4.8-4.8l3.1-3.1a3.4 3.4 0 0 1 4.8 0M16.8 7.2l1.4-1.4A3.4 3.4 0 0 1 23 10.6l-3.1 3.1a3.4 3.4 0 0 1-4.8 0" /></svg>
+          <span id="account-identity-count">1</span>
+        </button>
+      </div>
+    </div>
+    <div id="account-linked-identities" class="account-linked-identities hidden"></div>
+    <section class="account-repositories">
+      <header><span>REPOSITORIES</span><b id="account-repository-count">0</b></header>
+      <div id="account-repository-status" class="account-repository-status"></div>
+      <div id="account-repository-scroll" class="account-repository-scroll">
+        <div id="account-repository-list" class="account-repository-list"></div>
+        <div id="account-repository-sentinel" class="account-repository-sentinel"></div>
+      </div>
+    </section>
+    <div class="account-corner-actions">
+      <button id="btn-classic-interface" class="account-corner-action" type="button" aria-label="切換舊版介面" title="切換舊版介面">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11m0 0-3-3m3 3-3 3M17 17H6m0 0 3 3m-3-3 3-3" /></svg>
+      </button>
+      <button id="btn-gh-disconnect" class="account-corner-action" aria-label="登出" title="登出">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5.8A1.8 1.8 0 0 0 4 6.8v10.4A1.8 1.8 0 0 0 5.8 19H10M14.5 8l4 4-4 4M8 12h10.5" /></svg>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<section id="account-recent-run" class="account-recent-run" aria-live="polite">
+  <header><span>RECENT RUN</span></header>
+  <div id="account-recent-run-card" class="account-recent-run-card"></div>
+</section>
+
 <div class="layout">
   <main class="content landing-active" id="app-content">
+  <div class="account-camera-hud" aria-hidden="true">
+    <i class="account-camera-corner corner-top-left"></i>
+    <i class="account-camera-corner corner-top-right"></i>
+    <i class="account-camera-corner corner-bottom-left"></i>
+    <i class="account-camera-corner corner-bottom-right"></i>
+    <div class="account-camera-reticle"><i></i><b></b></div>
+    <time id="account-camera-time"></time>
+  </div>
 
   <section id="page-test" class="page active">
 
@@ -107,7 +152,7 @@
       <img class="lab-layer lab-layer-computer lab-light-off lab-light-off-computer" src="assets/lab-layers-v1/30-computer-terminal-lights-off.png" alt="" />
       <img class="lab-layer lab-layer-hanging-display lab-light-on-hanging-display" src="assets/lab-layers-v1/42-hanging-system-display-v2.png" alt="" />
       <img class="lab-layer lab-layer-hanging-display lab-light-off lab-light-off-hanging-display" src="assets/lab-layers-v1/42-hanging-system-display-lights-off-v2.png" alt="" />
-      <span class="lab-hanging-display-copy" aria-hidden="true"><span><span class="lab-hanging-display-version-mark">V</span>20261031</span></span>
+      <span class="lab-hanging-display-copy" aria-hidden="true"><span><span class="lab-hanging-display-version-mark">V</span>20261107</span></span>
       <div class="lab-computer-transform-probe" aria-hidden="true"></div>
       <img class="lab-layer lab-layer-full lab-layer-foreground-left" src="assets/lab-layers-v1/40-foreground-left.png" alt="" />
       <img class="lab-layer lab-layer-full lab-layer-foreground-left-halftone" src="assets/lab-layers-v1/40-foreground-left.png" alt="" />
@@ -176,7 +221,7 @@
             <span>上傳檔案</span>
           </button>
           <button type="button" class="entry-tile" id="btn-entry-github">
-            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span class="account-provider-icon github-provider-icon entry-provider-icon" aria-hidden="true"></span>
             <span>GitHub 匯入</span>
           </button>
           <button type="button" class="entry-tile" id="btn-entry-ai">
@@ -200,16 +245,31 @@
    </div>
   </div>
 
-  <div class="test-layout hidden" id="test-layout">
+  <div class="test-layout hidden" id="test-layout" data-focus="code">
 
-  <div class="code-panel">
+  <div class="code-slide-drawer" id="code-slide-drawer">
+    <div class="code-slide-list" id="code-slide-list" aria-live="polite">
+      <div class="code-slide-empty">載入程式玻片中…</div>
+    </div>
+  </div>
+
+  <button type="button" class="test-screen-switch test-screen-switch-left" id="test-screen-switch-code" data-target-screen="code" aria-label="切換至程式碼區">
+    <span class="test-screen-switch-index">01</span>
+    <span class="test-screen-switch-label">程式碼</span>
+  </button>
+  <button type="button" class="test-screen-switch test-screen-switch-right" id="test-screen-switch-report" data-target-screen="report" aria-label="切換至測試報告">
+    <span class="test-screen-switch-index">03</span>
+    <span class="test-screen-switch-label">測試報告</span>
+  </button>
+
+  <div class="test-screen-track">
+  <div class="code-panel test-screen test-screen-code" data-test-screen="code">
     <div class="code-panel-header">
       <div class="code-tabs">
         <button class="code-tab active" id="code-tab-edit" onclick="switchCodeTab('edit')">原始碼</button>
         <button class="code-tab hidden" id="code-tab-locked" onclick="switchCodeTab('locked')">測試</button>
         <button class="code-tab hidden" id="code-tab-requirements" onclick="switchCodeTab('requirements')">需求</button>
         <button class="code-tab hidden" id="code-tab-versions" onclick="switchCodeTab('versions')">版本</button>
-        <button class="code-tab hidden" id="code-tab-report" onclick="switchCodeTab('report')">測試報告</button>
       </div>
       <div class="code-header-actions">
         <button id="btn-save-source" type="button" class="icon-btn" style="position:relative;" aria-label="保存" title="保存到環境（建立/更新版本紀錄）">
@@ -222,7 +282,7 @@
         <div id="import-popover" class="import-popover hidden">
           <div class="func-tabs">
             <button id="btn-mode-upload" type="button" class="func-tab active">上傳檔案</button>
-            <button id="btn-mode-github" type="button" class="func-tab">GitHub 匯入</button>
+            <button id="btn-mode-github" type="button" class="func-tab">Repository 匯入</button>
             <button id="btn-mode-ai" type="button" class="func-tab">AI 生成</button>
           </div>
 
@@ -233,8 +293,14 @@
           </div>
 
           <div id="import-github-panel" class="import-panel hidden">
-            <div id="gh-not-connected" class="hint">尚未連接 GitHub，請先在左下角登入。</div>
+            <div id="gh-not-connected" class="hint">尚未連接 GitHub 或 GitLab，請先登入並新增平台帳號。</div>
             <div id="gh-browse" class="hidden">
+              <div class="row" style="margin-top:0;">
+                <div>
+                  <label class="lbl">平台帳號</label>
+                  <select id="scm-identity"></select>
+                </div>
+              </div>
               <div class="row" style="margin-top:0;">
                 <div>
                   <label class="lbl">Repository</label>
@@ -349,22 +415,9 @@
         </div>
       </div>
     </div>
-    <div class="report-pane hidden" id="code-pane-report">
-      <div class="row" id="report-run-picker-row" style="margin-top:0; align-items:center; gap:0.5rem;">
-        <label class="lbl" style="margin:0; flex:0 0 auto;">執行紀錄</label>
-        <select id="report-run-picker" style="flex:1;"></select>
-        <button id="btn-replay-report-run" type="button" class="btn btn-ghost report-replay-btn" disabled>重播生成過程</button>
-        <button id="btn-report-run-action" type="button" class="report-run-action" disabled aria-label="刪除測試" title="刪除測試"></button>
-      </div>
-      <div class="report-section-title" style="margin-top:0;">覆蓋率趨勢</div>
-      <div id="coverage-trend-chart"></div>
-      <div id="report-content"></div>
-      <div class="report-section-title">產生的測試資料</div>
-      <div class="cases-table-scroll"><table id="cases-table"><thead></thead><tbody></tbody></table></div>
-    </div>
   </div>
 
-  <div class="step-panel">
+  <div class="step-panel test-screen test-screen-control" data-test-screen="control">
     <div class="step-indicators" id="step-indicators">
       <button class="step-dot" data-step="1" onclick="maybeGoToStep(1)" aria-label="步驟 1"></button>
       <button class="step-dot" data-step="2" onclick="maybeGoToStep(2)" aria-label="步驟 2"></button>
@@ -538,6 +591,27 @@
       <div class="replay-buttons"><button id="replay-restart" class="replay-btn" type="button" title="回到開頭">↺</button><button id="replay-previous" class="replay-btn" type="button" title="上一事件">‹</button><button id="replay-play" class="replay-btn" type="button" title="播放或暫停">▶</button><button id="replay-next" class="replay-btn" type="button" title="下一事件">›</button><button id="replay-stop" class="replay-btn replay-btn-stop hidden" type="button" title="停止測試">■</button><select id="replay-speed" class="replay-speed" title="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
       <input id="replay-timeline" class="replay-timeline" type="range" min="0" max="0" value="0" /><div class="replay-meta"><span id="replay-position">事件 0 / 0</span><button id="replay-live" class="btn-text-icon hidden" type="button">回到即時</button></div>
     </footer>
+  </div>
+
+  <aside class="test-report-screen test-screen" data-test-screen="report" aria-label="測試報告">
+    <header class="test-screen-heading">
+      <span class="test-screen-kicker">EVIDENCE</span>
+      <strong>測試報告</strong>
+    </header>
+    <div class="report-pane" id="code-pane-report">
+      <div class="row" id="report-run-picker-row" style="margin-top:0; align-items:center; gap:0.5rem;">
+        <label class="lbl" style="margin:0; flex:0 0 auto;">執行紀錄</label>
+        <select id="report-run-picker" style="flex:1;"></select>
+        <button id="btn-replay-report-run" type="button" class="btn btn-ghost report-replay-btn" disabled>重播生成過程</button>
+        <button id="btn-report-run-action" type="button" class="report-run-action" disabled aria-label="刪除測試" title="刪除測試"></button>
+      </div>
+      <div class="report-section-title" style="margin-top:0;">覆蓋率趨勢</div>
+      <div id="coverage-trend-chart"></div>
+      <div id="report-content"></div>
+      <div class="report-section-title">產生的測試資料</div>
+      <div class="cases-table-scroll"><table id="cases-table"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </aside>
   </div>
 
   </div>

@@ -1,5 +1,4 @@
-"""GitHub REST API 薄客戶端：用 OAuth Authorization Code flow 取得的 access token
-瀏覽 repo／分支／檔案樹，並抓取單一 .py 檔案內容。Token 只在單次請求中夾帶，後端不儲存。"""
+"""GitHub REST API 薄客戶端。"""
 from __future__ import annotations
 
 import base64
@@ -44,9 +43,27 @@ async def exchange_code_for_token(
         return resp.json()
 
 
+async def refresh_access_token(
+    client_id: str, client_secret: str, refresh_token: str
+) -> dict[str, Any]:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        resp = await client.post(
+            GITHUB_ACCESS_TOKEN_URL,
+            data={
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+            },
+            headers={"Accept": "application/json"},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+
 async def get_authenticated_user(token: str) -> dict[str, Any]:
     data = await _get("/user", token)
-    return {"login": data["login"], "avatar_url": data["avatar_url"]}
+    return {"id": str(data["id"]), "login": data["login"], "avatar_url": data["avatar_url"]}
 
 
 def _headers(token: str) -> dict[str, str]:
@@ -80,6 +97,35 @@ async def list_repos(token: str) -> list[dict[str, Any]]:
         }
         for r in data
     ]
+
+
+async def list_repos_page(
+    token: str, page: int, per_page: int = 30
+) -> tuple[list[dict[str, Any]], bool]:
+    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+        response = await client.get(
+            f"{GITHUB_API_BASE}/user/repos",
+            headers=_headers(token),
+            params={
+                "page": page,
+                "per_page": per_page,
+                "sort": "updated",
+            },
+        )
+        response.raise_for_status()
+        data = response.json()
+        repositories = [
+            {
+                "full_name": repo["full_name"],
+                "owner": repo["owner"]["login"],
+                "name": repo["name"],
+                "private": repo["private"],
+                "default_branch": repo["default_branch"],
+            }
+            for repo in data
+        ]
+        has_more = 'rel="next"' in response.headers.get("link", "")
+        return repositories, has_more
 
 
 async def list_branches(token: str, owner: str, repo: str) -> list[str]:

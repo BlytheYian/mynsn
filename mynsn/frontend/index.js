@@ -735,21 +735,83 @@ $('source-code').addEventListener('keydown', (e) => {
 
 let lockedSourceCode = null;
 let codeTab = 'edit';
+let lastPrimaryCodeTab = 'edit';
+
+function setTestScreenFocus(target) {
+  const layout = $('test-layout');
+  layout.classList.remove('is-parallaxing');
+  const focus = ['code', 'control', 'report'].includes(target) ? target : 'control';
+  layout.dataset.focus = focus;
+  const codeSwitch = $('test-screen-switch-code');
+  const reportSwitch = $('test-screen-switch-report');
+  const codeIsActive = focus === 'code';
+  const reportIsActive = focus === 'report';
+  codeSwitch.classList.toggle('is-hidden', codeIsActive);
+  reportSwitch.classList.toggle('is-hidden', reportIsActive);
+  const leftTarget = reportIsActive ? 'control' : 'code';
+  const rightTarget = codeIsActive ? 'control' : 'report';
+  codeSwitch.dataset.targetScreen = leftTarget;
+  reportSwitch.dataset.targetScreen = rightTarget;
+  codeSwitch.querySelector('.test-screen-switch-index').textContent = leftTarget === 'control' ? '02' : '01';
+  codeSwitch.querySelector('.test-screen-switch-label').textContent = leftTarget === 'control' ? '設定' : '程式碼';
+  codeSwitch.setAttribute('aria-label', leftTarget === 'control' ? '返回設定區' : '切換至程式碼區');
+  reportSwitch.querySelector('.test-screen-switch-index').textContent = rightTarget === 'control' ? '02' : '03';
+  reportSwitch.querySelector('.test-screen-switch-label').textContent = rightTarget === 'control' ? '設定' : '測試報告';
+  reportSwitch.setAttribute('aria-label', rightTarget === 'control' ? '返回設定區' : '切換至測試報告');
+}
 
 function switchCodeTab(tab) {
   codeTab = tab;
-  if (tab === 'report') goToStep(5);
-  $('code-tab-edit').classList.toggle('active', tab === 'edit');
-  $('code-tab-locked').classList.toggle('active', tab === 'locked');
-  $('code-tab-requirements').classList.toggle('active', tab === 'requirements');
-  $('code-tab-versions').classList.toggle('active', tab === 'versions');
-  $('code-tab-report').classList.toggle('active', tab === 'report');
-  $('code-pane-edit').classList.toggle('hidden', tab !== 'edit');
-  $('code-pane-locked').classList.toggle('hidden', tab !== 'locked');
-  $('code-pane-requirements').classList.toggle('hidden', tab !== 'requirements');
-  $('code-pane-versions').classList.toggle('hidden', tab !== 'versions');
-  $('code-pane-report').classList.toggle('hidden', tab !== 'report');
+  const isReport = tab === 'report';
+  if (isReport) goToStep(5);
+  else lastPrimaryCodeTab = tab;
+  const visibleCodeTab = isReport ? lastPrimaryCodeTab : tab;
+  $('code-tab-edit').classList.toggle('active', visibleCodeTab === 'edit' && !isReport);
+  $('code-tab-locked').classList.toggle('active', visibleCodeTab === 'locked' && !isReport);
+  $('code-tab-requirements').classList.toggle('active', visibleCodeTab === 'requirements' && !isReport);
+  $('code-tab-versions').classList.toggle('active', visibleCodeTab === 'versions' && !isReport);
+  $('code-pane-edit').classList.toggle('hidden', visibleCodeTab !== 'edit');
+  $('code-pane-locked').classList.toggle('hidden', visibleCodeTab !== 'locked');
+  $('code-pane-requirements').classList.toggle('hidden', visibleCodeTab !== 'requirements');
+  $('code-pane-versions').classList.toggle('hidden', visibleCodeTab !== 'versions');
+  if (isReport) setTestScreenFocus('report');
 }
+
+document.querySelectorAll('#test-layout [data-test-screen]').forEach((screen) => {
+  screen.addEventListener('pointerdown', () => {
+    setTestScreenFocus(screen.dataset.testScreen);
+  });
+});
+document.querySelectorAll('#test-layout [data-target-screen]').forEach((button) => {
+  button.addEventListener('click', () => {
+    setTestScreenFocus(button.dataset.targetScreen);
+  });
+});
+
+const testWorkspace = $('test-layout');
+let testWorkspaceParallaxFrame = 0;
+function setTestWorkspaceParallax(nx = 0, ny = 0) {
+  testWorkspace.style.setProperty('--test-parallax-x', `${(nx * .42).toFixed(4)}rem`);
+  testWorkspace.style.setProperty('--test-parallax-y', `${(ny * .24).toFixed(4)}rem`);
+  testWorkspace.style.setProperty('--test-parallax-yaw', `${(nx * .55).toFixed(4)}deg`);
+  testWorkspace.style.setProperty('--test-parallax-pitch', `${(-ny * .34).toFixed(4)}deg`);
+}
+testWorkspace.addEventListener('pointermove', (event) => {
+  if (!matchMedia('(pointer:fine)').matches) return;
+  const rect = testWorkspace.getBoundingClientRect();
+  const nx = ((event.clientX - rect.left) / rect.width - .5) * 2;
+  const ny = ((event.clientY - rect.top) / rect.height - .5) * 2;
+  cancelAnimationFrame(testWorkspaceParallaxFrame);
+  testWorkspaceParallaxFrame = requestAnimationFrame(() => {
+    testWorkspace.classList.add('is-parallaxing');
+    setTestWorkspaceParallax(nx, ny);
+  });
+});
+testWorkspace.addEventListener('pointerleave', () => {
+  cancelAnimationFrame(testWorkspaceParallaxFrame);
+  testWorkspace.classList.remove('is-parallaxing');
+  setTestWorkspaceParallax();
+});
 
 function toggleImportPopover(forceOpen) {
   const pop = $('import-popover');
@@ -1335,7 +1397,14 @@ function renderStepper() {
 
 function goToStep(n) {
   currentStep = n;
-  if (n === 1) switchCodeTab('edit');
+  if (n === 1) {
+    switchCodeTab('edit');
+    setTestScreenFocus('code');
+  } else if (n === 5) {
+    setTestScreenFocus('report');
+  } else {
+    setTestScreenFocus('control');
+  }
   renderStepper();
 }
 
@@ -1352,16 +1421,12 @@ function maybeGoToStep(n) {
 
 renderStepper();
 
-let importMode = 'upload';
-let ghCurrentFile = null;
-
 function importShowError(msg) {
   $('import-error').textContent = msg;
   $('import-error').classList.toggle('hidden', !msg);
 }
 
 function setImportMode(mode) {
-  importMode = mode;
   $('btn-mode-upload').classList.toggle('active', mode === 'upload');
   $('btn-mode-github').classList.toggle('active', mode === 'github');
   $('btn-mode-ai').classList.toggle('active', mode === 'ai');
@@ -1420,11 +1485,55 @@ $('btn-ai-generate').onclick = async () => {
   }
 };
 
-let githubToken = '';
-let githubUser = null;
+let currentAccount = null;
+let csrfToken = '';
 let ghRepoMap = {};
 let ghOAuthPopup = null;
 let ghPopupWatcher = null;
+let oauthActionMode = 'login';
+let selectedAccountIdentityId = '';
+let accountRepositoryLoadSequence = 0;
+let accountRepositoryObserver = null;
+let accountRepositoryState = null;
+let pendingAccountRepository = null;
+const ACCOUNT_REPOSITORY_CACHE_PREFIX = 'mynsn:account-repositories:';
+
+function readAccountRepositoryCache(identityId) {
+  try {
+    const value = sessionStorage.getItem(`${ACCOUNT_REPOSITORY_CACHE_PREFIX}${identityId}`);
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAccountRepositoryCache(state) {
+  try {
+    sessionStorage.setItem(`${ACCOUNT_REPOSITORY_CACHE_PREFIX}${state.identity.id}`, JSON.stringify({
+      page:state.page,
+      hasMore:state.hasMore,
+      total:state.total,
+      items:state.items,
+    }));
+  } catch {
+    return;
+  }
+}
+
+function removeAccountRepositoryCache(identityId) {
+  try {
+    sessionStorage.removeItem(`${ACCOUNT_REPOSITORY_CACHE_PREFIX}${identityId}`);
+  } catch {
+    return;
+  }
+}
+
+function applyProviderIcon(element, provider) {
+  const isGitLab = provider === 'gitlab';
+  element.classList.toggle('gitlab-provider-icon', isGitLab);
+  element.classList.toggle('github-provider-icon', !isGitLab);
+  element.title = isGitLab ? 'GitLab' : 'GitHub';
+}
 
 function ghShowDeviceError(msg) {
   $('gh-device-error').textContent = msg;
@@ -1432,54 +1541,369 @@ function ghShowDeviceError(msg) {
 }
 
 async function ghFetch(path) {
-  const resp = await fetch(appUrl(path), { headers: { 'X-GitHub-Token': githubToken } });
+  const resp = await fetch(appUrl(path));
   const data = await resp.json();
-  if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+  if (!resp.ok) {
+    const error = new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
+    error.status = resp.status;
+    throw error;
+  }
   return data;
+}
+
+function csrfHeaders(headers = {}) {
+  return { ...headers, 'X-CSRF-Token': csrfToken };
+}
+
+async function restoreAuthSession() {
+  const resp = await fetch(appUrl('/api/auth/session'));
+  const data = await resp.json();
+  currentAccount = data.authenticated ? data.account : null;
+  csrfToken = data.authenticated ? data.csrf_token : '';
+  updateAccountUI();
+  refreshSourceIdentityOptions();
+  if (currentAccount?.providers?.length) {
+    hide('gh-not-connected');
+    show('gh-browse');
+  } else {
+    show('gh-not-connected');
+    hide('gh-browse');
+  }
+  return Boolean(currentAccount);
+}
+
+let accountViewFlag = 'default';
+let accountCameraClockTimer = 0;
+let accountRepositorySizingFrame = 0;
+let accountRecentRunTimer = 0;
+let accountRecentRunLoading = false;
+
+function syncAccountRepositoryHeight() {
+  const repositories = document.querySelector('.account-repositories');
+  const content = $('app-content');
+  const recentRun = $('account-recent-run');
+  if (!repositories || !content || !recentRun || accountViewFlag !== 'account') return;
+  const contentRect = content.getBoundingClientRect();
+  const jobsGap = Math.max(8, innerHeight * .012);
+  recentRun.style.left = `${contentRect.left}px`;
+  recentRun.style.top = `${contentRect.bottom + jobsGap}px`;
+  recentRun.style.width = `${contentRect.width}px`;
+  recentRun.style.maxHeight = `${Math.max(0, innerHeight - contentRect.bottom - jobsGap)}px`;
+  if ($('account-menu').classList.contains('hidden')) return;
+  const repositoryRect = repositories.getBoundingClientRect();
+  repositories.style.height = `${Math.max(0, contentRect.bottom - repositoryRect.top)}px`;
+}
+
+function animateAccountRepositoryHeight() {
+  cancelAnimationFrame(accountRepositorySizingFrame);
+  const startedAt = performance.now();
+  const update = (now) => {
+    syncAccountRepositoryHeight();
+    if (now - startedAt < 650 && accountViewFlag === 'account') {
+      accountRepositorySizingFrame = requestAnimationFrame(update);
+    }
+  };
+  accountRepositorySizingFrame = requestAnimationFrame(update);
+}
+
+window.addEventListener('resize', syncAccountRepositoryHeight);
+
+function updateAccountCameraClock() {
+  const clock = $('account-camera-time');
+  if (!clock) return;
+  const now = new Date();
+  const date = now.toLocaleDateString('zh-TW', {
+    year:'numeric', month:'2-digit', day:'2-digit',
+  });
+  const time = now.toLocaleTimeString('zh-TW', {
+    hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit',
+  });
+  clock.dateTime = now.toISOString();
+  clock.textContent = `${date}  ${time}`;
+}
+
+function renderAccountRecentRun(environment) {
+  const panel = $('account-recent-run');
+  const card = $('account-recent-run-card');
+  card.innerHTML = '';
+  card.removeAttribute('role');
+  card.removeAttribute('tabindex');
+  card.onclick = null;
+  card.onkeydown = null;
+  panel.classList.toggle('has-recent-run', Boolean(environment));
+  if (!environment) return;
+  const run = environment.latest_run;
+  const statusLabels = {
+    queued:'排隊中', running:'執行中', succeeded:'已完成', failed:'失敗', cancelled:'已取消',
+  };
+  const status = statusLabels[run.status] || run.status;
+  const main = document.createElement('div');
+  main.className = 'account-recent-run-main';
+  const name = document.createElement('strong');
+  name.textContent = environment.name;
+  const coverageValue = run.coverage_pct;
+  const coverage = document.createElement('span');
+  coverage.className = 'account-recent-run-coverage';
+  if (coverageValue == null) {
+    coverage.textContent = '—';
+  } else {
+    coverage.textContent = `${coverageValue}%`;
+    coverage.classList.add(
+      coverageValue >= 80 ? 'coverage-high' : coverageValue >= 50 ? 'coverage-mid' : 'coverage-low'
+    );
+  }
+  main.append(name, coverage);
+  const detail = document.createElement('small');
+  detail.textContent = status;
+  card.append(main, detail);
+  card.setAttribute('role', 'link');
+  card.tabIndex = 0;
+  const openRecentEnvironment = (event) => {
+    event.stopPropagation();
+    closeAllAccountPanels();
+    openEnvironment(environment.id);
+  };
+  card.onclick = openRecentEnvironment;
+  card.onkeydown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') openRecentEnvironment(event);
+  };
+}
+
+async function loadAccountRecentRun() {
+  if (!currentAccount || accountViewFlag !== 'account' || accountRecentRunLoading) return;
+  accountRecentRunLoading = true;
+  try {
+    const response = await fetch(appUrl('/api/environments'));
+    const environments = await response.json();
+    if (!response.ok) throw new Error(environments.detail || '無法讀取最近執行環境');
+    const latest = environments
+      .filter((environment) => environment.latest_run)
+      .sort((left, right) => {
+        const leftTime = left.latest_run.created_at || left.updated_at || '';
+        const rightTime = right.latest_run.created_at || right.updated_at || '';
+        return rightTime.localeCompare(leftTime);
+      })[0] || null;
+    renderAccountRecentRun(latest);
+    syncAccountRepositoryHeight();
+  } catch {
+    renderAccountRecentRun(null);
+  } finally {
+    accountRecentRunLoading = false;
+  }
+}
+
+function setAccountViewFlag(nextFlag) {
+  accountViewFlag = nextFlag === 'account' ? 'account' : 'default';
+  document.querySelector('.app')?.classList.toggle('account-view-open', accountViewFlag === 'account');
+  clearInterval(accountCameraClockTimer);
+  clearInterval(accountRecentRunTimer);
+  accountCameraClockTimer = 0;
+  accountRecentRunTimer = 0;
+  if (accountViewFlag === 'account') {
+    updateAccountCameraClock();
+    accountCameraClockTimer = setInterval(updateAccountCameraClock, 1000);
+    loadAccountRecentRun();
+    accountRecentRunTimer = setInterval(loadAccountRecentRun, 5000);
+    animateAccountRepositoryHeight();
+  } else {
+    cancelAnimationFrame(accountRepositorySizingFrame);
+    document.querySelector('.account-repositories')?.style.removeProperty('height');
+    $('account-recent-run').classList.remove('has-recent-run');
+  }
 }
 
 function closeAllAccountPanels() {
   hide('provider-popup');
   hide('gh-connecting-panel');
   hide('account-menu');
+  hide('account-linked-identities');
+  accountRepositoryObserver?.disconnect();
+  accountRepositoryObserver = null;
+  setAccountViewFlag('default');
 }
 
 $('btn-account').onclick = () => {
-  const panelId = githubToken ? 'account-menu' : 'provider-popup';
+  const panelId = currentAccount ? 'account-menu' : 'provider-popup';
   const willShow = $(panelId).classList.contains('hidden');
   closeAllAccountPanels();
-  if (willShow) show(panelId);
+  if (willShow) {
+    oauthActionMode = currentAccount ? 'link' : 'login';
+    $('oauth-provider-title').textContent = currentAccount ? '新增平台帳號' : '選擇要登入的平台';
+    show(panelId);
+    setAccountViewFlag('account');
+    if (currentAccount) loadAccountRepositories();
+  }
 };
 
 document.addEventListener('click', (e) => {
-  if (e.target.closest('.account-wrap')) return;
+  if (e.target.closest('.account-wrap, .account-workspace')) return;
   if (ghOAuthPopup && !ghOAuthPopup.closed) return;
   closeAllAccountPanels();
 });
 
 function updateAccountUI() {
-  if (githubUser) {
-    $('account-avatar').style.backgroundImage = `url(${githubUser.avatar_url})`;
+  const accountButton = $('btn-account');
+  const linkedIdentities = $('account-linked-identities');
+  linkedIdentities.innerHTML = '';
+  if (currentAccount) {
+    const identities = currentAccount.providers || [];
+    const addIdentity = document.createElement('button');
+    addIdentity.type = 'button';
+    addIdentity.className = 'account-linked-add';
+    addIdentity.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>新增帳號</span>';
+    addIdentity.onclick = (event) => {
+      event.stopPropagation();
+      openAddAccountPanel();
+    };
+    linkedIdentities.append(addIdentity);
+    if (!identities.some((identity) => identity.id === selectedAccountIdentityId)) {
+      selectedAccountIdentityId = identities[0]?.id || '';
+    }
+    const providerIdentity = identities.find((identity) => identity.id === selectedAccountIdentityId)
+      || identities[0]
+      || null;
+    const isPrimaryIdentity = providerIdentity?.id === identities[0]?.id;
+    const accountName = isPrimaryIdentity
+      ? currentAccount.display_name || providerIdentity?.provider_login || '帳號'
+      : providerIdentity?.provider_login || '帳號';
+    const providerId = providerIdentity?.provider_login || currentAccount.id || '—';
+    $('account-avatar').style.backgroundImage = currentAccount.avatar_url
+      ? `url(${currentAccount.avatar_url})`
+      : '';
+    const displayedAvatar = providerIdentity?.avatar_url || currentAccount.avatar_url;
+    $('account-workspace-avatar').style.backgroundImage = displayedAvatar
+      ? `url(${displayedAvatar})`
+      : '';
+    $('account-workspace-name').textContent = accountName;
+    $('account-workspace-id').textContent = providerId;
+    applyProviderIcon($('account-workspace-provider'), providerIdentity?.provider);
+    $('account-identity-count').textContent = String(identities.length);
+    identities.forEach((identity) => {
+      const login = identity.provider_login || identity.provider_user_id;
+      const row = document.createElement('div');
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+      row.className = 'account-linked-identity';
+      row.classList.toggle('is-active', identity.id === selectedAccountIdentityId);
+      const avatar = document.createElement('span');
+      avatar.className = 'account-profile-avatar';
+      const avatarUrl = identity.avatar_url || currentAccount.avatar_url;
+      if (avatarUrl) avatar.style.backgroundImage = `url(${avatarUrl})`;
+      const copy = document.createElement('div');
+      copy.className = 'account-profile-copy';
+      const name = document.createElement('strong');
+      name.textContent = login;
+      const detail = document.createElement('small');
+      detail.append(document.createTextNode(`@${login} · `));
+      const providerIcon = document.createElement('span');
+      providerIcon.className = 'account-provider-icon';
+      applyProviderIcon(providerIcon, identity.provider);
+      detail.append(providerIcon);
+      copy.append(name, detail);
+      const unlink = document.createElement('button');
+      unlink.type = 'button';
+      unlink.className = 'account-identity-unlink';
+      unlink.title = '解除綁定';
+      unlink.setAttribute('aria-label', `解除綁定 ${login}`);
+      unlink.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5M8.8 8.8l-3 3a3.4 3.4 0 0 0 4.8 4.8l3-3M15.2 15.2l3-3a3.4 3.4 0 0 0-4.8-4.8l-3 3M4 4l16 16" /></svg>';
+      unlink.onclick = async (event) => {
+        event.stopPropagation();
+        if (!confirm(`解除 @${login} 的連結？`)) return;
+        const response = await fetch(appUrl(`/api/auth/identities/${encodeURIComponent(identity.id)}`), {
+          method:'DELETE', headers:csrfHeaders(),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          alert(data.detail || '無法解除帳號連結');
+          return;
+        }
+        removeAccountRepositoryCache(identity.id);
+        if (selectedAccountIdentityId === identity.id) selectedAccountIdentityId = '';
+        await restoreAuthSession();
+        show('account-menu');
+        setAccountViewFlag('account');
+        loadAccountRepositories();
+      };
+      row.append(avatar, copy, unlink);
+      const selectIdentity = (event) => {
+        event.stopPropagation();
+        selectedAccountIdentityId = identity.id;
+        hide('account-linked-identities');
+        updateAccountUI();
+        refreshSourceIdentityOptions();
+        $('scm-identity').value = identity.id;
+        loadAccountRepositories();
+      };
+      row.onclick = selectIdentity;
+      row.onkeydown = (event) => {
+        if (event.key === 'Enter' || event.key === ' ') selectIdentity(event);
+      };
+      linkedIdentities.append(row);
+    });
     $('account-avatar').classList.add('avatar-connected');
-    $('account-label').textContent = githubUser.login;
+    $('account-label').textContent = accountName;
+    accountButton.classList.add('is-authenticated');
+    accountButton.title = accountName;
+    accountButton.setAttribute('aria-label', `${accountName} 的帳號選單`);
   } else {
+    selectedAccountIdentityId = '';
     $('account-avatar').style.backgroundImage = '';
+    $('account-workspace-avatar').style.backgroundImage = '';
+    $('account-workspace-name').textContent = '帳號';
+    $('account-workspace-id').textContent = '—';
+    applyProviderIcon($('account-workspace-provider'), 'github');
+    $('account-identity-count').textContent = '0';
     $('account-avatar').classList.remove('avatar-connected');
     $('account-label').textContent = '登入';
+    accountButton.classList.remove('is-authenticated');
+    accountButton.title = '';
+    accountButton.setAttribute('aria-label', '登入');
   }
 }
 
-$('btn-choose-github').onclick = () => {
+$('btn-switch-account-identity').onclick = () => {
+  $('account-linked-identities').classList.toggle('hidden');
+};
+
+function refreshSourceIdentityOptions() {
+  const select = $('scm-identity');
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = '';
+  (currentAccount?.providers || []).forEach((identity) => {
+    const option = document.createElement('option');
+    option.value = identity.id;
+    option.dataset.provider = identity.provider;
+    option.textContent = `${identity.provider === 'gitlab' ? 'GitLab' : 'GitHub'} · @${identity.provider_login || identity.provider_user_id}`;
+    select.appendChild(option);
+  });
+  if ([...select.options].some((option) => option.value === previous)) select.value = previous;
+}
+
+function openAddAccountPanel() {
+  oauthActionMode = 'link';
+  $('oauth-provider-title').textContent = '新增平台帳號';
+  hide('account-linked-identities');
+  hide('account-menu');
+  show('provider-popup');
+}
+
+$('btn-classic-interface').onclick = () => {
+  window.location.assign(appUrl('index_classic.html'));
+};
+
+function startProviderOAuth(provider) {
   hide('provider-popup');
   show('gh-connecting-panel');
   ghShowDeviceError('');
-  $('gh-device-status').textContent = '等待完成授權…';
+  const providerName = provider === 'gitlab' ? 'GitLab' : 'GitHub';
+  $('gh-device-status').textContent = `等待完成 ${providerName} 授權…`;
 
   const w = 520, h = 680;
   const left = window.screenX + (window.outerWidth - w) / 2;
   const top = window.screenY + (window.outerHeight - h) / 2;
   ghOAuthPopup = window.open(
-    appUrl('/api/github/oauth/login'), 'gh-oauth-login',
+    appUrl(`/api/${provider}/oauth/${oauthActionMode}`), `${provider}-oauth-${oauthActionMode}`,
     `width=${w},height=${h},left=${left},top=${top}`
   );
 
@@ -1493,28 +1917,29 @@ $('btn-choose-github').onclick = () => {
   ghPopupWatcher = setInterval(() => {
     if (ghOAuthPopup && ghOAuthPopup.closed) {
       clearInterval(ghPopupWatcher);
-      if (!githubToken) {
+      if (!currentAccount) {
         $('gh-device-status').textContent = '';
         ghShowDeviceError('登入視窗已關閉，尚未完成授權');
       }
     }
   }, 500);
-};
+}
+
+$('btn-choose-github').onclick = () => startProviderOAuth('github');
+$('btn-choose-gitlab').onclick = () => startProviderOAuth('gitlab');
 
 window.addEventListener('message', async (e) => {
   if (e.origin !== window.location.origin) return;
   const msg = e.data || {};
-  if (msg.type === 'github-oauth-success') {
+  if (msg.type === 'oauth-success') {
     clearInterval(ghPopupWatcher);
-    githubToken = msg.token;
-    githubUser = msg.user;
-    updateAccountUI();
+    await restoreAuthSession();
     closeAllAccountPanels();
     hide('gh-not-connected');
     show('gh-browse');
     setImportMode('github');
     await ghLoadRepos();
-  } else if (msg.type === 'github-oauth-error') {
+  } else if (msg.type === 'oauth-error') {
     clearInterval(ghPopupWatcher);
     $('gh-device-status').textContent = '';
     ghShowDeviceError(msg.error || '登入失敗');
@@ -1524,7 +1949,10 @@ window.addEventListener('message', async (e) => {
 async function ghLoadRepos() {
   importShowError('');
   try {
-    const repos = await ghFetch('/api/github/repos');
+    const identity = getSelectedSourceIdentity();
+    if (!identity) throw new Error('請先連接 GitHub 或 GitLab 帳號');
+    const base = identity.provider === 'gitlab' ? '/api/gitlab/projects' : '/api/github/repos';
+    const repos = await ghFetch(`${base}?identity_id=${encodeURIComponent(identity.id)}`);
     ghRepoMap = {};
     const sel = $('gh-repo');
     sel.innerHTML = '<option value="">── 選擇 repo ──</option>';
@@ -1540,11 +1968,170 @@ async function ghLoadRepos() {
   }
 }
 
-$('btn-gh-disconnect').onclick = () => {
-  githubToken = '';
-  githubUser = null;
+function getSelectedSourceIdentity() {
+  const identityId = $('scm-identity')?.value;
+  return currentAccount?.providers?.find((identity) => identity.id === identityId) || null;
+}
+
+async function loadAccountRepositories() {
+  const list = $('account-repository-list');
+  const status = $('account-repository-status');
+  const count = $('account-repository-count');
+  const sentinel = $('account-repository-sentinel');
+  const identity = currentAccount?.providers?.find(
+    (item) => item.id === selectedAccountIdentityId
+  );
+  const sequence = ++accountRepositoryLoadSequence;
+  accountRepositoryObserver?.disconnect();
+  accountRepositoryObserver = null;
+  accountRepositoryState = null;
+  list.innerHTML = '';
+  sentinel.textContent = '';
+  count.textContent = '0';
+  if (!identity) {
+    status.textContent = '';
+    return;
+  }
+  accountRepositoryState = {
+    sequence, identity, page:0, loading:false, hasMore:true, loaded:0, total:null, items:[],
+  };
+  const cached = readAccountRepositoryCache(identity.id);
+  if (cached && Array.isArray(cached.items)) {
+    accountRepositoryState.page = Number(cached.page) || 0;
+    accountRepositoryState.hasMore = Boolean(cached.hasMore);
+    accountRepositoryState.total = Number.isFinite(cached.total) ? cached.total : null;
+    accountRepositoryState.items = cached.items;
+    accountRepositoryState.loaded = cached.items.length;
+    cached.items.forEach((repository) => appendAccountRepositoryCard(repository, identity));
+    status.textContent = cached.items.length ? '' : '沒有可存取的 repository';
+    count.textContent = accountRepositoryState.total
+      ?? `${accountRepositoryState.loaded}${accountRepositoryState.hasMore ? '+' : ''}`;
+    sentinel.textContent = '';
+  } else {
+    await loadNextAccountRepositoryPage();
+  }
+  if (sequence !== accountRepositoryLoadSequence || !accountRepositoryState?.hasMore) return;
+  observeAccountRepositorySentinel();
+}
+
+function observeAccountRepositorySentinel() {
+  accountRepositoryObserver?.disconnect();
+  accountRepositoryObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) loadNextAccountRepositoryPage();
+  }, {
+    root:$('account-repository-scroll'),
+    rootMargin:'0px 0px 7rem 0px',
+  });
+  accountRepositoryObserver.observe($('account-repository-sentinel'));
+}
+
+function appendAccountRepositoryCard(repository, identity) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'account-repository-card';
+  const heading = document.createElement('span');
+  heading.className = 'account-repository-card-name';
+  const icon = document.createElement('span');
+  icon.className = 'account-provider-icon';
+  applyProviderIcon(icon, identity.provider);
+  const name = document.createElement('strong');
+  name.textContent = repository.full_name.split('/').pop();
+  heading.append(icon, name);
+  const meta = document.createElement('small');
+  meta.textContent = `${repository.private ? 'private' : 'public'} · ${repository.default_branch || 'main'}`;
+  card.append(heading, meta);
+  card.onclick = (event) => {
+    event.stopPropagation();
+    pendingAccountRepository = { identityId:identity.id, repository };
+    refreshSourceIdentityOptions();
+    $('scm-identity').value = identity.id;
+    closeAllAccountPanels();
+    $('btn-lab-test').click();
+  };
+  $('account-repository-list').append(card);
+}
+
+async function loadNextAccountRepositoryPage() {
+  const state = accountRepositoryState;
+  if (!state || state.loading || !state.hasMore) return;
+  state.loading = true;
+  const nextPage = state.page + 1;
+  const status = $('account-repository-status');
+  const sentinel = $('account-repository-sentinel');
+  if (nextPage === 1) status.textContent = 'READING REPOSITORIES...';
+  else sentinel.textContent = 'LOADING...';
+  try {
+    const base = state.identity.provider === 'gitlab'
+      ? '/api/gitlab/projects-paged'
+      : '/api/github/repos-paged';
+    let result;
+    try {
+      result = await ghFetch(
+        `${base}?identity_id=${encodeURIComponent(state.identity.id)}&page=${nextPage}&per_page=30`
+      );
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      const fallbackBase = state.identity.provider === 'gitlab'
+        ? '/api/gitlab/projects'
+        : '/api/github/repos';
+      const repositories = await ghFetch(
+        `${fallbackBase}?identity_id=${encodeURIComponent(state.identity.id)}`
+      );
+      const start = (nextPage - 1) * 30;
+      result = {
+        items:repositories.slice(start, start + 30),
+        page:nextPage,
+        has_more:start + 30 < repositories.length,
+        total:repositories.length,
+      };
+    }
+    if (state.sequence !== accountRepositoryLoadSequence) return;
+    result.items.forEach((repository) => appendAccountRepositoryCard(repository, state.identity));
+    state.page = result.page;
+    state.loaded += result.items.length;
+    state.items.push(...result.items);
+    state.hasMore = Boolean(result.has_more);
+    state.total = Number.isFinite(result.total) ? result.total : null;
+    status.textContent = state.loaded ? '' : '沒有可存取的 repository';
+    $('account-repository-count').textContent = result.total ?? `${state.loaded}${state.hasMore ? '+' : ''}`;
+    sentinel.textContent = '';
+    writeAccountRepositoryCache(state);
+    if (!state.hasMore) accountRepositoryObserver?.disconnect();
+  } catch (error) {
+    if (state.sequence === accountRepositoryLoadSequence) {
+      if (nextPage === 1) status.textContent = error.message;
+      else sentinel.textContent = `載入失敗：${error.message}`;
+    }
+  } finally {
+    if (state.sequence === accountRepositoryLoadSequence) state.loading = false;
+  }
+}
+
+async function applyPendingAccountRepository() {
+  const pending = pendingAccountRepository;
+  pendingAccountRepository = null;
+  if (!pending) return;
+  refreshSourceIdentityOptions();
+  $('scm-identity').value = pending.identityId;
+  setImportMode('github');
+  toggleImportPopover(true);
+  await ghLoadRepos();
+  if (!pending.repository || !ghRepoMap[pending.repository.full_name]) return;
+  $('gh-repo').value = pending.repository.full_name;
+  await $('gh-repo').onchange();
+}
+
+$('scm-identity').onchange = () => ghLoadRepos();
+
+$('btn-gh-disconnect').onclick = async () => {
+  const resp = await fetch(appUrl('/api/auth/logout'), {
+    method: 'POST',
+    headers: csrfHeaders(),
+  });
+  if (!resp.ok) return;
+  currentAccount = null;
+  csrfToken = '';
   ghRepoMap = {};
-  ghCurrentFile = null;
   updateAccountUI();
   closeAllAccountPanels();
   show('gh-not-connected');
@@ -1555,7 +2142,10 @@ $('btn-gh-disconnect').onclick = () => {
   $('gh-branch').disabled = true;
   $('gh-file').innerHTML = '<option value="">── 先選分支 ──</option>';
   $('gh-file').disabled = true;
+  refreshSourceIdentityOptions();
 };
+
+restoreAuthSession().catch(() => updateAccountUI());
 
 $('gh-repo').onchange = async () => {
   const fullName = $('gh-repo').value;
@@ -1570,9 +2160,13 @@ $('gh-repo').onchange = async () => {
     return;
   }
   const repo = ghRepoMap[fullName];
+  const identity = getSelectedSourceIdentity();
   importShowError('');
   try {
-    const branches = await ghFetch(`/api/github/repos/${repo.owner}/${repo.name}/branches`);
+    const path = identity.provider === 'gitlab'
+      ? `/api/gitlab/projects/${encodeURIComponent(repo.id)}/branches`
+      : `/api/github/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/branches`;
+    const branches = await ghFetch(`${path}?identity_id=${encodeURIComponent(identity.id)}`);
     branchSel.innerHTML = '';
     branches.forEach((b) => {
       const opt = document.createElement('option');
@@ -1597,9 +2191,13 @@ $('gh-branch').onchange = async () => {
   fileSel.disabled = true;
   if (!fullName || !branch) return;
   const repo = ghRepoMap[fullName];
+  const identity = getSelectedSourceIdentity();
   importShowError('');
   try {
-    const files = await ghFetch(`/api/github/repos/${repo.owner}/${repo.name}/files?branch=${encodeURIComponent(branch)}`);
+    const path = identity.provider === 'gitlab'
+      ? `/api/gitlab/projects/${encodeURIComponent(repo.id)}/files`
+      : `/api/github/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/files`;
+    const files = await ghFetch(`${path}?branch=${encodeURIComponent(branch)}&identity_id=${encodeURIComponent(identity.id)}`);
     fileSel.innerHTML = '<option value="">── 選擇檔案 ──</option>';
     files.forEach((p) => {
       const opt = document.createElement('option');
@@ -1620,14 +2218,14 @@ $('gh-file').onchange = async () => {
   const branch = $('gh-branch').value;
   const path = $('gh-file').value;
   importShowError('');
-  ghCurrentFile = null;
   if (!path) return;
   const repo = ghRepoMap[fullName];
+  const identity = getSelectedSourceIdentity();
   try {
-    const fileData = await ghFetch(
-      `/api/github/repos/${repo.owner}/${repo.name}/content?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}`
-    );
-    ghCurrentFile = { fullName, branch, path };
+    const endpoint = identity.provider === 'gitlab'
+      ? `/api/gitlab/projects/${encodeURIComponent(repo.id)}/content`
+      : `/api/github/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/content`;
+    const fileData = await ghFetch(`${endpoint}?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}&identity_id=${encodeURIComponent(identity.id)}`);
     setSourceCode(fileData.content);
     $('import-filename').textContent = `已載入：${fullName}@${branch}:${path}`;
     toggleImportPopover(false);
@@ -1906,7 +2504,7 @@ $('btn-suggest-params').onclick = async () => {
     if (currentEnvId) {
       const snapshot = collectParamState();
       const saveResp = await fetch(appUrl(`/api/environments/${currentEnvId}/source`), {
-        method:'PUT', headers:{'Content-Type':'application/json'},
+        method:'PUT', headers:csrfHeaders({'Content-Type':'application/json'}),
         body:JSON.stringify({
           source_code:lockedSourceCode || $('source-code').value,
           func_name:fn.name, func_signature:fn.signature,
@@ -1983,7 +2581,7 @@ async function saveEnvironmentSnapshot() {
   if (!currentEnvId) {
     const envResp = await fetch(appUrl('/api/environments'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         name: fn.name,
         source_code: sourceCode,
@@ -2002,7 +2600,7 @@ async function saveEnvironmentSnapshot() {
   } else {
     const putResp = await fetch(appUrl(`/api/environments/${currentEnvId}/source`), {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         source_code: sourceCode,
         func_name: fn.name,
@@ -2016,6 +2614,7 @@ async function saveEnvironmentSnapshot() {
     const putData = await putResp.json();
     if (!putResp.ok) throw new Error(putData.detail || '更新環境失敗');
   }
+  codeSlideEnvironmentCache = null;
 }
 
 function showSaveToast() {
@@ -2073,7 +2672,7 @@ $('btn-generate').onclick = async () => {
 
     const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/runs`), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         max_iterations: 40,
         llm: buildLlmPayload(active.provider, active.model),
@@ -2264,7 +2863,9 @@ function showProgressError(text) {
 
 async function cancelCurrentGeneration() {
   if (currentJobId) {
-    await fetch(appUrl(`/api/jobs/${currentJobId}`), { method: 'DELETE' }).catch(() => {});
+    await fetch(appUrl(`/api/jobs/${currentJobId}`), {
+      method: 'DELETE', headers: csrfHeaders(),
+    }).catch(() => {});
   }
   if (ws) { ws.close(); ws = null; }
   currentJobId = null;
@@ -2280,7 +2881,9 @@ async function stopCurrentGeneration() {
   const btn = $('replay-stop');
   btn.disabled = true;
   try {
-    const resp = await fetch(appUrl(`/api/runs/${currentRunId}/cancel`), { method: 'POST' });
+    const resp = await fetch(appUrl(`/api/runs/${currentRunId}/cancel`), {
+      method: 'POST', headers: csrfHeaders(),
+    });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || '停止測試失敗');
     if (ws) { ws.close(); ws = null; }
@@ -2305,7 +2908,6 @@ async function loadResult(jobId) {
   }
   renderRunData(data.summary, data.raw);
   vizReplay.latestRaw = data.raw;
-  $('code-tab-report').classList.remove('hidden');
   const hadRealtimeEvents = vizReplay.mode === 'live' &&
     vizReplay.events.some((event) => event.type === 'obligations_created');
   if (hadRealtimeEvents) {
@@ -2788,7 +3390,6 @@ function resetAll() {
   $('code-tab-locked').classList.add('hidden');
   $('code-tab-requirements').classList.add('hidden');
   $('code-tab-versions').classList.add('hidden');
-  $('code-tab-report').classList.add('hidden');
   $('report-content').innerHTML = '';
   switchCodeTab('edit');
   $('step1-func-picker').classList.add('hidden');
@@ -2814,6 +3415,42 @@ function fmtTime(iso) {
   return d.toLocaleString('zh-TW', { hour12: false });
 }
 
+let codeSlideEnvironmentCache = null;
+
+function codeSlideEnvironmentCard(env, index) {
+  return `
+    <button type="button" class="code-slide-card${env.id === currentEnvId ? ' is-current' : ''}" data-env-id="${escapeHtml(String(env.id))}" data-slide-index="${String(index + 1).padStart(2, '0')}" aria-label="開啟 ${escapeHtml(env.name || '未命名環境')}" style="--slide-order:${index}">
+      <span class="code-slide-card-function">${escapeHtml(env.func_name || '尚未選擇測試函式')}</span>
+      <span class="code-slide-card-meta">${escapeHtml(fmtTime(env.updated_at))}</span>
+      <span class="code-slide-glass-edge" aria-hidden="true"></span>
+    </button>`;
+}
+
+async function renderCodeSlideDrawer() {
+  const list = $('code-slide-list');
+  list.innerHTML = '<div class="code-slide-empty">載入玻片中…</div>';
+
+  try {
+    if (!codeSlideEnvironmentCache) {
+      const resp = await fetch(appUrl('/api/environments'));
+      const environments = await resp.json();
+      if (!resp.ok) throw new Error(environments.detail || '載入程式庫失敗');
+      codeSlideEnvironmentCache = environments;
+    }
+    const environments = codeSlideEnvironmentCache.slice();
+    if (!environments.length) {
+      list.innerHTML = '<div class="code-slide-empty">目前沒有可用的程式玻片</div>';
+      return;
+    }
+    list.innerHTML = environments.map(codeSlideEnvironmentCard).join('');
+    list.querySelectorAll('[data-env-id]').forEach((card) => {
+      card.onclick = () => openEnvironment(card.dataset.envId);
+    });
+  } catch (error) {
+    list.innerHTML = `<div class="code-slide-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
 async function loadLibrary() {
   const tbody = $('library-table').querySelector('tbody');
   tbody.innerHTML = '<tr class="empty-row"><td colspan="6">載入中…</td></tr>';
@@ -2821,6 +3458,7 @@ async function loadLibrary() {
     const resp = await fetch(appUrl('/api/environments'));
     const envs = await resp.json();
     if (!resp.ok) throw new Error(envs.detail || '載入失敗');
+    codeSlideEnvironmentCache = envs;
     renderLibraryTable(envs);
   } catch (err) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${err.message}</td></tr>`;
@@ -2854,7 +3492,9 @@ function renderLibraryTable(envs) {
     tr.querySelector('.btn-open-env').onclick = () => openEnvironment(env.id);
     tr.querySelector('.btn-delete-env').onclick = async () => {
       if (!confirm(`確定要刪除環境「${env.name}」嗎？這會一併刪除它的版本與執行紀錄。`)) return;
-      await fetch(appUrl(`/api/environments/${env.id}`), { method: 'DELETE' });
+      await fetch(appUrl(`/api/environments/${env.id}`), {
+        method: 'DELETE', headers: csrfHeaders(),
+      });
       loadLibrary();
     };
     tbody.appendChild(tr);
@@ -2915,6 +3555,7 @@ let landingViewState = 'home';
 
 function setLandingViewState(nextState) {
   if (!LANDING_VIEW_STATES.has(nextState)) return;
+  if (nextState !== 'home') closeAllAccountPanels();
   landingViewState = nextState;
   landingScreen.dataset.landingState = nextState;
 }
@@ -2992,12 +3633,13 @@ function scrambleLandingElement(element, duration = 650) {
 const landingFlickerTimers = new Set();
 let landingRandomFlickerActive = false;
 
-function queueLandingFlicker(callback, delay) {
+function queueManagedTimeout(timerSet, callback, delay) {
   const timer = setTimeout(() => {
-    landingFlickerTimers.delete(timer);
+    timerSet.delete(timer);
     callback();
   }, delay);
-  landingFlickerTimers.add(timer);
+  timerSet.add(timer);
+  return timer;
 }
 
 function stopLandingRandomFlicker() {
@@ -3014,11 +3656,11 @@ function runLandingFlickerGroup(elements, visibleMin = 100, visibleMax = 3000, f
   const visibleDuration = firstDelayMax == null
     ? visibleMin + Math.random() * (visibleMax - visibleMin)
     : Math.random() * firstDelayMax;
-  queueLandingFlicker(() => {
+  queueManagedTimeout(landingFlickerTimers, () => {
     if (!landingRandomFlickerActive) return;
     elements.forEach((element) => element.classList.add('landing-glitch-hidden'));
     const hiddenDuration = 100 + Math.random() * 58;
-    queueLandingFlicker(() => {
+    queueManagedTimeout(landingFlickerTimers, () => {
       elements.forEach((element) => element.classList.remove('landing-glitch-hidden'));
       runLandingFlickerGroup(elements, visibleMin, visibleMax);
     }, hiddenDuration);
@@ -3044,28 +3686,20 @@ function startLandingRandomFlicker() {
 const landingIdleGlitchTimers = new Set();
 let landingIdleGlitchStarted = false;
 
-function queueLandingIdleGlitch(callback, delay) {
-  const timer = setTimeout(() => {
-    landingIdleGlitchTimers.delete(timer);
-    callback();
-  }, delay);
-  landingIdleGlitchTimers.add(timer);
-}
-
 function scheduleLandingIdleGlitch(elements, isFirstRun = false) {
   const group = Array.isArray(elements) ? elements.filter(Boolean) : [elements].filter(Boolean);
   if (!group.length) return;
   const delay = isFirstRun
     ? 9000 + Math.random() * 30000
     : 10000 + Math.random() * 42000;
-  queueLandingIdleGlitch(() => {
+  queueManagedTimeout(landingIdleGlitchTimers, () => {
     const landingIsIdle = !landingScreen.classList.contains('hidden')
       && landingScreen.classList.contains('camera-overview')
       && !landingScreen.classList.contains('title-decoding');
     if (landingIsIdle) {
       group.forEach((element) => element.classList.add('landing-idle-glitch'));
       const glitchDuration = 110 + Math.random() * 170;
-      queueLandingIdleGlitch(() => {
+      queueManagedTimeout(landingIdleGlitchTimers, () => {
         group.forEach((element) => element.classList.remove('landing-idle-glitch'));
         scheduleLandingIdleGlitch(group);
       }, glitchDuration);
@@ -3099,19 +3733,11 @@ function startLandingIdleGlitches() {
 const landingLightFlickerTimers = new Set();
 let landingLightFlickerStarted = false;
 
-function queueLandingLightFlicker(callback, delay) {
-  const timer = setTimeout(() => {
-    landingLightFlickerTimers.delete(timer);
-    callback();
-  }, delay);
-  landingLightFlickerTimers.add(timer);
-}
-
 function scheduleLandingLightFlicker(lightGroup, isFirstRun = false) {
   const delay = isFirstRun
     ? 1200 + Math.random() * 2600
     : 3800 + Math.random() * 5200;
-  queueLandingLightFlicker(() => {
+  queueManagedTimeout(landingLightFlickerTimers, () => {
     const landingIsIdle = !landingScreen.classList.contains('hidden')
       && landingScreen.classList.contains('camera-overview')
       && !landingScreen.classList.contains('title-decoding');
@@ -3124,10 +3750,10 @@ function scheduleLandingLightFlicker(lightGroup, isFirstRun = false) {
     const pulseCount = 2 + Math.floor(Math.random() * 2);
     const pulse = (index) => {
       landingScreen.classList.add(offClass);
-      queueLandingLightFlicker(() => {
+      queueManagedTimeout(landingLightFlickerTimers, () => {
         landingScreen.classList.remove(offClass);
         if (index + 1 < pulseCount) {
-          queueLandingLightFlicker(() => pulse(index + 1), 100 + Math.random() * 140);
+          queueManagedTimeout(landingLightFlickerTimers, () => pulse(index + 1), 100 + Math.random() * 140);
         } else {
           scheduleLandingLightFlicker(lightGroup);
         }
@@ -3209,14 +3835,6 @@ function startLandingRoomLightSwitching() {
 const landingHoverLightTimers = new Set();
 let landingHoverLightGroup = null;
 
-function queueLandingHoverLight(callback, delay) {
-  const timer = setTimeout(() => {
-    landingHoverLightTimers.delete(timer);
-    callback();
-  }, delay);
-  landingHoverLightTimers.add(timer);
-}
-
 function stopLandingHoverLightFlicker() {
   landingHoverLightGroup = null;
   landingHoverLightTimers.forEach((timer) => clearTimeout(timer));
@@ -3227,7 +3845,7 @@ function stopLandingHoverLightFlicker() {
 function scheduleLandingHoverLightFlicker(lightGroup) {
   if (landingHoverLightGroup !== lightGroup) return;
   const delay = 100 + Math.random() * 18000;
-  queueLandingHoverLight(() => {
+  queueManagedTimeout(landingHoverLightTimers, () => {
     if (landingHoverLightGroup !== lightGroup || landingScreen.classList.contains('title-decoding')) {
       scheduleLandingHoverLightFlicker(lightGroup);
       return;
@@ -3237,11 +3855,11 @@ function scheduleLandingHoverLightFlicker(lightGroup) {
     const pulse = (index) => {
       if (landingHoverLightGroup !== lightGroup) return;
       landingScreen.classList.add(offClass);
-      queueLandingHoverLight(() => {
+      queueManagedTimeout(landingHoverLightTimers, () => {
         landingScreen.classList.remove(offClass);
         if (landingHoverLightGroup !== lightGroup) return;
         if (index + 1 < pulseCount) {
-          queueLandingHoverLight(() => pulse(index + 1), 100 + Math.random() * 140);
+          queueManagedTimeout(landingHoverLightTimers, () => pulse(index + 1), 100 + Math.random() * 140);
         } else {
           scheduleLandingHoverLightFlicker(lightGroup);
         }
@@ -3696,6 +4314,7 @@ $('btn-lab-test').onclick = async () => {
   await playLandingTestTransition();
   button.removeAttribute('aria-busy');
   enterTestFlow();
+  await applyPendingAccountRepository();
 };
 let landingComputerEntryActive = false;
 const LANDING_SCREEN_SOURCE_QUAD = [
@@ -3934,12 +4553,13 @@ function enterTestFlow() {
   setLandingViewState('test');
   $('test-entry-screen').classList.add('hidden');
   $('test-layout').classList.remove('hidden');
+  setTestScreenFocus('code');
+  renderCodeSlideDrawer();
   $('app-content').classList.remove('landing-active');
   landingScreen.classList.remove('camera-microscope-entering');
 
   if (!currentEnvId) {
     $('code-tab-versions').classList.add('hidden');
-    $('code-tab-report').classList.add('hidden');
     $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
     $('versions-diff-area').innerHTML = '';
     $('report-run-picker').innerHTML = '';
@@ -4263,7 +4883,6 @@ async function refreshRunPicker(envId) {
     return;
   }
   currentEnvRuns = runs;
-  if (runs.length) $('code-tab-report').classList.remove('hidden');
   renderReportRunPicker(runs);
   renderCoverageTrendChart(runs);
   if (!runs.length) {
@@ -4388,7 +5007,7 @@ $('btn-report-run-action').onclick = async () => {
     const active = run.status === 'running' || run.status === 'queued';
     const resp = await fetch(
       appUrl(active ? `/api/runs/${run.id}/cancel` : `/api/runs/${run.id}`),
-      { method: active ? 'POST' : 'DELETE' }
+      { method: active ? 'POST' : 'DELETE', headers: csrfHeaders() }
     );
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || (active ? '停止測試失敗' : '刪除測試失敗'));

@@ -44,8 +44,44 @@ CREATE TABLE IF NOT EXISTS environments (
     domain_types TEXT NOT NULL,
     domain_bounds TEXT NOT NULL,
     parsed_requirements TEXT NOT NULL DEFAULT '[]',
+    owner_account_id TEXT REFERENCES accounts(id),
     current_version_id TEXT,
     created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    avatar_url TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_identities (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL,
+    provider_user_id TEXT NOT NULL,
+    provider_login TEXT,
+    avatar_url TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(provider, provider_user_id)
+);
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    csrf_token_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    last_seen_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS oauth_credentials (
+    identity_id TEXT PRIMARY KEY REFERENCES oauth_identities(id) ON DELETE CASCADE,
+    access_token_encrypted TEXT NOT NULL,
+    refresh_token_encrypted TEXT,
+    access_token_expires_at INTEGER,
+    refresh_token_expires_at INTEGER,
     updated_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS versions (
@@ -82,6 +118,7 @@ CREATE INDEX IF NOT EXISTS idx_versions_env ON versions(env_id);
 CREATE INDEX IF NOT EXISTS idx_requirement_versions_env ON requirement_versions(env_id);
 CREATE INDEX IF NOT EXISTS idx_runs_env ON runs(env_id);
 CREATE INDEX IF NOT EXISTS idx_runs_ifl_job ON runs(ifl_job_id);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_account ON auth_sessions(account_id);
 """
 # idx_runs_requirement_version 刻意不放進 _SCHEMA：舊資料庫的 runs 表這時候還沒有
 # requirement_version_id 欄位（要等下面 _MIGRATIONS 的 ALTER TABLE 先補上），在
@@ -120,6 +157,9 @@ _MIGRATIONS = [
     "ALTER TABLE requirement_versions ADD COLUMN domain_bounds TEXT NOT NULL DEFAULT '{}'",
     "CREATE INDEX IF NOT EXISTS idx_runs_requirement_version ON runs(requirement_version_id)",
     "ALTER TABLE runs ADD COLUMN partial_progress_json TEXT",
+    "ALTER TABLE environments ADD COLUMN owner_account_id TEXT REFERENCES accounts(id)",
+    "CREATE INDEX IF NOT EXISTS idx_environments_owner ON environments(owner_account_id)",
+    "ALTER TABLE oauth_identities ADD COLUMN avatar_url TEXT",
 ]
 
 
@@ -162,10 +202,171 @@ def _hash_requirements(
     ).hexdigest()
 
 
+# ── accounts and sessions ───────────────────────────────────────────────────
+
+
+def upsert_oauth_account(
+    provider: str,
+    provider_user_id: str,
+    provider_login: str,
+    avatar_url: str | None,
+    target_account_id: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    now = _now()
+    with _session() as conn:
+        identity = conn.execute(
+            "SELECT * FROM oauth_identities WHERE provider=? AND provider_user_id=?",
+            (provider, provider_user_id),
+        ).fetchone()
+        if identity is None:
+            account_id = target_account_id or _new_id()
+            identity_id = _new_id()
+            if target_account_id is None:
+                conn.execute(
+                    "INSERT INTO accounts (id, display_name, avatar_url, created_at, updated_at) VALUES (?,?,?,?,?)",
+                    (account_id, provider_login, avatar_url, now, now),
+                )
+            elif conn.execute("SELECT 1 FROM accounts WHERE id=?", (account_id,)).fetchone() is None:
+                raise ValueError("找不到要綁定的 myNSN 帳號")
+            conn.execute(
+                "INSERT INTO oauth_identities "
+                "(id, account_id, provider, provider_user_id, provider_login, avatar_url, created_at, updated_at) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (identity_id, account_id, provider, provider_user_id, provider_login, avatar_url, now, now),
+            )
+        else:
+            account_id = identity["account_id"]
+            identity_id = identity["id"]
+            if target_account_id is not None and account_id != target_account_id:
+                raise ValueError("此平台帳號已綁定其他 myNSN 帳號")
+            conn.execute(
+                "UPDATE oauth_identities SET provider_login=?, avatar_url=?, updated_at=? WHERE id=?",
+                (provider_login, avatar_url, now, identity_id),
+            )
+        account = conn.execute("SELECT * FROM accounts WHERE id=?", (account_id,)).fetchone()
+        return dict(account), identity_id
+
+
+def save_oauth_credential(
+    identity_id: str,
+    access_token_encrypted: str,
+    refresh_token_encrypted: str | None = None,
+    access_token_expires_at: int | None = None,
+    refresh_token_expires_at: int | None = None,
+) -> None:
+    with _session() as conn:
+        conn.execute(
+            """INSERT INTO oauth_credentials
+               (identity_id, access_token_encrypted, refresh_token_encrypted,
+                access_token_expires_at, refresh_token_expires_at, updated_at)
+               VALUES (?,?,?,?,?,?)
+               ON CONFLICT(identity_id) DO UPDATE SET
+                 access_token_encrypted=excluded.access_token_encrypted,
+                 refresh_token_encrypted=excluded.refresh_token_encrypted,
+                 access_token_expires_at=excluded.access_token_expires_at,
+                 refresh_token_expires_at=excluded.refresh_token_expires_at,
+                 updated_at=excluded.updated_at""",
+            (
+                identity_id, access_token_encrypted, refresh_token_encrypted,
+                access_token_expires_at, refresh_token_expires_at, _now(),
+            ),
+        )
+
+
+def get_oauth_credential(
+    account_id: str, provider: str, identity_id: str | None = None
+) -> dict[str, Any] | None:
+    with _session() as conn:
+        row = conn.execute(
+            """SELECT c.*, i.provider_user_id, i.provider_login
+               FROM oauth_credentials c
+               JOIN oauth_identities i ON i.id=c.identity_id
+               WHERE i.account_id=? AND i.provider=?
+                 AND (? IS NULL OR i.id=?)
+               ORDER BY i.created_at
+               LIMIT 1""",
+            (account_id, provider, identity_id, identity_id),
+        ).fetchone()
+        return dict(row) if row else None
+
+
+def create_auth_session(
+    account_id: str,
+    token_hash: str,
+    csrf_token_hash: str,
+    expires_at: int,
+) -> str:
+    session_id = _new_id()
+    now = _now()
+    with _session() as conn:
+        conn.execute(
+            "INSERT INTO auth_sessions "
+            "(id, account_id, token_hash, csrf_token_hash, created_at, expires_at, last_seen_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (session_id, account_id, token_hash, csrf_token_hash, now, expires_at, now),
+        )
+    return session_id
+
+
+def get_auth_session(token_hash: str, now_epoch: int) -> dict[str, Any] | None:
+    with _session() as conn:
+        row = conn.execute(
+            """SELECT s.*, a.display_name, a.avatar_url
+               FROM auth_sessions s
+               JOIN accounts a ON a.id=s.account_id
+               WHERE s.token_hash=? AND s.expires_at>?""",
+            (token_hash, now_epoch),
+        ).fetchone()
+        if row is None:
+            return None
+        conn.execute(
+            "UPDATE auth_sessions SET last_seen_at=? WHERE id=?",
+            (_now(), row["id"]),
+        )
+        result = dict(row)
+        identities = conn.execute(
+            "SELECT id, provider, provider_user_id, provider_login, avatar_url "
+            "FROM oauth_identities WHERE account_id=? ORDER BY created_at",
+            (row["account_id"],),
+        ).fetchall()
+        result["providers"] = [dict(item) for item in identities]
+        return result
+
+
+def update_session_csrf(session_id: str, csrf_token_hash: str) -> None:
+    with _session() as conn:
+        conn.execute(
+            "UPDATE auth_sessions SET csrf_token_hash=? WHERE id=?",
+            (csrf_token_hash, session_id),
+        )
+
+
+def delete_auth_session(token_hash: str) -> None:
+    with _session() as conn:
+        conn.execute("DELETE FROM auth_sessions WHERE token_hash=?", (token_hash,))
+
+
+def delete_oauth_identity(account_id: str, identity_id: str) -> None:
+    with _session() as conn:
+        identities = conn.execute(
+            "SELECT id FROM oauth_identities WHERE account_id=?",
+            (account_id,),
+        ).fetchall()
+        if not any(row["id"] == identity_id for row in identities):
+            raise ValueError("找不到要解除的連結帳號")
+        if len(identities) <= 1:
+            raise ValueError("至少需要保留一個登入帳號")
+        conn.execute(
+            "DELETE FROM oauth_identities WHERE id=? AND account_id=?",
+            (identity_id, account_id),
+        )
+
+
 # ── environments ─────────────────────────────────────────────────────────────
 
 
 def create_environment(
+    owner_account_id: str,
     name: str,
     language: str,
     func_name: str,
@@ -191,12 +392,12 @@ def create_environment(
             """INSERT INTO environments
                (id, name, language, test_type, func_name, func_signature, domain_context,
                 domain_types, domain_bounds, parsed_requirements, current_version_id,
-                current_requirement_version_id, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                current_requirement_version_id, owner_account_id, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 env_id, name, language, test_type, func_name, func_signature, domain_context,
                 json.dumps(domain_types), json.dumps(domain_bounds), json.dumps(parsed_requirements),
-                None, None, now, now,
+                None, None, owner_account_id, now, now,
             ),
         )
         conn.execute(
@@ -229,6 +430,7 @@ def _row_to_environment(row: sqlite3.Row) -> dict[str, Any]:
         "domain_types": json.loads(row["domain_types"]),
         "domain_bounds": json.loads(row["domain_bounds"]),
         "parsed_requirements": json.loads(row["parsed_requirements"]),
+        "owner_account_id": row["owner_account_id"],
         "current_version_id": row["current_version_id"],
         "current_requirement_version_id": row["current_requirement_version_id"],
         "created_at": row["created_at"],
@@ -236,10 +438,16 @@ def _row_to_environment(row: sqlite3.Row) -> dict[str, Any]:
     }
 
 
-def get_environment(env_id: str) -> dict[str, Any] | None:
+def get_environment(env_id: str, owner_account_id: str | None = None) -> dict[str, Any] | None:
     """回傳環境詳情，含目前版本的原始碼（source_code 欄位）。"""
     with _session() as conn:
-        row = conn.execute("SELECT * FROM environments WHERE id=?", (env_id,)).fetchone()
+        if owner_account_id is None:
+            row = conn.execute("SELECT * FROM environments WHERE id=?", (env_id,)).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM environments WHERE id=? AND owner_account_id=?",
+                (env_id, owner_account_id),
+            ).fetchone()
         if row is None:
             return None
         env = _row_to_environment(row)
@@ -250,15 +458,18 @@ def get_environment(env_id: str) -> dict[str, Any] | None:
         return env
 
 
-def list_environments() -> list[dict[str, Any]]:
+def list_environments(owner_account_id: str) -> list[dict[str, Any]]:
     """程式庫列表：每個環境附上最新一次執行的狀態／覆蓋率。"""
     with _session() as conn:
-        rows = conn.execute("SELECT * FROM environments ORDER BY updated_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM environments WHERE owner_account_id=? ORDER BY updated_at DESC",
+            (owner_account_id,),
+        ).fetchall()
         envs = []
         for row in rows:
             env = _row_to_environment(row)
             latest = conn.execute(
-                "SELECT id, status, result_json, finished_at FROM runs "
+                "SELECT id, status, result_json, created_at, finished_at FROM runs "
                 "WHERE env_id=? ORDER BY created_at DESC LIMIT 1",
                 (row["id"],),
             ).fetchone()
@@ -347,15 +558,23 @@ def get_version_source(version_id: str) -> str | None:
         return row["source_code"] if row else None
 
 
-def diff_versions(version_id_a: str, version_id_b: str) -> str:
+def diff_versions(env_id: str, version_id_a: str, version_id_b: str) -> str:
     """兩個版本原始碼的 unified diff 文字（標準庫 difflib，不引入新依賴）。
 
     n（context 行數）刻意設成兩份原始碼加起來的總行數，逼 difflib 把整份檔案
     當成單一 hunk 輸出、context 行一行都不省略——前端「版本」分頁要顯示完整
     程式碼（搭配語法上色），不是只看變更周圍幾行的傳統 patch 片段。
     """
-    src_a_lines = (get_version_source(version_id_a) or "").splitlines(keepends=True)
-    src_b_lines = (get_version_source(version_id_b) or "").splitlines(keepends=True)
+    with _session() as conn:
+        rows = conn.execute(
+            "SELECT id, source_code FROM versions WHERE env_id=? AND id IN (?,?)",
+            (env_id, version_id_a, version_id_b),
+        ).fetchall()
+    sources = {row["id"]: row["source_code"] for row in rows}
+    if version_id_a not in sources or version_id_b not in sources:
+        return ""
+    src_a_lines = sources[version_id_a].splitlines(keepends=True)
+    src_b_lines = sources[version_id_b].splitlines(keepends=True)
     full_context = len(src_a_lines) + len(src_b_lines)
     lines = difflib.unified_diff(
         src_a_lines,
@@ -413,12 +632,22 @@ def list_requirement_versions(env_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in rows]
 
 
-def get_requirement_version(requirement_version_id: str) -> dict[str, Any] | None:
+def get_requirement_version(
+    requirement_version_id: str, env_id: str | None = None
+) -> dict[str, Any] | None:
     with _session() as conn:
-        row = conn.execute(
-            "SELECT requirements_json, domain_context, domain_types, domain_bounds FROM requirement_versions WHERE id=?",
-            (requirement_version_id,),
-        ).fetchone()
+        if env_id is None:
+            row = conn.execute(
+                "SELECT requirements_json, domain_context, domain_types, domain_bounds "
+                "FROM requirement_versions WHERE id=?",
+                (requirement_version_id,),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT requirements_json, domain_context, domain_types, domain_bounds "
+                "FROM requirement_versions WHERE id=? AND env_id=?",
+                (requirement_version_id, env_id),
+            ).fetchone()
         return ({"requirements": json.loads(row["requirements_json"]),
                  "domain_context": row["domain_context"],
                  "domain_types": json.loads(row["domain_types"]),
@@ -611,6 +840,7 @@ def _run_summary(
         "raw_coverage_pct": raw_coverage_pct,
         "feasible_coverage_pct": feasible_coverage_pct,
         "requirement_trace_pct": requirement_trace_pct,
+        "created_at": row["created_at"],
         "finished_at": row["finished_at"],
     }
 
@@ -675,3 +905,36 @@ def get_run(run_id: str) -> dict[str, Any] | None:
                 json.loads(row["partial_progress_json"]) if row["partial_progress_json"] else None
             ),
         }
+
+
+def get_owned_run(run_id: str, owner_account_id: str) -> dict[str, Any] | None:
+    with _session() as conn:
+        row = conn.execute(
+            """SELECT r.id FROM runs r
+               JOIN environments e ON e.id=r.env_id
+               WHERE r.id=? AND e.owner_account_id=?""",
+            (run_id, owner_account_id),
+        ).fetchone()
+    return get_run(run_id) if row else None
+
+
+def owns_ifl_job(ifl_job_id: str, owner_account_id: str) -> bool:
+    with _session() as conn:
+        row = conn.execute(
+            """SELECT 1 FROM runs r
+               JOIN environments e ON e.id=r.env_id
+               WHERE r.ifl_job_id=? AND e.owner_account_id=?""",
+            (ifl_job_id, owner_account_id),
+        ).fetchone()
+        return row is not None
+
+
+def list_owned_ifl_job_ids(owner_account_id: str) -> set[str]:
+    with _session() as conn:
+        rows = conn.execute(
+            """SELECT r.ifl_job_id FROM runs r
+               JOIN environments e ON e.id=r.env_id
+               WHERE e.owner_account_id=? AND r.ifl_job_id IS NOT NULL""",
+            (owner_account_id,),
+        ).fetchall()
+        return {row["ifl_job_id"] for row in rows}

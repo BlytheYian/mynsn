@@ -6,9 +6,9 @@
 from __future__ import annotations
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from . import ifl_client, storage
+from . import auth, ifl_client, storage
 from .routes import build_job_payload, build_result_summary
 from .schemas import CreateEnvironmentRequest, CreateRunRequest, UpdateEnvironmentSourceRequest
 
@@ -16,8 +16,8 @@ router = APIRouter(prefix="/api/environments")
 runs_router = APIRouter(prefix="/api/runs")
 
 
-def _require_environment(env_id: str) -> dict:
-    env = storage.get_environment(env_id)
+def _require_environment(env_id: str, account_id: str) -> dict:
+    env = storage.get_environment(env_id, account_id)
     if env is None:
         raise HTTPException(404, "找不到這個環境")
     return env
@@ -50,10 +50,14 @@ async def _reconcile_run(run: dict) -> dict:
 
 
 @router.post("")
-async def create_environment(req: CreateEnvironmentRequest) -> dict:
+async def create_environment(
+    req: CreateEnvironmentRequest,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
     if not req.name.strip():
         raise HTTPException(400, "請輸入環境名稱")
     env_id = storage.create_environment(
+        owner_account_id=account.id,
         name=req.name.strip(),
         language=req.language,
         func_name=req.func_name,
@@ -69,18 +73,27 @@ async def create_environment(req: CreateEnvironmentRequest) -> dict:
 
 
 @router.get("")
-async def list_environments() -> list[dict]:
-    return storage.list_environments()
+async def list_environments(
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> list[dict]:
+    return storage.list_environments(account.id)
 
 
 @router.get("/{env_id}")
-async def get_environment(env_id: str) -> dict:
-    return _require_environment(env_id)
+async def get_environment(
+    env_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
+    return _require_environment(env_id, account.id)
 
 
 @router.put("/{env_id}/source")
-async def update_environment_source(env_id: str, req: UpdateEnvironmentSourceRequest) -> dict:
-    _require_environment(env_id)
+async def update_environment_source(
+    env_id: str,
+    req: UpdateEnvironmentSourceRequest,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
+    _require_environment(env_id, account.id)
     version_id, is_new_version = storage.get_or_create_version(env_id, req.source_code)
     storage.update_environment_meta(
         env_id,
@@ -95,15 +108,21 @@ async def update_environment_source(env_id: str, req: UpdateEnvironmentSourceReq
 
 
 @router.delete("/{env_id}")
-async def delete_environment(env_id: str) -> dict:
-    _require_environment(env_id)
+async def delete_environment(
+    env_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
+    _require_environment(env_id, account.id)
     storage.delete_environment(env_id)
     return {"ok": True}
 
 
 @router.get("/{env_id}/versions")
-async def list_versions(env_id: str) -> list[dict]:
-    _require_environment(env_id)
+async def list_versions(
+    env_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> list[dict]:
+    _require_environment(env_id, account.id)
     return storage.list_versions(env_id)
 
 
@@ -112,24 +131,32 @@ async def diff_versions(
     env_id: str,
     from_version: str = Query(..., alias="from"),
     to_version: str = Query(..., alias="to"),
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
 ) -> dict:
-    _require_environment(env_id)
-    return {"diff": storage.diff_versions(from_version, to_version)}
+    _require_environment(env_id, account.id)
+    return {"diff": storage.diff_versions(env_id, from_version, to_version)}
 
 
 @router.get("/{env_id}/requirement-versions")
-async def list_requirement_versions(env_id: str) -> list[dict]:
-    _require_environment(env_id)
+async def list_requirement_versions(
+    env_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> list[dict]:
+    _require_environment(env_id, account.id)
     return storage.list_requirement_versions(env_id)
 
 
 @router.get("/{env_id}/requirement-versions/{requirement_version_id}")
-async def get_requirement_version(env_id: str, requirement_version_id: str) -> dict:
+async def get_requirement_version(
+    env_id: str,
+    requirement_version_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
     """單一需求快照的完整內容，附上這個快照實際被哪些程式碼版本的執行紀錄用過
     （見 storage.list_source_versions_for_requirement_version：透過 runs 表關聯，
     不是單純比對時間先後）。"""
-    _require_environment(env_id)
-    snapshot = storage.get_requirement_version(requirement_version_id)
+    _require_environment(env_id, account.id)
+    snapshot = storage.get_requirement_version(requirement_version_id, env_id)
     if snapshot is None:
         raise HTTPException(404, "找不到這個需求快照")
     return {
@@ -140,8 +167,12 @@ async def get_requirement_version(env_id: str, requirement_version_id: str) -> d
 
 
 @router.post("/{env_id}/runs")
-async def create_environment_run(env_id: str, req: CreateRunRequest) -> dict:
-    env = _require_environment(env_id)
+async def create_environment_run(
+    env_id: str,
+    req: CreateRunRequest,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
+    env = _require_environment(env_id, account.id)
 
     payload = build_job_payload(
         env["source_code"], env["func_name"], env["func_signature"], env["domain_context"],
@@ -163,8 +194,11 @@ async def create_environment_run(env_id: str, req: CreateRunRequest) -> dict:
 
 
 @router.get("/{env_id}/runs")
-async def list_environment_runs(env_id: str) -> list[dict]:
-    _require_environment(env_id)
+async def list_environment_runs(
+    env_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> list[dict]:
+    _require_environment(env_id, account.id)
     runs = storage.list_runs(env_id)
     # 列表用的是精簡欄位（沒有完整 result），還在 running 的才需要對一次現況；
     # 用 get_run 重新查一次完整資料再校正，避免列表跟詳情兩邊各寫一套校正邏輯。
@@ -196,10 +230,13 @@ async def list_environment_runs(env_id: str) -> list[dict]:
 
 
 @runs_router.get("/{run_id}")
-async def get_run(run_id: str) -> dict:
+async def get_run(
+    run_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
     """優先回傳存檔快照（不受 ifl_api TTL／重啟影響）；還沒存好時先跟 ifl_api
     對一次現況（見 _reconcile_run），真的還在跑才退回去即時代理目前進度。"""
-    run = storage.get_run(run_id)
+    run = storage.get_owned_run(run_id, account.id)
     if run is None:
         raise HTTPException(404, "找不到這個執行紀錄")
 
@@ -221,8 +258,11 @@ async def get_run(run_id: str) -> dict:
 
 
 @runs_router.post("/{run_id}/cancel")
-async def cancel_run(run_id: str) -> dict:
-    run = storage.get_run(run_id)
+async def cancel_run(
+    run_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
+    run = storage.get_owned_run(run_id, account.id)
     if run is None:
         raise HTTPException(404, "找不到測試紀錄")
     if run["status"] not in ("queued", "running"):
@@ -250,8 +290,11 @@ async def cancel_run(run_id: str) -> dict:
 
 
 @runs_router.delete("/{run_id}")
-async def delete_run(run_id: str) -> dict:
-    run = storage.get_run(run_id)
+async def delete_run(
+    run_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_csrf),
+) -> dict:
+    run = storage.get_owned_run(run_id, account.id)
     if run is None:
         raise HTTPException(404, "找不到測試紀錄")
     if run["status"] in ("queued", "running"):
