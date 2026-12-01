@@ -11,6 +11,12 @@
     --ink: #1e293b; --sub: #64748b; --line: #e2e8f0; --bg: #f1f5f9;
     --brand: #D74D65; --brand-dark: #B03F53; --brand-rgb: 215,77,101; --brand-tint: #FBE6EA;
     --brand-ink: #ffffff; --ok: #16a34a; --pending: #b45309; --bad: #dc2626;
+    /* 測試區底色；進場轉場的最後一層也用它 */
+    --test-bg:
+      radial-gradient(38rem 30rem at 12% 22%, rgba(215,77,101,.22), transparent 70%),
+      radial-gradient(40rem 32rem at 86% 78%, rgba(30,191,166,.20), transparent 70%),
+      radial-gradient(30rem 24rem at 58% 8%, rgba(218,127,78,.16), transparent 70%),
+      #f3ede3;
   }
   
   html { font-size:min(1.5748031496vw, 2.6186579378vh); }
@@ -653,43 +659,38 @@
     transform:rotateY(-8deg);
     border-radius:0 1.2rem 1.2rem 0;
   }
+  /* 切頁箭頭：位置避開下方導航列展開範圍；與立方體相同的反色效果 */
   .test-screen-switch {
-    position:absolute; top:50%; z-index:8;
-    width:clamp(2.2rem,3.2vw,3rem); min-height:10rem;
-    padding:.75rem .35rem;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem;
-    border:0.0625rem solid rgba(100,116,139,.3);
-    background:rgba(255,255,255,.84); color:#475569;
-    box-shadow:0 .5rem 1.5rem rgba(15,23,42,.1);
-    cursor:pointer; backdrop-filter:blur(.55rem);
-    transform:translateY(-50%);
-    transition:color .2s ease, background .2s ease, transform .45s cubic-bezier(.2,.8,.18,1), opacity .3s ease;
-    z-index:20;
+    position:absolute; bottom:1.33rem; z-index:20;
+    width:3rem; height:3rem; padding:0;
+    border:0; background:transparent; cursor:pointer;
+    transition:transform .2s ease;
   }
-  .test-screen-switch-left { left:clamp(.25rem,1vw,.9rem); border-radius:.75rem 0 0 .75rem; }
-  .test-screen-switch-right { right:clamp(.25rem,1vw,.9rem); border-radius:0 .75rem .75rem 0; }
+  .test-screen-switch::before {
+    content:""; position:absolute; inset:.85rem 1.08rem;
+    -webkit-backdrop-filter:invert(1);
+    backdrop-filter:invert(1);
+    clip-path:polygon(88% 0,100% 6%,19% 50%,100% 94%,88% 100%,0 50%);
+  }
+  .test-screen-switch-left { left:calc(50% - 10rem); }
+  .test-screen-switch-right { right:calc(50% - 10rem); }
+  .test-screen-switch-right::before { transform:scaleX(-1); }
   .test-screen-switch:hover,
-  .test-screen-switch:focus-visible { color:#1ebfa6; background:#fff; outline:none; }
-  .test-screen-switch.is-hidden {
-    opacity:0;
-    visibility:hidden;
-    pointer-events:none;
-    transform:translateY(-50%) scale(.86);
-  }
-  .test-screen-switch-index { font-size:.6rem; font-weight:800; letter-spacing:.12em; color:var(--brand); }
-  .test-screen-switch-label { writing-mode:vertical-rl; text-orientation:upright; font-size:.78rem; font-weight:800; letter-spacing:.12em; }
-  .test-layout[data-focus="code"] .test-screen-switch-left,
-  .test-layout[data-focus="report"] .test-screen-switch-right { color:#1ebfa6; }
+  .test-screen-switch:focus-visible { transform:scale(1.25); outline:none; }
+  .test-screen-switch.is-hidden { visibility:hidden; pointer-events:none; }
   .code-panel {
     min-width:0; min-height:0; height:100%; background:transparent;
     display:flex; flex-direction:column;
   }
   .code-slide-drawer {
     position:absolute; left:0; top:10%; bottom:8%;
-    width:min(19rem, 48vw); z-index:30;
+    /* 收起時抽屜本身也只有左側空白區那麼寬：即使 pointer-events:none，
+       Chrome 合成層仍會讓整個抽屜盒子攔走滾輪，程式碼左半部就捲不動 */
+    width:1.6rem; z-index:30;
     pointer-events:none;
-    transition:opacity .25s ease, visibility .25s ease;
+    transition:opacity .25s ease, visibility .25s ease, width 0s linear .4s;
   }
+  .code-slide-drawer:is(:hover,:focus-within) { width:min(19rem, 48vw); transition-delay:0s; }
   .test-layout:not([data-focus="code"]) .code-slide-drawer {
     opacity:0; visibility:hidden; pointer-events:none;
   }
@@ -699,10 +700,16 @@
     padding:.5rem .8rem 1rem 0;
     scrollbar-width:none;
     pointer-events:auto;
+    /* 收起時清單只有左側空白區那麼寬（玻片固定寬度、超出部分被 overflow 裁掉），只有這條能觸發。
+       不用 clip-path：它會讓玻片的 backdrop-filter 霧面失效 */
+    /* 寬度跟著抽屜：收起 1.6rem、展開整個抽屜寬（玻片固定寬度，超出部分裁掉） */
+    overflow:clip;
   }
+  /* 展開後恢復可捲動 */
+  .code-slide-list:is(:hover,:focus-within) { overflow-x:hidden; overflow-y:auto; }
   .code-slide-list::-webkit-scrollbar { display:none; }
   .code-slide-card {
-    position:relative; flex:0 0 auto; width:100%; height:3rem; min-height:0rem; padding:.3rem 5rem .5rem 1rem;
+    position:relative; flex:0 0 auto; width:calc(min(19rem, 48vw) - .8rem); height:3rem; min-height:0rem; padding:.3rem 5rem .5rem 1rem;
     box-sizing:border-box;
     isolation:isolate; overflow:hidden;
     -webkit-appearance:none; appearance:none;
@@ -761,9 +768,31 @@
   .code-slide-card:focus-visible::before { transform:translateX(10%); opacity:.86; }
   .code-slide-card:hover::after,
   .code-slide-card:focus-visible::after { color:#1ebfa6; }
-  .code-slide-card.is-current {
-    box-shadow:inset .2rem 0 rgba(30,191,166,.88), inset .09rem .09rem rgba(255,255,255,.48), inset -.11rem -.13rem rgba(71,85,105,.12);
+  /* 目前環境的玻片：整片泛紅（收起時露出的那一小截也看得到），左緣桃紅亮條 */
+  .code-slide-card.is-current,
+  .code-slide-drawer:hover .code-slide-card.is-current:hover,
+  .code-slide-drawer .code-slide-card.is-current:focus-visible {
+    background:linear-gradient(112deg,rgba(var(--brand-rgb),.26),rgba(var(--brand-rgb),.12) 46%,rgba(var(--brand-rgb),.2));
+    box-shadow:inset .2rem 0 var(--brand), inset .09rem .09rem rgba(255,255,255,.48), inset -.11rem -.13rem rgba(var(--brand-rgb),.18);
   }
+  .code-slide-card.is-current::after { color:var(--brand); }
+  .code-slide-card-current { display:none; color:var(--brand); font-weight:700; }
+  .code-slide-card.is-current .code-slide-card-current { display:inline; }
+  /* 刪除：玻片展開時才出現在編號條左側；第一下變成「確定刪除？」 */
+  .code-slide-drawer .code-slide-card:focus-within { transform:translateX(0); z-index:2; }
+  .code-slide-delete {
+    position:absolute; top:50%; right:3.5rem; translate:0 -50%; z-index:4;
+    display:inline-flex; align-items:center; gap:.3rem; height:1.5rem; padding:0 .4rem;
+    border:0; border-radius:.25rem; background:transparent; color:rgba(110,80,55,.55); cursor:pointer;
+    font-size:.62rem; font-weight:700; white-space:nowrap;
+    opacity:0; pointer-events:none; transition:opacity .15s ease, background-color .15s ease, color .15s ease;
+  }
+  .code-slide-card:is(:hover,:focus-within) .code-slide-delete { opacity:1; pointer-events:auto; }
+  .code-slide-delete:is(:hover,:focus-visible) { color:#d74d65; background:rgba(var(--brand-rgb),.12); outline:none; }
+  .code-slide-delete-confirm { display:none; }
+  .code-slide-delete.is-confirm { opacity:1; pointer-events:auto; color:#fff; background:#d74d65; }
+  .code-slide-delete.is-confirm .code-slide-delete-confirm { display:inline; }
+  .code-slide-card.has-error .code-slide-card-meta { color:#b03a50; opacity:1; }
   .code-slide-card-function { display:block; font:700 .72rem/1.15 ui-monospace,Consolas,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .code-slide-card-meta { display:block; margin-top:.2rem; font-size:.54rem; line-height:1; opacity:.6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .code-slide-empty { margin:auto; padding-left:1rem; color:#64748b; font-size:.7rem; text-align:center; line-height:1.6; }
@@ -815,13 +844,6 @@
     75% { opacity:1; transform:translate(-50%, -1.25rem); }
     100% { opacity:0; transform:translate(-50%, -1.75rem); }
   }
-  .import-popover {
-    position:absolute; top:calc(100% + 0.5rem); right:0; width:23.75rem; max-height:75vh;
-    overflow-y:auto; background:#fff; border-radius:0.875rem;
-    box-shadow:0 0.75rem 2rem rgba(15,23,42,.16); border:0.0625rem solid var(--line);
-    padding:1.125rem; z-index:30; text-align:left;
-  }
-  
   .code-editor-wrap { flex:1; min-height:0; display:flex; overflow:hidden; }
   .code-linenos {
     flex-shrink:0; width:2.5rem; padding:1rem 0.5rem 1rem 0; overflow:hidden;
@@ -849,6 +871,89 @@
   
   .func-highlight { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
   .func-highlight .band { position:absolute; left:0; right:0; background:rgba(var(--brand-rgb), .12); border-left:0.1875rem solid var(--brand); }
+  /* 蓋玻片：蓋在待測函式範圍上的一片薄玻璃（亮邊、斜向反光、淡淡的桃紅色調、落在玻片上的陰影） */
+  #func-highlight-locked { z-index:2; }
+  .func-highlight .band.cover-slip {
+    left:.45rem; right:.7rem; margin-top:-.2rem; padding-bottom:.4rem; box-sizing:content-box;
+    border:.0625rem solid rgba(255,255,255,.85); border-left:.0625rem solid rgba(255,255,255,.85); border-radius:.2rem;
+    background:
+      linear-gradient(112deg,transparent 18%,rgba(255,255,255,.34) 30%,rgba(255,255,255,.08) 40%,transparent 52%),
+      linear-gradient(180deg,rgba(var(--brand-rgb),.07),rgba(var(--brand-rgb),.11));
+    box-shadow:
+      0 .45rem 1rem -.3rem rgba(110,80,55,.28),
+      inset 0 0 0 .0625rem rgba(var(--brand-rgb),.22),
+      inset 0 .125rem .25rem rgba(255,255,255,.55);
+    transform-origin:12% 50%;
+  }
+  /* 斜放落下時邊緣閃過的反光 */
+  .func-highlight .band.cover-slip::after {
+    content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; opacity:0;
+    background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 48%,transparent 60%) no-repeat;
+    background-size:250% 100%;
+  }
+  .func-highlight .band.cover-slip.is-landing { animation:cover-slip-drop .62s cubic-bezier(.2,.75,.3,1) both; }
+  .func-highlight .band.cover-slip.is-landing::after { animation:cover-slip-glint .7s ease .4s both; }
+  .func-highlight .band.cover-slip.is-lifting { animation:cover-slip-lift .32s cubic-bezier(.5,0,.75,0) both; }
+  @keyframes cover-slip-drop {
+    0%   { opacity:0; transform:translate(1.4rem,-1.8rem) rotate(-3.5deg) scale(1.03); box-shadow:0 1.6rem 2rem -.6rem rgba(110,80,55,.18); }
+    65%  { opacity:1; transform:translate(0,.1rem) rotate(.25deg) scale(1); }
+    100% { opacity:1; transform:none; }
+  }
+  @keyframes cover-slip-glint {
+    0% { opacity:1; background-position:120% 0; }
+    100% { opacity:0; background-position:-30% 0; }
+  }
+  @keyframes cover-slip-lift {
+    from { opacity:1; transform:none; }
+    to   { opacity:0; transform:translate(1.4rem,-1.8rem) rotate(-3.5deg) scale(1.03); }
+  }
+  .cover-toggle.active { color:var(--brand); }
+
+  /* 製片：可蓋蓋玻片的範圍（每個頂層函式一個虛線框），右上角小標籤點一下即蓋上鎖定 */
+  #code-pane-edit { position:relative; }
+  .func-slots { position:absolute; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
+  .func-slot {
+    position:absolute; left:.45rem; right:.7rem; margin-top:-.2rem; padding-bottom:.4rem; box-sizing:content-box;
+    border:.125rem dashed rgba(var(--brand-rgb),.38); border-radius:.2rem;
+    transition:border-color .15s ease, background-color .15s ease;
+  }
+  /* 滑到行號標記上：預覽蓋上後的範圍 */
+  .func-slot.is-preview { border-color:rgba(var(--brand-rgb),.75); background:rgba(var(--brand-rgb),.06); }
+  /* 行號欄：def 那一行左側的玻片標記（空心＝可選擇，實心＝已選取，點它移除選擇） */
+  .func-gutter {
+    position:absolute; left:0; top:0; bottom:0; width:2.5rem; z-index:3;
+    pointer-events:none; overflow:hidden;
+  }
+  .func-gutter-mark {
+    position:absolute; left:.2rem; width:1.05rem; padding:0; border:0; background:none;
+    display:flex; align-items:center; justify-content:center; pointer-events:auto; cursor:pointer;
+  }
+  .func-gutter-mark::before {
+    content:""; width:.62rem; height:.62rem; box-sizing:border-box; border-radius:.12rem;
+    border:.125rem solid rgba(var(--brand-rgb),.55); background:rgba(255,255,255,.9);
+    transition:background-color .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .func-gutter-mark:is(:hover,:focus-visible) { outline:none; }
+  .func-gutter-mark:is(:hover,:focus-visible)::before { border-color:var(--brand); background:rgba(var(--brand-rgb),.35); transform:scale(1.15); }
+  .func-gutter-mark.is-selected::before { border-color:var(--brand); background:var(--brand); }
+  /* 已選取的標記：滑上去變成 ×，表示移除選擇 */
+  .func-gutter-mark.is-selected:is(:hover,:focus-visible)::before {
+    background:#fff; transform:scale(1.15);
+    background-image:linear-gradient(45deg,transparent calc(50% - .06rem),var(--brand) calc(50% - .06rem) calc(50% + .06rem),transparent calc(50% + .06rem)),
+                     linear-gradient(-45deg,transparent calc(50% - .06rem),var(--brand) calc(50% - .06rem) calc(50% + .06rem),transparent calc(50% + .06rem));
+  }
+  /* 上方圖示列左側：分析結果／語法錯誤提示 */
+  .code-analyze-status {
+    align-self:center; margin-right:.5rem; max-width:28rem;
+    overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    color:rgba(110,80,55,.85); font-size:.72rem; font-weight:600;
+  }
+  .code-analyze-status[data-kind="error"] { color:#b03a50; }
+  .code-analyze-status[hidden] { display:none; }
+  #code-pane-locked.is-running :is(#func-slots-locked, #func-gutter-locked) { display:none; }
+  @media (prefers-reduced-motion:reduce) {
+    .func-highlight .band.cover-slip.is-landing, .func-highlight .band.cover-slip.is-landing::after { animation:none; }
+  }
   .execution-highlight { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
   .execution-highlight .line { position:absolute; left:0; right:0; background:rgba(6,182,212,.18); border-left:0.25rem solid #06b6d4; box-shadow:inset 0 0.0625rem rgba(6,182,212,.14), inset 0 -0.0625rem rgba(6,182,212,.14); }
   
@@ -1458,7 +1563,7 @@
   .lab-test-orb-white-left { clip-path:circle(0 at 43% 50%); }
   .lab-test-orb-primary-right,
   .lab-test-orb-white-right { clip-path:circle(0 at 57% 50%); }
-  .lab-test-orb-white { background:#fff; }
+  .lab-test-orb-white { background:var(--test-bg); }
   .test-entry-wrap.camera-microscope-entering .lab-test-orb-transition { visibility:visible; }
   .test-entry-wrap.camera-microscope-entering .lab-test-orb-primary-left {
     animation:labTestLeftEyepieceExpand .58s cubic-bezier(.3,.72,.2,1) .72s both;
@@ -1605,6 +1710,11 @@
     transform:translateY(-60%);
     animation:terminalIdleScan 5.4s linear infinite;
     will-change:transform;
+  }
+  /* 設定畫面沒打開時不跑掃描線 */
+  .lab-computer-screen-portal:not(.is-settings-open) .lab-computer-screen-settings::before {
+    animation:none;
+    will-change:auto;
   }
   .terminal-filter-definitions {
     position:fixed;
@@ -2324,7 +2434,6 @@
   }
   @media (max-width:56rem) {
     .test-layout { padding:0; }
-    .test-screen-switch { min-height:8rem; }
   }
   @media (prefers-reduced-motion:reduce) {
     .lab-stage-inner { animation:none; }
@@ -2642,3 +2751,411 @@
   #library-table tbody tr:hover td { background:#fafafa; }
   .empty-row td { color:var(--sub); text-align:center; padding:1.5rem 0 !important; }
 
+
+  /* ===== 測試介面：淺米色底 + 玻璃面板（試作；整段刪除即可還原） ===== */
+  .content:has(#test-layout:not(.hidden)) { background:var(--test-bg); }
+  #page-test.page:has(#test-layout:not(.hidden)) { background:transparent; }
+  .test-layout {
+    --line:rgba(120,98,80,.16);
+    --glass-edge:rgba(255,255,255,.85);
+  }
+  /* 三塊面板接成同一片玻璃：無間距、無接縫線，只有最外側兩端是圓角 */
+  .test-layout .test-screen {
+    height:auto;
+    margin:.5rem 0 .9rem;
+    border:solid var(--glass-edge);
+    border-width:.0625rem 0;
+    background:rgba(255,255,255,.46);
+    box-shadow:inset 0 .0625rem 0 rgba(255,255,255,.9);
+  }
+  .test-layout .test-screen-code { border-left-width:.0625rem; border-radius:1.2rem 0 0 1.2rem; }
+  .test-layout .test-screen-control { border-radius:0; }
+  .test-layout .test-report-screen { border-right-width:.0625rem; border-radius:0 1.2rem 1.2rem 0; }
+  /* 程式碼玻片：比其他面板不透明，確保好讀 */
+  .test-layout .code-editor-wrap {
+    margin:.6rem;
+    border:.0625rem solid var(--glass-edge);
+    border-radius:.75rem;
+    background:rgba(255,255,255,.85);
+    box-shadow:0 .25rem 1rem rgba(110,80,55,.1);
+  }
+  .test-layout .code-linenos { background:rgba(243,237,227,.55); }
+  .test-layout .code-tab.active,
+  .test-layout .icon-btn:hover,
+  .test-layout .icon-btn.active { background:rgba(255,255,255,.75); }
+  /* 內層小卡片只用半透明，不再疊模糊 */
+  .test-layout .stat,
+  .test-layout .viz-current,
+  .test-layout summary,
+  .test-layout .btn-ghost { background:rgba(255,255,255,.55); }
+  .test-layout .btn-ghost:hover:not(:disabled) { background:rgba(255,255,255,.85); }
+  .test-layout .replay-controls { background:rgba(255,255,255,.4); }
+
+  /* 測試介面的下方導航列（保留「軟體測試」為已選狀態） */
+  #page-test.page:has(#test-layout:not(.hidden)) { position:relative; }
+  .test-layout .test-screen { margin-bottom:4.5rem; }
+  .lab-destination-nav.is-test-overlay { z-index:40; }
+  /* 淺色底上把白色刻度與圖示反轉，青綠高亮會轉為酒紅 */
+  .lab-destination-nav.is-test-overlay :is(.lab-destination-arc,.lab-destination-btn,.lab-destination-btn:hover,.lab-destination-btn:focus-visible) { filter:invert(1); }
+  .lab-destination-nav.is-test-overlay.is-previewing:not([data-arc-target]) .lab-destination-arc-active {
+    d:path("M172.638 74.825 A80 80 0 0 1 227.362 74.825");
+    stroke-width:6; stroke-linecap:butt; opacity:1;
+  }
+  .lab-destination-nav.is-test-overlay.is-previewing #btn-lab-test { color:#66e7d2; }
+  /* 展開時只把外框左右裁到按鈕範圍，讓出箭頭位置；框內滑鼠行為與首頁相同（收合時不可裁，會破壞立方體反色） */
+  .lab-destination-nav.is-test-overlay:not(.is-collapsed) { clip-path:inset(-2rem calc(50% - 6.95rem)); }
+
+  /* 匯入區：開啟時鏡頭上移，面板與玻片往下滑出 */
+  .test-screen-track { transition:transform .9s cubic-bezier(.18,.78,.16,1), translate .85s cubic-bezier(.65,0,.35,1); }
+  /* 視差時只加快傾斜，上下移動維持同一條曲線，才會和匯入區同步 */
+  .test-layout.is-parallaxing .test-screen-track { transition-duration:.18s, .85s; transition-timing-function:ease-out, cubic-bezier(.65,0,.35,1); }
+  .code-slide-drawer { will-change:translate; transition:opacity .25s ease, visibility .25s ease, translate .85s cubic-bezier(.65,0,.35,1), width 0s linear .4s; }
+  .code-slide-drawer:is(:hover,:focus-within) { transition-delay:0s, 0s, 0s, 0s; }
+  /* 上下兩區移動同一段距離，看起來才像同一個鏡頭在移動 */
+  .test-layout { --import-shift:100vh; }
+  .test-layout.is-importing :is(.test-screen-track,.code-slide-drawer) { translate:0 var(--import-shift); }
+  .test-layout.is-importing .test-screen-switch { visibility:hidden; pointer-events:none; }
+  .import-stage {
+    position:absolute; inset:0 0 4.5rem; z-index:25;
+    /* 左欄留空給來源按鈕，讓中間玻片和底部箭頭同樣置中 */
+    display:grid; grid-template-columns:15rem minmax(0,42rem) 15rem; grid-template-rows:minmax(0,1fr);
+    justify-content:center; column-gap:2rem; row-gap:1rem; padding:1.5rem 1.5rem 1rem;
+    /* 平時就繪製好並放在畫面上方（被裁切、inert 不可操作），開啟時才不會因首次繪製而卡頓 */
+    translate:0 calc(-1 * var(--import-shift)); will-change:translate;
+    transition:translate .85s cubic-bezier(.65,0,.35,1);
+  }
+  .test-layout.is-importing .import-stage { translate:0 0; }
+  /* 來源按鈕脫離格線，貼近畫面左側；設定區仍置中 */
+  .import-sources { position:absolute; left:2.5rem; top:50%; translate:0 -50%; display:flex; flex-direction:column; gap:1.4rem; }
+  .import-source {
+    display:flex; flex-direction:column; align-items:center; gap:.45rem; padding:.4rem .6rem;
+    border:0; background:none; color:rgba(110,80,55,.85);
+    font-family:inherit; font-size:.8rem; font-weight:700; cursor:pointer;
+    transition:color .15s ease, transform .2s ease;
+  }
+  .import-source :is(svg,.account-provider-icon) { width:2.6rem; height:2.6rem; flex:0 0 auto; }
+  .import-source:hover, .import-source:focus-visible { color:var(--ink); transform:scale(1.08); outline:none; }
+  .import-source.active { color:var(--brand); }
+  /* 選取的來源 → 玻片：水平方塊虛線（位置由 placeImportSourceLink 計算） */
+  .import-source-link {
+    position:absolute; height:.25rem; translate:0 -50%; pointer-events:none;
+    background:repeating-linear-gradient(90deg,var(--brand) 0 .25rem,transparent .25rem .6rem);
+    transition:top .2s ease;
+  }
+  .import-source-link[hidden] { display:none; }
+  /* 中間＝製片台上的玻片（對應程式區）：與程式玻片同一套語言（斜向反光、亮邊、右側磨砂標籤條） */
+  .import-slide {
+    position:relative; isolation:isolate; overflow:hidden;
+    grid-column:2; grid-row:1; align-self:center; height:min(100%, 34rem);
+    border-radius:.35rem;
+    background:
+      linear-gradient(112deg,transparent 22%,rgba(255,255,255,.55) 36%,rgba(255,255,255,.12) 46%,transparent 60%),
+      linear-gradient(112deg,rgba(255,255,255,.7),rgba(255,255,255,.5) 46%,rgba(255,255,255,.62));
+    box-shadow:
+      inset .09rem .09rem rgba(255,255,255,.95), inset -.11rem -.16rem rgba(110,80,55,.12),
+      0 .75rem 2rem rgba(110,80,55,.13);
+  }
+  /* 右側磨砂標籤條，直書狀態 */
+  .import-slide::after {
+    content:attr(data-label); position:absolute; top:0; right:0; bottom:0; width:3.25rem; z-index:-1;
+    /* 檔名整行轉 90 度直書；過長以省略號截斷 */
+    display:block; box-sizing:border-box; padding:1.25rem 0; overflow:hidden;
+    writing-mode:vertical-rl; text-orientation:mixed; line-height:3.25rem; text-align:center;
+    white-space:nowrap; text-overflow:ellipsis; letter-spacing:.06em;
+    font:700 .82rem/3.25rem ui-monospace,"SFMono-Regular",Consolas,monospace; color:rgba(110,80,55,.55);
+    background:
+      radial-gradient(circle at 30% 30%,rgba(255,255,255,.7) 0 .04rem,transparent .05rem) 0 0/.5rem .5rem,
+      rgba(236,228,216,.85);
+    border-left:.0625rem solid rgba(110,80,55,.14);
+  }
+  .import-slide-empty {
+    position:absolute; inset:0 3.25rem 0 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.5rem;
+    color:rgba(110,80,55,.45); text-align:center;
+  }
+  .import-slide-empty[hidden], .import-slide-code[hidden] { display:none; }
+  .import-slide-empty strong { font-family:'Mantou Sans','Noto Sans TC',sans-serif; font-size:1.6rem; font-weight:400; letter-spacing:.2em; }
+  .import-slide-empty span { font-size:.8rem; }
+  .import-slide-code {
+    position:absolute; inset:0 3.25rem 0 0; margin:0; padding:1.25rem 1.5rem; overflow:auto;
+    border:0; border-radius:0; background:none; box-shadow:none;
+    font:.8rem/1.7 ui-monospace,"SFMono-Regular",Consolas,monospace; color:var(--ink); tab-size:4;
+    /* 長行換到下一行，不出現橫向捲動 */
+    white-space:pre-wrap; overflow-wrap:anywhere; overflow-x:hidden;
+  }
+  /* 右側：固定寬度，與玻片等高；設定從上方排起，確定鈕固定在底部 */
+  .import-side {
+    grid-column:3; grid-row:1; align-self:center; height:min(100%, 34rem); min-width:0;
+    display:flex; flex-direction:column; gap:1rem;
+  }
+  .import-config {
+    flex:1 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; padding:0;
+    border:0; background:none; box-shadow:none; overflow-wrap:anywhere;
+    display:flex; flex-direction:column;
+  }
+  /* 上傳框往下撐到確定鈕上方（間距由 .import-side 的 gap 提供） */
+  #import-upload-panel:not(.hidden) { flex:1 1 auto; min-height:11rem; display:flex; flex-direction:column; }
+  #import-upload-panel .upload-drop { flex:1 1 auto; }
+  #import-upload-panel .upload-drop-filename:empty { display:none; }
+  .import-config > #import-filename:empty { display:none; }
+  .import-config .row { flex-direction:column; align-items:stretch; }
+  .import-config .row > div { width:100%; min-width:0; }
+  .import-config :is(select,input,textarea) { width:100%; max-width:100%; box-sizing:border-box; }
+  .import-config .row:first-child, .import-config #gh-browse > .row:first-child { margin-top:0; }
+  /* 匯入區內一律不顯示捲軸（仍可用滾輪捲動） */
+  .import-stage, .import-stage * { scrollbar-width:none; }
+  .import-stage ::-webkit-scrollbar { display:none; }
+  /* 確定鈕：與右上角「登入」同款的平行四邊形（外框＋內縮實心） */
+  .import-confirm {
+    position:relative; isolation:isolate; flex:0 0 auto; align-self:stretch;
+    display:flex; align-items:center; justify-content:center;
+    width:100%; height:3rem; padding:.45rem 1.25rem;
+    border:0; border-radius:0; background:transparent; color:#fff;
+    font-family:'Mantou Sans','Noto Sans TC',sans-serif; font-size:clamp(.9rem,1.15vw,1.08rem); letter-spacing:.12em;
+    cursor:pointer; transition:transform .18s ease;
+  }
+  .import-confirm::before, .import-confirm::after {
+    content:""; position:absolute; pointer-events:none;
+    background:#d74d65; clip-path:polygon(1rem 0,100% 0,calc(100% - 1rem) 100%,0 100%);
+  }
+  .import-confirm::before {
+    z-index:-2; inset:0; padding:.2rem;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+  }
+  .import-confirm::after { z-index:-1; inset:.43rem .5rem; clip-path:polygon(.85rem 0,100% 0,calc(100% - .85rem) 100%,0 100%); }
+  .import-confirm:not(:disabled):is(:hover,:focus-visible) { transform:translateY(-.05rem); outline:none; }
+  /* 還沒有可匯入的程式碼：灰色、不可按 */
+  .import-confirm:disabled { color:rgba(255,255,255,.85); cursor:not-allowed; }
+  .import-confirm:disabled::before, .import-confirm:disabled::after { background:#bdb3a8; }
+  /* 確定：玻片從製片台飛到程式編輯區的位置，最後淡出由編輯器接手 */
+  .test-layout.is-placing .import-slide {
+    z-index:3; opacity:0;
+    transition:left .85s cubic-bezier(.65,0,.35,1), top .85s cubic-bezier(.65,0,.35,1),
+      width .85s cubic-bezier(.65,0,.35,1), height .85s cubic-bezier(.65,0,.35,1), opacity .2s ease .68s;
+  }
+  /* 返回鈕：貼齊頁面右下角的扇形（直角邊貼邊、斜邊為弧），「返」被弧線切掉一角 */
+  .import-close {
+    /* 寬 22rem、高 16rem；圓心在左邊線上方 d 處，圓弧通過右上角並在左下角與底邊相切
+       d = (寬² − 高²) / (2·高)，半徑 r = 高 + d */
+    --arc-d:7.125rem; --arc-r:23.125rem; --arc-at:0 calc(-1 * var(--arc-d));
+    --arc-line:calc(var(--arc-r) + .5rem);
+    position:absolute; right:0; bottom:-4.5rem; width:22rem; height:16rem; padding:0;
+    border:0; overflow:hidden; background-color:var(--brand);
+    /* 與弧形同圓心、半徑多 0.5rem 的底色細線，所以和弧完全平行 */
+    background-image:radial-gradient(circle at var(--arc-at),
+      transparent var(--arc-line), #f3ede3 calc(var(--arc-line) + .5px),
+      #f3ede3 calc(var(--arc-line) + .125rem), transparent calc(var(--arc-line) + .125rem + .5px));
+    /* 挖掉圓形，斜邊成為向內凹的弧 */
+    -webkit-mask:radial-gradient(circle at var(--arc-at), transparent var(--arc-r), #000 calc(var(--arc-r) + .5px));
+    mask:radial-gradient(circle at var(--arc-at), transparent var(--arc-r), #000 calc(var(--arc-r) + .5px));
+    cursor:pointer; transform-origin:100% 100%; transition:transform .2s ease, background-color .15s ease;
+  }
+  .import-close span {
+    position:absolute; right:.5rem; bottom:.5rem; white-space:nowrap;
+    font-family:'Mantou Sans','Noto Sans TC',sans-serif; font-size:4.5rem; line-height:1; color:#f3ede3;
+  }
+  .import-close:hover, .import-close:focus-visible { transform:scale(1.08); background-color:var(--brand-dark); outline:none; }
+  @media (max-width:47.5rem) {
+    .import-stage { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(12rem,1fr) auto; padding:1rem; }
+    .import-sources { position:static; translate:none; grid-column:1; grid-row:1; flex-direction:row; flex-wrap:wrap; justify-content:center; }
+    .import-slide { grid-column:1; grid-row:2; height:100%; }
+    .import-source-link { display:none; }
+    .import-side { grid-column:1; grid-row:3; height:auto; max-height:40vh; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .test-screen-track, .code-slide-drawer, .import-stage { transition:none; }
+  }
+  /* 帳戶面板開啟時外層有 filter，Chrome 會讓 backdrop-filter 失去 clip-path 變成方塊；改用實心深色 */
+  .app.account-view-open .test-screen-switch::before { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--ink); }
+
+  /* 匯入時：底部方塊收起，原地變成反色的向下箭頭，按下返回程式碼 */
+  .lab-destination-cube::after {
+    content:""; position:absolute; inset:1.05rem .8rem;
+    -webkit-backdrop-filter:invert(1); backdrop-filter:invert(1);
+    clip-path:polygon(0 12%,6% 0,50% 81%,94% 0,100% 12%,50% 100%);
+    opacity:0; transform:translateY(-.4rem) scale(.4);
+    transition:opacity .25s ease, transform .35s cubic-bezier(.22,.8,.25,1);
+  }
+  .lab-destination-cube-scene { transition:opacity .25s ease, transform .35s cubic-bezier(.22,.8,.25,1); }
+  /* 方塊與箭頭都靠 backdrop-filter 反色，外層再加 filter（hover 光暈）會讓它們整個消失 */
+  .lab-destination-nav.is-test-overlay .lab-destination-cube { filter:none; }
+  #page-test:has(.test-layout.is-importing) .lab-destination-nav.is-test-overlay .lab-destination-cube-scene { opacity:0; transform:scale(.3); }
+  #page-test:has(.test-layout.is-importing) .lab-destination-nav.is-test-overlay .lab-destination-cube-shape { animation:none; }
+  #page-test:has(.test-layout.is-importing) .lab-destination-nav.is-test-overlay .lab-destination-cube::after { opacity:1; transform:none; }
+  #page-test:has(.test-layout.is-importing) .lab-destination-nav.is-test-overlay .lab-destination-cube:is(:hover,:focus-visible)::after { transform:translateY(.25rem); }
+  @media (prefers-reduced-motion:reduce) {
+    .lab-destination-cube::after, .lab-destination-cube-scene { transition:none; }
+  }
+
+  /* 本機上傳：與中間玻片同色系的虛線框，中央「+」與說明 */
+  .upload-drop {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+    min-height:11rem; padding:1.25rem 1rem; box-sizing:border-box; cursor:pointer; text-align:center;
+    border:.125rem dashed rgba(110,80,55,.3); border-radius:.35rem;
+    background:
+      linear-gradient(112deg,transparent 22%,rgba(255,255,255,.55) 36%,rgba(255,255,255,.12) 46%,transparent 60%),
+      linear-gradient(112deg,rgba(255,255,255,.7),rgba(255,255,255,.5) 46%,rgba(255,255,255,.62));
+    color:rgba(110,80,55,.6);
+    transition:border-color .15s ease, color .15s ease, background-color .15s ease;
+  }
+  .upload-drop:hover, .upload-drop.is-dragover, #source-file:focus-visible + .upload-drop {
+    border-color:rgba(var(--brand-rgb),.65); color:var(--brand);
+  }
+  .upload-drop-plus { font-size:3rem; font-weight:200; line-height:1; }
+  .upload-drop-title { font-family:'Mantou Sans','Noto Sans TC',sans-serif; font-size:1rem; letter-spacing:.08em; }
+  .upload-drop-hint { font-size:.75rem; opacity:.8; }
+  .upload-drop-filename:not(:empty) { margin-top:.6rem; }
+
+  /* 匯入設定區的表單：與玻片同色系（淡玻璃底、褐色細框、饅頭字體標籤、桃紅聚焦） */
+  .import-config label.lbl {
+    font-family:'Noto Sans TC',sans-serif; font-weight:600;
+    font-size:.8rem; letter-spacing:.06em; color:rgba(110,80,55,.85); margin-bottom:.35rem;
+  }
+  .import-config .row { margin-top:.9rem; gap:.9rem; }
+  .import-config :is(select,input,textarea) {
+    border:.0625rem solid rgba(110,80,55,.28); border-radius:.35rem;
+    padding:.6rem .75rem; font-size:.8125rem; color:#4a3a2e;
+    background:linear-gradient(112deg,rgba(255,255,255,.78),rgba(255,255,255,.58) 46%,rgba(255,255,255,.7));
+    box-shadow:inset 0 .0625rem .125rem rgba(110,80,55,.06);
+    transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+  }
+  /* AI 面板撐滿右欄：描述框吃掉剩餘高度，生成按鈕永遠留在可見範圍 */
+  #import-ai-panel:not(.hidden) { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .import-config textarea { resize:none; line-height:1.6; flex:1 1 6rem; min-height:5rem; height:auto; }
+  .import-config :is(input,textarea)::placeholder { color:rgba(110,80,55,.42); }
+  .import-config :is(select,input,textarea):hover:not(:disabled) { border-color:rgba(110,80,55,.45); }
+  .import-config :is(select,input,textarea):focus {
+    border-color:rgba(var(--brand-rgb),.7); box-shadow:0 0 0 .1875rem rgba(var(--brand-rgb),.14);
+  }
+  /* 下拉選單：自訂褐色箭頭 */
+  .import-config select {
+    appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:2.1rem;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e5037' stroke-opacity='.6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .8rem center / .7rem auto,
+      linear-gradient(112deg,rgba(255,255,255,.78),rgba(255,255,255,.58) 46%,rgba(255,255,255,.7));
+  }
+  .import-config :is(select,input,textarea):disabled {
+    cursor:not-allowed; color:rgba(110,80,55,.4); border-style:dashed; background-color:transparent;
+  }
+  .import-config select:disabled { opacity:.75; }
+
+  /* 提示訊息：去掉黃底警告框，改成左側褐色細條 */
+  .import-config .import-notice {
+    margin:0; padding:.6rem .8rem; border:0; border-left:.1875rem solid rgba(var(--brand-rgb),.55);
+    border-radius:0; background:rgba(255,255,255,.45); color:rgba(110,80,55,.85);
+    font-size:.78rem; line-height:1.6;
+  }
+  #ai-no-provider.import-notice { margin-top:.9rem; }
+  .import-link {
+    display:inline-block; margin-top:.35rem; padding:0; border:0; background:none; cursor:pointer;
+    font-family:'Mantou Sans','Noto Sans TC',sans-serif; font-size:.85rem; letter-spacing:.06em; color:var(--brand);
+  }
+  .import-link:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:.2em; outline:none; }
+
+  /* 次要動作（生成程式碼）：與「確定」同款平行四邊形，只有外框，滑過才填色 */
+  .import-action-row { margin-top:1rem; }
+  .import-action { height:2.75rem; color:#fff; }
+  .import-action::after { background:#d74d65; transition:background-color .18s ease; }
+  .import-action:not(:disabled):is(:hover,:focus-visible)::after { background:#e57a8c; }
+  .import-action:disabled { color:#fff; }
+  .import-action:disabled::after { background:#d8d0c8; }
+
+  /* ── 需求與版本面板：從程式碼面板下方滑入，佔右半邊（標題列以下到底），左半邊仍看得到程式碼 ── */
+  .test-layout .test-screen-code { position:relative; overflow:hidden; }
+  .notebook-sheet {
+    position:absolute; left:50%; right:3.2rem; bottom:.6rem; z-index:6;
+    top:var(--notebook-top, 3.9rem); /* JS 依標題列實際高度設定，不蓋住儲存／匯入等按鈕 */
+    display:flex; flex-direction:column;
+    background:linear-gradient(180deg,#fffdf9,#fcf8f2); /* 不透明：底下的程式碼不能透上來 */
+    border:.0625rem solid var(--glass-edge); border-radius:.75rem;
+    box-shadow:0 -.6rem 2rem rgba(110,80,55,.18);
+    transform:translateY(calc(100% + 1.5rem));
+    transition:transform .42s cubic-bezier(.2,.8,.2,1);
+  }
+  .notebook-sheet.is-open { transform:none; }
+  /* 有新內容：探出一小截提示條，點了展開 */
+  .notebook-sheet.is-peek { transform:translateY(calc(100% - 2.3rem)); }
+  .notebook-peek {
+    display:none; flex:0 0 2.3rem; align-items:center; justify-content:center; cursor:pointer;
+    border-radius:.75rem .75rem 0 0; background:#d74d65; color:#fff;
+    font-size:.78rem; font-weight:700; letter-spacing:.06em;
+  }
+  .notebook-sheet.is-peek .notebook-peek { display:flex; }
+  .notebook-head {
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+    padding:.55rem .8rem .55rem 1.1rem; border-bottom:.0625rem solid rgba(110,80,55,.14);
+  }
+  .notebook-head strong { font-family:'Noto Sans TC',sans-serif; font-weight:700; font-size:.9rem; letter-spacing:.1em; color:rgba(110,80,55,.9); }
+  .notebook-close {
+    display:inline-flex; align-items:center; justify-content:center; width:1.8rem; height:1.8rem;
+    border:0; border-radius:.4rem; background:transparent; color:rgba(110,80,55,.7); cursor:pointer;
+  }
+  .notebook-close:is(:hover,:focus-visible) { background:rgba(var(--brand-rgb),.1); color:var(--brand); outline:none; }
+  .notebook-body { flex:1; min-height:0; display:flex; }
+  .notebook-body > .report-pane { flex:1; min-height:0; overflow-y:auto; }
+  .notebook-body > .report-pane.hidden { display:none; }
+  /* 版本頁：上方比較對象切換，下方 diff＋版本列 */
+  #code-pane-versions:not(.hidden) { display:flex; flex-direction:column; gap:.75rem; }
+  #code-pane-versions .versions-layout { flex:1; min-height:0; height:auto; }
+  .versions-compare {
+    flex:0 0 auto; align-self:flex-start; display:inline-flex; padding:.2rem; gap:.2rem;
+    border-radius:.5rem; background:rgba(110,80,55,.08);
+  }
+  .versions-compare-btn {
+    padding:.3rem .8rem; border:0; border-radius:.35rem; background:transparent; cursor:pointer;
+    color:rgba(110,80,55,.75); font-family:'Noto Sans TC',sans-serif; font-size:.75rem; font-weight:700;
+    transition:background-color .15s ease, color .15s ease;
+  }
+  .versions-compare-btn:is(:hover,:focus-visible) { color:var(--brand); outline:none; }
+  .versions-compare-btn.active { background:#fff; color:var(--brand); box-shadow:0 .0625rem .2rem rgba(110,80,55,.15); }
+  /* 右側書籤：從筆記本邊緣突出，選中的那頁與紙面同色、伸得較長 */
+  .notebook-bookmarks {
+    position:absolute; left:100%; top:1rem; display:flex; flex-direction:column; gap:.4rem;
+  }
+  .notebook-bookmark {
+    /* 直排時 row 才是上下方向（column 會變成左右） */
+    display:flex; flex-direction:row; align-items:center; gap:.35rem;
+    width:2rem; padding:.75rem 0; margin-left:-.0625rem; cursor:pointer;
+    writing-mode:vertical-rl; text-orientation:upright;
+    border:.0625rem solid rgba(110,80,55,.16); border-left:0; border-radius:0 .45rem .45rem 0;
+    background:rgba(243,237,227,.92); color:rgba(110,80,55,.7);
+    font-family:'Noto Sans TC',sans-serif; font-size:.78rem; font-weight:700; letter-spacing:.2em;
+    transition:width .18s ease, background-color .15s ease, color .15s ease;
+  }
+  .notebook-bookmark:is(:hover,:focus-visible) { color:var(--brand); outline:none; }
+  .notebook-bookmark.active { width:2.4rem; background:#fdf9f3; color:var(--brand); box-shadow:.2rem .2rem .6rem rgba(110,80,55,.12); }
+  /* 數量跟著直排文字排在書籤裡（直立數字），用小圓點底 */
+  .notebook-count {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.1rem; height:1.1rem; border-radius:50%;
+    background:rgba(var(--brand-rgb),.16); color:var(--brand);
+    font-size:.6rem; letter-spacing:0; line-height:1;
+  }
+  .notebook-count:empty { display:none; }
+
+  /* 右下角的「實驗筆記」按鈕：有字、有數量，跟導覽箭頭區隔 */
+  .notebook-toggle {
+    position:absolute; right:2rem; bottom:1.55rem; z-index:20;
+    display:inline-flex; align-items:center; gap:.45rem; padding:.5rem .95rem;
+    border:.0625rem solid var(--glass-edge); border-radius:.6rem;
+    background:rgba(255,255,255,.72); color:rgba(110,80,55,.85); cursor:pointer;
+    font-family:'Noto Sans TC',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:.06em;
+    box-shadow:0 .25rem .8rem rgba(110,80,55,.12);
+    transition:color .15s ease, background-color .15s ease, opacity .2s ease, visibility .2s ease;
+  }
+  .notebook-toggle:is(:hover,:focus-visible), .notebook-toggle.active { color:var(--brand); background:#fff; outline:none; }
+  .notebook-toggle-badge {
+    min-width:1.15rem; height:1.15rem; padding:0 .3rem; box-sizing:border-box; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center;
+    background:#d74d65; color:#fff; font-size:.64rem; letter-spacing:0;
+  }
+  .notebook-toggle-badge[hidden] { display:none; }
+  .notebook-toggle-badge.is-pulse { animation:notebook-pulse .9s ease 2; }
+  @keyframes notebook-pulse { 50% { transform:scale(1.35); box-shadow:0 0 0 .35rem rgba(var(--brand-rgb),.2); } }
+  /* 只在程式碼畫面顯示；匯入時隱藏 */
+  .test-layout:not([data-focus="code"]) .notebook-toggle,
+  .test-layout.is-importing .notebook-toggle { opacity:0; visibility:hidden; pointer-events:none; }
+  /* 步驟二「已解析 N 條需求」可點開筆記本 */
+  .notebook-link { cursor:pointer; color:var(--brand); }
+  .notebook-link:hover { text-decoration:underline; text-underline-offset:.2em; }
+  @media (prefers-reduced-motion:reduce) { .notebook-sheet { transition:none; } }

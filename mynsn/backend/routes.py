@@ -58,7 +58,17 @@ _JOB_META: dict[str, dict[str, str]] = {}
 async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
     func_names = suggest.list_functions(req.source_code)
     if not func_names:
-        raise HTTPException(400, "找不到任何函式，請確認貼上的是完整的 Python 函式定義")
+        # 區分「語法錯誤」與「真的沒有頂層函式」，否則一行打錯就會讓整份程式碼都「找不到函式」
+        try:
+            compile(req.source_code, "<source>", "exec", flags=0x400, dont_inherit=True)  # 0x400 = ast.PyCF_ONLY_AST
+        except SyntaxError as err:
+            where = f"第 {err.lineno} 行" if err.lineno else "程式碼中"
+            snippet = (err.text or "").strip()
+            detail = f"{where}有語法錯誤（{err.msg}）"
+            if snippet:
+                detail += f"：{snippet}"
+            raise HTTPException(400, detail + "。請修正後再分析")
+        raise HTTPException(400, "找不到任何頂層函式（def），請確認貼上的是完整的 Python 函式定義")
 
     functions: list[FunctionInfo] = []
     for name in func_names:

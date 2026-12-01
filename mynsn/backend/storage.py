@@ -586,6 +586,28 @@ def diff_versions(env_id: str, version_id_a: str, version_id_b: str) -> str:
     return "".join(lines)
 
 
+def diff_version_against_source(env_id: str, version_id: str, source_code: str) -> str | None:
+    """某個已存版本 → 任意原始碼（例如編輯區目前、尚未儲存的內容）的完整檔案 diff。
+    格式與 diff_versions 相同（單一 hunk、不省略 context），前端可共用同一個繪製邏輯。
+    版本不屬於這個環境時回傳 None。"""
+    with _session() as conn:
+        row = conn.execute(
+            "SELECT source_code FROM versions WHERE env_id=? AND id=?", (env_id, version_id),
+        ).fetchone()
+    if row is None:
+        return None
+
+    def _lines(text: str) -> list[str]:
+        # 最後一行補上換行，否則 difflib 會把它和下一行黏在一起輸出
+        return [line if line.endswith("\n") else line + "\n" for line in text.splitlines(keepends=True)]
+
+    old_lines, new_lines = _lines(row["source_code"]), _lines(source_code)
+    return "".join(difflib.unified_diff(
+        old_lines, new_lines, fromfile="version", tofile="current",
+        n=len(old_lines) + len(new_lines),
+    ))
+
+
 # ── requirement_versions ────────────────────────────────────────────────────
 # 跟 versions（程式碼歷程）同一套邏輯，只是比對對象換成需求快照的內容 hash：
 # 內容沒變就沿用既有快照，變了才新增一筆歷史紀錄並把它設為目前快照。

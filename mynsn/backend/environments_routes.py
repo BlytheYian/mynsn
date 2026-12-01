@@ -10,7 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from . import auth, ifl_client, storage
 from .routes import build_job_payload, build_result_summary
-from .schemas import CreateEnvironmentRequest, CreateRunRequest, UpdateEnvironmentSourceRequest
+from .schemas import (
+    CreateEnvironmentRequest,
+    CreateRunRequest,
+    DiffCurrentRequest,
+    UpdateEnvironmentSourceRequest,
+)
 
 router = APIRouter(prefix="/api/environments")
 runs_router = APIRouter(prefix="/api/runs")
@@ -113,6 +118,8 @@ async def delete_environment(
     account: auth.CurrentAccount = Depends(auth.require_csrf),
 ) -> dict:
     _require_environment(env_id, account.id)
+    if any(run["status"] in ("queued", "running") for run in storage.list_runs(env_id)):
+        raise HTTPException(409, "這個環境還有執行中的測試，請先停止後再刪除")
     storage.delete_environment(env_id)
     return {"ok": True}
 
@@ -135,6 +142,21 @@ async def diff_versions(
 ) -> dict:
     _require_environment(env_id, account.id)
     return {"diff": storage.diff_versions(env_id, from_version, to_version)}
+
+
+@router.post("/{env_id}/versions/{version_id}/diff-current")
+async def diff_version_against_current(
+    env_id: str,
+    version_id: str,
+    req: DiffCurrentRequest,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
+    """所選版本 → 編輯區目前的程式碼（含尚未儲存的修改）。唯讀比較，不寫入任何資料。"""
+    _require_environment(env_id, account.id)
+    diff = storage.diff_version_against_source(env_id, version_id, req.source_code)
+    if diff is None:
+        raise HTTPException(404, "找不到這個版本")
+    return {"diff": diff}
 
 
 @router.get("/{env_id}/requirement-versions")
@@ -173,6 +195,8 @@ async def create_environment_run(
     account: auth.CurrentAccount = Depends(auth.require_csrf),
 ) -> dict:
     env = _require_environment(env_id, account.id)
+    if not env["func_name"]:
+        raise HTTPException(400, "請先選擇要測試的函式")
 
     payload = build_job_payload(
         env["source_code"], env["func_name"], env["func_signature"], env["domain_context"],

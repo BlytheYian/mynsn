@@ -436,13 +436,15 @@ function buildRequirementRows(requirements) {
 function renderParsedRequirements() {
   const hasContent = parsedRequirements.length > 0 || requirementAmbiguities.length > 0 ||
     Boolean($('domain-context').value.trim());
-  $('code-tab-requirements').classList.toggle('hidden', !hasContent);
-  if (!hasContent && codeTab === 'requirements') switchCodeTab(lockedSourceCode ? 'locked' : 'edit');
+  updateNotebookCounts();
 
+  // 步驟二的摘要可以直接點開筆記本的需求頁
   const stepHint = $('requirement-summary-hint');
   stepHint.classList.toggle('hidden', parsedRequirements.length === 0);
+  stepHint.classList.add('notebook-link');
   stepHint.textContent = parsedRequirements.length
-    ? `已解析 ${parsedRequirements.length} 條需求，詳見左側「需求」分頁。` : '';
+    ? `已解析 ${parsedRequirements.length} 條需求，點這裡查看 →` : '';
+  stepHint.onclick = () => openNotebook('requirements');
 
   $('requirements-empty-hint').classList.toggle('hidden', hasContent);
   $('requirements-used-in').classList.add('hidden');
@@ -459,8 +461,99 @@ function renderParsedRequirements() {
 
 function switchToRequirementsTab() {
   if ($('test-layout').classList.contains('hidden')) return;
-  switchCodeTab('requirements');
+  openNotebook('requirements');
 }
+
+// ── 實驗筆記：從下方滑入、只蓋住下半部的彈窗；右側書籤切換「需求」「版本」 ──
+let notebookPage = 'requirements';
+let notebookOpen = false;
+let notebookQuiet = false; // 開啟環境等「載入既有內容」時不跳「新增」提示
+let notebookBaseline = { env: undefined, requirements: 0, versions: 0 };
+let notebookPeekTimer = null;
+
+function openNotebook(page) {
+  if (page) notebookPage = page;
+  notebookOpen = true;
+  renderNotebook();
+  refreshVersionCompareIfLive(); // 「與目前程式碼」：打開時以最新的編輯內容比較
+}
+function closeNotebook() {
+  notebookOpen = false;
+  renderNotebook();
+}
+function renderNotebook() {
+  const sheet = $('notebook-sheet');
+  const head = document.querySelector('.test-screen-code .code-panel-header');
+  if (head && head.offsetHeight) sheet.style.setProperty('--notebook-top', `calc(${head.offsetHeight}px + .6rem)`);
+  sheet.classList.toggle('is-open', notebookOpen);
+  sheet.classList.remove('is-peek');
+  sheet.inert = !notebookOpen;
+  sheet.setAttribute('aria-hidden', String(!notebookOpen));
+  $('btn-notebook').setAttribute('aria-expanded', String(notebookOpen));
+  $('btn-notebook').classList.toggle('active', notebookOpen);
+  $('notebook-title').textContent = notebookPage === 'versions' ? '版本歷程' : '需求';
+  $('code-pane-requirements').classList.toggle('hidden', notebookPage !== 'requirements');
+  $('code-pane-versions').classList.toggle('hidden', notebookPage !== 'versions');
+  document.querySelectorAll('.notebook-bookmark').forEach((b) => {
+    b.classList.toggle('active', b.dataset.notebookPage === notebookPage);
+  });
+}
+
+// 書籤與按鈕上的數量；同一個環境裡數量變多時，筆記本從下方探出一小截提示
+function updateNotebookCounts() {
+  const counts = { requirements: parsedRequirements.length, versions: currentEnvVersions.length };
+  $('notebook-count-requirements').textContent = counts.requirements || '';
+  $('notebook-count-versions').textContent = counts.versions || '';
+  const total = counts.requirements + counts.versions;
+  $('notebook-badge').textContent = total;
+  $('notebook-badge').hidden = !total;
+
+  if (notebookQuiet || notebookBaseline.env !== currentEnvId) {
+    notebookBaseline = { env: currentEnvId, ...counts };
+    return;
+  }
+  const added = [];
+  if (counts.requirements > notebookBaseline.requirements) added.push(['requirements', `新增 ${counts.requirements - notebookBaseline.requirements} 條需求`]);
+  if (counts.versions > notebookBaseline.versions) added.push(['versions', `新增 ${counts.versions - notebookBaseline.versions} 個版本`]);
+  notebookBaseline = { env: currentEnvId, ...counts };
+  if (added.length) peekNotebook(added[0][0], added.map((a) => a[1]).join('、'));
+}
+function resetNotebookBaseline() {
+  notebookBaseline = { env: currentEnvId, requirements: parsedRequirements.length, versions: currentEnvVersions.length };
+}
+
+function peekNotebook(page, message) {
+  const badge = $('notebook-badge');
+  badge.classList.remove('is-pulse');
+  void badge.offsetWidth;
+  badge.classList.add('is-pulse');
+  if (notebookOpen) return;
+  notebookPage = page;
+  renderNotebook();
+  const sheet = $('notebook-sheet');
+  $('notebook-peek').textContent = `${message}　點此查看`;
+  sheet.classList.add('is-peek');
+  sheet.inert = false; // 提示條要能點
+  clearTimeout(notebookPeekTimer);
+  notebookPeekTimer = setTimeout(() => {
+    sheet.classList.remove('is-peek');
+    sheet.inert = !notebookOpen;
+  }, 2800);
+}
+
+$('btn-notebook').onclick = () => (notebookOpen ? closeNotebook() : openNotebook());
+$('btn-notebook-close').onclick = closeNotebook;
+$('notebook-peek').onclick = () => openNotebook();
+document.querySelectorAll('.notebook-bookmark').forEach((b) => {
+  b.onclick = () => {
+    // 點目前這頁的書籤＝收起；點另一頁＝翻過去（未開啟時直接打開到那頁）
+    if (notebookOpen && b.dataset.notebookPage === notebookPage) closeNotebook();
+    else openNotebook(b.dataset.notebookPage);
+  };
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && notebookOpen) closeNotebook();
+});
 
 async function refreshRequirementVersionsPicker(envId) {
   const picker = $('requirements-version-picker');
@@ -695,10 +788,191 @@ function setSourceCode(value) {
   $('source-code').scrollTop = 0;
   $('source-code').scrollLeft = 0;
   syncCodeScroll();
+  scheduleDraftAnalyze();
 }
 
+// ── 製片：自動分析原始碼，把每個頂層函式以虛線框標出「可蓋蓋玻片的範圍」，點一下即鎖定 ──
+let draftAnalysis = null;   // { source, data, ranges:[{idx,name,start,end}] }
+let draftAnalyzeTimer = null;
+let draftAnalyzeSeq = 0;
+
+function setCodeAnalyzeStatus(text, kind = 'hint') {
+  const el = $('code-analyze-status');
+  el.textContent = text;
+  el.title = text;
+  el.dataset.kind = kind;
+  el.hidden = !text;
+}
+
+function draftFunctionRanges(source, functions) {
+  return functions
+    .map((f, idx) => ({ idx, name: f.name, ...(findFunctionLineRange(source, f.name) || {}) }))
+    .filter((r) => r.start !== undefined);
+}
+
+function scheduleDraftAnalyze() {
+  clearTimeout(draftAnalyzeTimer);
+  // 打字時先用舊的函式名稱即時重算位置，虛線框不會閃爍；真正的分析等停手後再送
+  if (draftAnalysis) {
+    draftAnalysis.ranges = draftFunctionRanges($('source-code').value, draftAnalysis.data.functions);
+    renderFuncSlots();
+  }
+  draftAnalyzeTimer = setTimeout(runDraftAnalyze, 600);
+}
+
+async function runDraftAnalyze() {
+  clearTimeout(draftAnalyzeTimer);
+  const source = $('source-code').value;
+  const seq = ++draftAnalyzeSeq;
+  if (!source.trim()) {
+    draftAnalysis = null;
+    renderFuncSlots();
+    setCodeAnalyzeStatus('');
+    return null;
+  }
+  try {
+    const resp = await fetch(appUrl('/api/analyze'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source_code: source.trim() }),
+    });
+    const data = await resp.json();
+    if (seq !== draftAnalyzeSeq || source !== $('source-code').value) return null; // 已有更新的內容
+    if (!resp.ok) throw new Error(data.detail || '分析失敗');
+    draftAnalysis = { source, data, ranges: draftFunctionRanges(source, data.functions) };
+    renderFuncSlots();
+    setCodeAnalyzeStatus(draftAnalysis.ranges.length ? `找到 ${draftAnalysis.ranges.length} 個函式` : '');
+    return draftAnalysis;
+  } catch (err) {
+    if (seq !== draftAnalyzeSeq) return null;
+    draftAnalysis = null;
+    renderFuncSlots();
+    // 沒有函式不算錯誤（照樣可以儲存），只有語法錯誤等才用紅字
+    if (err.message.startsWith('找不到任何')) setCodeAnalyzeStatus('沒有可測試的函式');
+    else setCodeAnalyzeStatus(err.message, 'error');
+    return null;
+  }
+}
+
+function renderFuncSlots() {
+  buildFuncSlots($('func-slots'), $('func-gutter'), draftAnalysis ? draftAnalysis.ranges : [], {
+    onPick: (r) => lockFunctionFromSlot(r.name),
+  });
+  positionFuncSlots();
+}
+
+// 共用：程式碼上畫虛線框（可蓋範圍），行號欄的 def 那一行放一個玻片標記：
+// 點標記＝選擇；已選取的函式標記變實心，點它＝移除選擇
+function buildFuncSlots(slotLayer, gutterLayer, ranges, { onPick, selectedIdx = null, onRemove = null }) {
+  slotLayer.innerHTML = '';
+  gutterLayer.innerHTML = '';
+  ranges.forEach((r) => {
+    const selected = r.idx === selectedIdx;
+    let slot = null;
+    if (!selected) { // 已選取的函式由蓋玻片本身表示，不再畫虛線
+      slot = document.createElement('div');
+      slot.className = 'func-slot';
+      slot.dataset.start = r.start;
+      slot.dataset.end = r.end;
+      slotLayer.appendChild(slot);
+    }
+    const mark = document.createElement('button');
+    mark.type = 'button';
+    mark.className = `func-gutter-mark${selected ? ' is-selected' : ''}`;
+    mark.dataset.start = r.start;
+    const label = selected ? `移除選擇：${r.name}` : `選擇 ${r.name} 作為測試對象`;
+    mark.title = label;
+    mark.setAttribute('aria-label', label);
+    mark.onclick = () => (selected ? onRemove?.() : onPick(r));
+    if (slot) {
+      mark.onpointerenter = () => slot.classList.add('is-preview');
+      mark.onpointerleave = () => slot.classList.remove('is-preview');
+    }
+    gutterLayer.appendChild(mark);
+  });
+}
+
+function positionFuncSlots() {
+  positionSlotsIn($('func-slots'), $('func-gutter'), $('code-highlight'), $('source-code'));
+}
+
+function positionSlotsIn(slotLayer, gutterLayer, highlightEl, scrollEl) {
+  const slots = slotLayer.querySelectorAll('.func-slot');
+  const marks = gutterLayer.querySelectorAll('.func-gutter-mark');
+  if (!slots.length && !marks.length) return;
+  const cs = getComputedStyle(highlightEl);
+  const lineHeight = parseFloat(cs.lineHeight);
+  const paddingTop = parseFloat(cs.paddingTop);
+  const scrollTop = scrollEl.scrollTop;
+  slots.forEach((slot) => {
+    const start = Number(slot.dataset.start);
+    const end = Number(slot.dataset.end);
+    slot.style.top = `${paddingTop + start * lineHeight - scrollTop}px`;
+    slot.style.height = `${(end - start + 1) * lineHeight}px`;
+  });
+  marks.forEach((mark) => {
+    mark.style.top = `${paddingTop + Number(mark.dataset.start) * lineHeight - scrollTop}px`;
+    mark.style.height = `${lineHeight}px`;
+  });
+}
+
+async function lockFunctionFromSlot(funcName) {
+  if (currentStep === 4 || currentStep === 4.5) return; // 生成進行中不換對象
+  const current = $('source-code').value;
+  const fresh = draftAnalysis && draftAnalysis.source === current ? draftAnalysis : await runDraftAnalyze();
+  if (!fresh) return;
+  const idx = fresh.data.functions.findIndex((f) => f.name === funcName);
+  if (idx < 0) return;
+  analyzeResult = fresh.data;
+  selectedFuncIdx = idx;
+  lockCurrentSourceCode(current.trim());
+  renderStep1FuncPicker();
+  renderConfigStep();
+  highlightLockedFunction(funcName);
+  // 蓋上後進入「實驗設定」：右側箭頭即可前往，但不自動移動鏡頭，讓蓋玻片落下的動畫看得到
+  currentStep = 2;
+  renderStepper();
+}
+
+// 已蓋上蓋玻片時，其他函式仍顯示虛線框，點「選擇」直接把蓋玻片換過去
+function renderLockedFuncSlots() {
+  const ranges = analyzeResult && lockedSourceCode
+    ? draftFunctionRanges(lockedSourceCode, analyzeResult.functions)
+    : [];
+  buildFuncSlots($('func-slots-locked'), $('func-gutter-locked'), ranges, {
+    onPick: (r) => switchSelectedFunction(r.idx),
+    selectedIdx: selectedFuncIdx,
+    onRemove: removeFunctionSelection,
+  });
+  positionLockedFuncSlots();
+}
+function positionLockedFuncSlots() {
+  positionSlotsIn($('func-slots-locked'), $('func-gutter-locked'), $('code-highlight-locked'), $('source-code-locked'));
+}
+function switchSelectedFunction(idx) {
+  if (currentStep === 4 || currentStep === 4.5) return; // 生成進行中不換對象
+  selectedFuncIdx = idx;
+  renderStep1FuncPicker();
+  renderConfigStep();
+  highlightLockedFunction(analyzeResult.functions[idx].name);
+  currentStep = 2;
+  renderStepper();
+}
+
+// 行號欄（含函式標記）本身不能捲動：把滾輪轉給旁邊的程式碼
+[['code-linenos', 'source-code'], ['func-gutter', 'source-code'],
+ ['code-linenos-locked', 'source-code-locked'], ['func-gutter-locked', 'source-code-locked']].forEach(([from, to]) => {
+  $(from).addEventListener('wheel', (e) => {
+    e.preventDefault();
+    $(to).scrollBy({ top: e.deltaY, left: e.deltaX });
+  }, { passive: false });
+});
+
 $('source-code').addEventListener('input', refreshCodeEditor);
+$('source-code').addEventListener('input', scheduleDraftAnalyze);
 $('source-code').addEventListener('scroll', syncCodeScroll);
+$('source-code').addEventListener('scroll', positionFuncSlots);
+window.addEventListener('resize', positionFuncSlots);
 refreshCodeEditor();
 
 $('source-code').addEventListener('keydown', (e) => {
@@ -752,11 +1026,7 @@ function setTestScreenFocus(target) {
   const rightTarget = codeIsActive ? 'control' : 'report';
   codeSwitch.dataset.targetScreen = leftTarget;
   reportSwitch.dataset.targetScreen = rightTarget;
-  codeSwitch.querySelector('.test-screen-switch-index').textContent = leftTarget === 'control' ? '02' : '01';
-  codeSwitch.querySelector('.test-screen-switch-label').textContent = leftTarget === 'control' ? '設定' : '程式碼';
   codeSwitch.setAttribute('aria-label', leftTarget === 'control' ? '返回設定區' : '切換至程式碼區');
-  reportSwitch.querySelector('.test-screen-switch-index').textContent = rightTarget === 'control' ? '02' : '03';
-  reportSwitch.querySelector('.test-screen-switch-label').textContent = rightTarget === 'control' ? '設定' : '測試報告';
   reportSwitch.setAttribute('aria-label', rightTarget === 'control' ? '返回設定區' : '切換至測試報告');
 }
 
@@ -766,16 +1036,54 @@ function switchCodeTab(tab) {
   if (isReport) goToStep(5);
   else lastPrimaryCodeTab = tab;
   const visibleCodeTab = isReport ? lastPrimaryCodeTab : tab;
-  $('code-tab-edit').classList.toggle('active', visibleCodeTab === 'edit' && !isReport);
-  $('code-tab-locked').classList.toggle('active', visibleCodeTab === 'locked' && !isReport);
-  $('code-tab-requirements').classList.toggle('active', visibleCodeTab === 'requirements' && !isReport);
-  $('code-tab-versions').classList.toggle('active', visibleCodeTab === 'versions' && !isReport);
+  const wasCovered = !$('code-pane-locked').classList.contains('hidden');
+  // 「原始碼」分頁在蓋上蓋玻片時也算選取中：蓋玻片只是蓋在原始碼上
+  $('code-tab-edit').classList.toggle('active', (visibleCodeTab === 'edit' || visibleCodeTab === 'locked') && !isReport);
   $('code-pane-edit').classList.toggle('hidden', visibleCodeTab !== 'edit');
   $('code-pane-locked').classList.toggle('hidden', visibleCodeTab !== 'locked');
-  $('code-pane-requirements').classList.toggle('hidden', visibleCodeTab !== 'requirements');
-  $('code-pane-versions').classList.toggle('hidden', visibleCodeTab !== 'versions');
+  const covered = visibleCodeTab === 'locked';
+  const coverBtn = $('btn-cover-toggle');
+  coverBtn.classList.toggle('hidden', !lockedSourceCode);
+  coverBtn.classList.toggle('active', covered);
+  coverBtn.setAttribute('aria-pressed', String(covered));
+  const coverLabel = covered ? '回到原始碼' : '鎖定待測函式';
+  coverBtn.setAttribute('aria-label', coverLabel);
+  coverBtn.title = coverLabel;
+  if (covered && !wasCovered) requestAnimationFrame(() => playCoverSlip('is-landing'));
   if (isReport) setTestScreenFocus('report');
 }
+
+// ── 蓋玻片：送出分析後，待測函式範圍蓋上一片蓋玻片（＝鎖定、進入測試） ──
+function playCoverSlip(kind) {
+  const slip = $('func-highlight-locked').querySelector('.band');
+  if (!slip) return false;
+  slip.classList.remove('is-landing', 'is-lifting');
+  void slip.offsetWidth; // 重新觸發動畫
+  slip.classList.add(kind);
+  return true;
+}
+function liftCoverSlip() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !playCoverSlip('is-lifting')) { switchCodeTab('edit'); return; }
+  setTimeout(() => { if (codeTab === 'locked') switchCodeTab('edit'); }, 320);
+}
+function removeFunctionSelection() {
+  if (currentStep === 4 || currentStep === 4.5) return; // 生成進行中不可移除
+  const done = () => {
+    lockedSourceCode = null;
+    lockedHighlightRange = null;
+    $('func-highlight-locked').innerHTML = '';
+    $('func-slots-locked').innerHTML = ''; $('func-gutter-locked').innerHTML = '';
+    goToStep(1); // 回到製片：可編輯的原始碼，蓋玻片按鈕隱藏
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !playCoverSlip('is-lifting')) done();
+  else setTimeout(done, 320);
+}
+$('btn-cover-toggle').onclick = () => {
+  if (codeTab === 'locked') liftCoverSlip();
+  else switchCodeTab('locked');
+};
 
 document.querySelectorAll('#test-layout [data-test-screen]').forEach((screen) => {
   screen.addEventListener('pointerdown', () => {
@@ -813,17 +1121,79 @@ testWorkspace.addEventListener('pointerleave', () => {
   setTestWorkspaceParallax();
 });
 
+// 匯入區在三個面板上方：開啟時鏡頭上移（面板與玻片往下滑出）
 function toggleImportPopover(forceOpen) {
-  const pop = $('import-popover');
-  const willOpen = forceOpen !== undefined ? forceOpen : pop.classList.contains('hidden');
-  pop.classList.toggle('hidden', !willOpen);
+  const layout = $('test-layout');
+  const willOpen = forceOpen !== undefined ? forceOpen : !layout.classList.contains('is-importing');
+  layout.classList.toggle('is-importing', willOpen);
   $('btn-import-toggle').classList.toggle('active', willOpen);
+  // 底部導航方塊在匯入時變成向下的返回箭頭
+  if (willOpen) { collapseLandingDestinationNav(); placeImportSourceLink(); }
+  $('landing-destination-cube').setAttribute('aria-label', willOpen ? '返回程式碼' : '展開目的地選單');
+  // 畫面外的區塊不可取得焦點，否則瀏覽器會捲動版面把它拉回來
+  $('import-popover').inert = !willOpen;
+  layout.querySelector('.test-screen-track').inert = willOpen;
+  $('code-slide-drawer').inert = willOpen;
 }
-document.addEventListener('click', (e) => {
-  const pop = $('import-popover');
-  if (pop.classList.contains('hidden')) return;
-  if (pop.contains(e.target) || $('btn-import-toggle').contains(e.target)) return;
+$('btn-import-close').onclick = () => toggleImportPopover(false);
+
+// 載入的程式碼先放在中間的玻片上預覽，按「確定」才寫入程式區
+let pendingImport = null;
+function setPendingImport(code, label) {
+  pendingImport = { code, label };
+  $('import-slide-code').textContent = code;
+  $('import-slide-code').hidden = false;
+  $('import-slide-code').scrollTop = 0;
+  $('import-slide-empty').hidden = true;
+  // 檔名直接寫在玻片右側的標籤條上（轉 90 度）
+  $('import-slide').dataset.label = label;
+  $('import-filename').textContent = '';
+  $('btn-import-confirm').disabled = false;
+}
+function clearPendingImport() {
+  pendingImport = null;
+  $('import-slide-code').textContent = '';
+  $('import-slide-code').hidden = true;
+  $('import-slide-empty').hidden = false;
+  $('import-slide').dataset.label = '';
+  $('import-filename').textContent = '';
+  $('btn-import-confirm').disabled = true;
+}
+
+// 確定：鏡頭往下回到程式區，玻片同時飛到程式編輯區的位置後淡出，由編輯器接手
+let placingTimer = 0;
+function placeImportedSlide() {
+  const layout = $('test-layout');
+  if (!layout.classList.contains('is-importing')) return;
+  const slide = $('import-slide');
+  const stage = $('import-popover').getBoundingClientRect();
+  const s = slide.getBoundingClientRect();
+  const e = $('code-pane-edit').getBoundingClientRect();
+  // 改成以匯入區為基準的絕對定位，從目前位置／大小過渡到程式編輯區；
+  // 匯入區和程式區會一起移動同樣的距離，所以目標就是兩者目前在畫面上的相對位置。
+  // 用位置與寬高過渡而不是 scale，程式碼文字才不會被拉扁
+  const box = (r) => ({ left:`${r.left - stage.left}px`, top:`${r.top - stage.top}px`, width:`${r.width}px`, height:`${r.height}px` });
+  Object.assign(slide.style, { position:'absolute', gridArea:'auto', margin:'0' }, box(s));
+  void slide.offsetWidth;
+  clearTimeout(placingTimer);
+  layout.classList.add('is-placing');
+  Object.assign(slide.style, box(e));
   toggleImportPopover(false);
+  // 匯入區已移出畫面，此時才復位，玻片清空不會被看到
+  placingTimer = setTimeout(() => {
+    layout.classList.remove('is-placing');
+    slide.removeAttribute('style');
+    clearPendingImport();
+  }, 950);
+}
+$('btn-import-confirm').onclick = () => {
+  if (!pendingImport) return;
+  sourceLabel = pendingImport.label; // 沒選函式就儲存時，新環境用這個檔名命名
+  setSourceCode(pendingImport.code);
+  placeImportedSlide();
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('test-layout').classList.contains('is-importing')) toggleImportPopover(false);
 });
 
 function updateLockedCodeLineNumbers() {
@@ -857,9 +1227,9 @@ function lockCurrentSourceCode(source) {
   refreshLockedCodeEditor();
   lockedHighlightRange = null;
   $('func-highlight-locked').innerHTML = '';
+  $('func-slots-locked').innerHTML = ''; $('func-gutter-locked').innerHTML = '';
   $('source-code-locked').scrollTop = 0;
   $('source-code-locked').scrollLeft = 0;
-  $('code-tab-locked').classList.remove('hidden');
   switchCodeTab('locked');
 }
 
@@ -873,6 +1243,7 @@ $('source-code-locked').addEventListener('scroll', () => {
   setLockedScrollTop($('source-code-locked').scrollTop);
   $('code-highlight-locked').scrollLeft = $('source-code-locked').scrollLeft;
   repositionLockedHighlightBand();
+  positionLockedFuncSlots();
   renderExecutedLines(vizReplay.state.executedLines);
 });
 
@@ -991,7 +1362,8 @@ function repositionLockedHighlightBand() {
   let band = layer.querySelector('.band');
   if (!band) {
     band = document.createElement('div');
-    band.className = 'band';
+    band.className = 'band cover-slip';
+    band.addEventListener('animationend', () => band.classList.remove('is-landing'));
     layer.innerHTML = '';
     layer.appendChild(band);
   }
@@ -1012,6 +1384,8 @@ function highlightLockedFunction(funcName) {
   const targetTop = paddingTop + lockedHighlightRange.start * lineHeight;
   setLockedScrollTop(Math.max(0, targetTop - ta.clientHeight / 3));
   repositionLockedHighlightBand();
+  renderLockedFuncSlots();
+  if (codeTab === 'locked') playCoverSlip('is-landing');
 }
 
 const PROVIDER_CREDS_KEY = 'mynsn_provider_creds';
@@ -1139,11 +1513,38 @@ $('active-llm-model').addEventListener('input', commitActiveLlm);
   $(id).addEventListener('input', populateActiveLlmPicker);
 });
 
+// AI 生成區自己的廠商／模型選擇；使用者沒改過就跟著設定頁的「使用中」走，改了只影響 AI 生成
+let aiGenLlm = null;
+function populateAiPicker(active) {
+  const providers = availableProviders();
+  const sel = $('ai-provider');
+  sel.innerHTML = '';
+  providers.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = LLM_PROVIDER_LABELS[p];
+    sel.appendChild(opt);
+  });
+  if (!active) return;
+  if (!aiGenLlm || !providers.includes(aiGenLlm.provider)) aiGenLlm = null;
+  const current = aiGenLlm || active;
+  sel.value = current.provider;
+  if (document.activeElement !== $('ai-model')) $('ai-model').value = current.model;
+}
+$('ai-provider').onchange = () => {
+  const provider = $('ai-provider').value;
+  aiGenLlm = { provider, model:LLM_DEFAULT_MODELS[provider] || '' };
+  $('ai-model').value = aiGenLlm.model;
+};
+$('ai-model').addEventListener('input', () => {
+  aiGenLlm = { provider:$('ai-provider').value, model:$('ai-model').value.trim() };
+});
+
 function refreshLlmDisplays() {
   const active = getActiveLlm();
   $('ai-no-provider').classList.toggle('hidden', !!active);
   $('ai-picker').classList.toggle('hidden', !active);
-  if (active) $('ai-active-label').textContent = `使用中：${LLM_PROVIDER_LABELS[active.provider]} · ${active.model}`;
+  populateAiPicker(active);
 
   const supported = !!active && ENGINE_SUPPORTED_PROVIDERS.includes(active.provider);
   $('llm-engine-warning').classList.toggle('hidden', !active || supported);
@@ -1393,6 +1794,8 @@ function renderStepper() {
     el.classList.toggle('active', Number(el.dataset.step) === currentStep);
   });
   $('shared-replay-controls').classList.toggle('hidden', currentStep !== 4 && currentStep !== 4.5);
+  // 生成進行中：隱藏「選擇」虛線框與「移除選擇」，避免中途換掉測試對象
+  $('code-pane-locked').classList.toggle('is-running', currentStep === 4 || currentStep === 4.5);
 }
 
 function goToStep(n) {
@@ -1426,43 +1829,97 @@ function importShowError(msg) {
   $('import-error').classList.toggle('hidden', !msg);
 }
 
-function setImportMode(mode) {
-  $('btn-mode-upload').classList.toggle('active', mode === 'upload');
-  $('btn-mode-github').classList.toggle('active', mode === 'github');
-  $('btn-mode-ai').classList.toggle('active', mode === 'ai');
+let sourceProvider = 'github';
+
+// load:false 給之後會自己呼叫 ghLoadRepos 的地方，避免兩次載入互相覆蓋選取
+function setImportMode(mode, { load = true } = {}) {
+  const isRepo = mode === 'github' || mode === 'gitlab';
+  ['upload', 'github', 'gitlab', 'ai'].forEach((m) => $(`btn-mode-${m}`).classList.toggle('active', mode === m));
+  placeImportSourceLink();
   $('import-upload-panel').classList.toggle('hidden', mode !== 'upload');
-  $('import-github-panel').classList.toggle('hidden', mode !== 'github');
+  $('import-github-panel').classList.toggle('hidden', !isRepo);
   $('import-ai-panel').classList.toggle('hidden', mode !== 'ai');
   importShowError('');
-}
-$('btn-mode-upload').onclick = () => setImportMode('upload');
-$('btn-mode-github').onclick = () => setImportMode('github');
-$('btn-mode-ai').onclick = () => setImportMode('ai');
+  if (!isRepo) return;
 
-$('source-file').onchange = async () => {
-  const file = $('source-file').files[0];
+  sourceProvider = mode;
+  refreshSourceIdentityOptions();
+  const connected = $('scm-identity').options.length > 0;
+  $('gh-not-connected').textContent = `尚未連接 ${mode === 'gitlab' ? 'GitLab' : 'GitHub'}，請先登入並新增平台帳號。`;
+  $('gh-not-connected').classList.toggle('hidden', connected);
+  $('gh-browse').classList.toggle('hidden', !connected);
+  $('gh-repo').innerHTML = '<option value="">── 選擇 repo ──</option>';
+  $('gh-branch').innerHTML = '<option value="">── 先選 repo ──</option>';
+  $('gh-branch').disabled = true;
+  $('gh-file').innerHTML = '<option value="">── 先選分支 ──</option>';
+  $('gh-file').disabled = true;
+  if (connected && load) ghLoadRepos();
+}
+['upload', 'github', 'gitlab', 'ai'].forEach((m) => { $(`btn-mode-${m}`).onclick = () => setImportMode(m); });
+// 被選取的來源圖示與中間玻片之間的水平方塊虛線
+function placeImportSourceLink() {
+  const line = $('import-source-link');
+  const stage = $('import-popover');
+  const btn = stage.querySelector('.import-source.active');
+  const icon = btn?.firstElementChild;
+  if (!btn || !icon || getComputedStyle(stage.querySelector('.import-sources')).position !== 'absolute') { line.hidden = true; return; }
+  const st = stage.getBoundingClientRect();
+  const b = btn.getBoundingClientRect();
+  const slide = $('import-slide').getBoundingClientRect();
+  // 用未縮放的尺寸計算，避免 hover 放大時位置偏移
+  const cx = b.left + b.width / 2;
+  const top = b.top + b.height / 2 - btn.offsetHeight / 2;
+  const iconSize = parseFloat(getComputedStyle(icon).height);
+  const padTop = parseFloat(getComputedStyle(btn).paddingTop);
+  const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.6;
+  const x0 = cx + iconSize / 2 + gap;
+  const x1 = slide.left - gap;
+  line.hidden = x1 <= x0;
+  line.style.left = `${x0 - st.left}px`;
+  line.style.width = `${Math.max(0, x1 - x0)}px`;
+  line.style.top = `${top + padTop + iconSize / 2 - st.top}px`;
+}
+window.addEventListener('resize', placeImportSourceLink);
+
+async function loadUploadedFile(file) {
   if (!file) return;
   importShowError('');
+  if (!/\.py$/i.test(file.name)) { importShowError('請選擇 .py 檔案'); return; }
   try {
     const text = await file.text();
-    $('import-upload-filename').textContent = file.name;
-    setSourceCode(text);
-    $('import-filename').textContent = `已載入：${file.name}`;
-    toggleImportPopover(false);
+    setPendingImport(text, file.name);
   } catch (err) {
     importShowError(`讀取檔案失敗：${err.message}`);
   }
+}
+$('source-file').onchange = () => {
+  const file = $('source-file').files[0];
+  $('source-file').value = '';
+  loadUploadedFile(file);
 };
+// 拖曳上傳
+const uploadDrop = $('upload-drop');
+['dragenter', 'dragover'].forEach((type) => uploadDrop.addEventListener(type, (e) => {
+  e.preventDefault();
+  uploadDrop.classList.add('is-dragover');
+}));
+['dragleave', 'drop'].forEach((type) => uploadDrop.addEventListener(type, () => uploadDrop.classList.remove('is-dragover')));
+uploadDrop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  loadUploadedFile(e.dataTransfer?.files?.[0]);
+});
 
 $('btn-ai-generate').onclick = async () => {
   const description = $('ai-description').value.trim();
   importShowError('');
   if (!description) { importShowError('請輸入描述'); return; }
-  const active = getActiveLlm();
-  if (!active) {
+  if (!getActiveLlm()) {
     importShowError('尚未設定任何 AI 供應商，請先到左側「設定」頁面設定');
     return;
   }
+  const provider = $('ai-provider').value;
+  const model = $('ai-model').value.trim();
+  if (!model) { importShowError('請輸入模型名稱'); return; }
 
   $('btn-ai-generate').disabled = true;
   $('btn-ai-generate').textContent = '生成中…';
@@ -1470,13 +1927,11 @@ $('btn-ai-generate').onclick = async () => {
     const resp = await fetch(appUrl('/api/generate-code'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description, llm: buildLlmPayload(active.provider, active.model) }),
+      body: JSON.stringify({ description, llm: buildLlmPayload(provider, model) }),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || 'AI 生成失敗');
-    setSourceCode(data.source_code);
-    $('import-filename').textContent = '已載入：AI 生成的程式碼';
-    toggleImportPopover(false);
+    setPendingImport(data.source_code, 'AI 生成');
   } catch (err) {
     importShowError(err.message);
   } finally {
@@ -1870,7 +2325,7 @@ function refreshSourceIdentityOptions() {
   if (!select) return;
   const previous = select.value;
   select.innerHTML = '';
-  (currentAccount?.providers || []).forEach((identity) => {
+  (currentAccount?.providers || []).filter((identity) => identity.provider === sourceProvider).forEach((identity) => {
     const option = document.createElement('option');
     option.value = identity.id;
     option.dataset.provider = identity.provider;
@@ -1892,7 +2347,10 @@ $('btn-classic-interface').onclick = () => {
   window.location.assign(appUrl('index_classic.html'));
 };
 
+let oauthProvider = 'github';
+
 function startProviderOAuth(provider) {
+  oauthProvider = provider;
   hide('provider-popup');
   show('gh-connecting-panel');
   ghShowDeviceError('');
@@ -1935,9 +2393,7 @@ window.addEventListener('message', async (e) => {
     clearInterval(ghPopupWatcher);
     await restoreAuthSession();
     closeAllAccountPanels();
-    hide('gh-not-connected');
-    show('gh-browse');
-    setImportMode('github');
+    setImportMode(oauthProvider, { load:false });
     await ghLoadRepos();
   } else if (msg.type === 'oauth-error') {
     clearInterval(ghPopupWatcher);
@@ -2043,6 +2499,7 @@ function appendAccountRepositoryCard(repository, identity) {
   card.onclick = (event) => {
     event.stopPropagation();
     pendingAccountRepository = { identityId:identity.id, repository };
+    sourceProvider = identity.provider;
     refreshSourceIdentityOptions();
     $('scm-identity').value = identity.id;
     closeAllAccountPanels();
@@ -2111,9 +2568,9 @@ async function applyPendingAccountRepository() {
   const pending = pendingAccountRepository;
   pendingAccountRepository = null;
   if (!pending) return;
-  refreshSourceIdentityOptions();
+  const identity = currentAccount?.providers?.find((item) => item.id === pending.identityId);
+  setImportMode(identity?.provider || 'github', { load:false });
   $('scm-identity').value = pending.identityId;
-  setImportMode('github');
   toggleImportPopover(true);
   await ghLoadRepos();
   if (!pending.repository || !ghRepoMap[pending.repository.full_name]) return;
@@ -2226,9 +2683,7 @@ $('gh-file').onchange = async () => {
       ? `/api/gitlab/projects/${encodeURIComponent(repo.id)}/content`
       : `/api/github/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/content`;
     const fileData = await ghFetch(`${endpoint}?path=${encodeURIComponent(path)}&branch=${encodeURIComponent(branch)}&identity_id=${encodeURIComponent(identity.id)}`);
-    setSourceCode(fileData.content);
-    $('import-filename').textContent = `已載入：${fullName}@${branch}:${path}`;
-    toggleImportPopover(false);
+    setPendingImport(fileData.content, path.split('/').pop());
   } catch (err) {
     importShowError(err.message);
   }
@@ -2573,20 +3028,25 @@ function collectParamState() {
   return { domain_types, domain_bounds };
 }
 
+// 新環境的名稱：有選函式用函式名，否則用匯入的檔名，再不然就是「未命名程式」
+let sourceLabel = null;
+
 async function saveEnvironmentSnapshot() {
-  const fn = analyzeResult.functions[selectedFuncIdx];
-  const { domain_types, domain_bounds } = collectParamState();
+  // 沒選測試函式也能存：只存程式碼與需求，函式欄位留空（送測試生成時才要求一定要選）
+  const fn = analyzeResult && lockedSourceCode ? analyzeResult.functions[selectedFuncIdx] : null;
+  const { domain_types, domain_bounds } = fn ? collectParamState() : { domain_types: {}, domain_bounds: {} };
   const sourceCode = $('source-code').value;
   const domainContext = $('domain-context').value.trim();
   if (!currentEnvId) {
+    const name = fn ? fn.name : ((sourceLabel || '').replace(/\.py$/i, '').trim() || '未命名程式');
     const envResp = await fetch(appUrl('/api/environments'), {
       method: 'POST',
       headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        name: fn.name,
+        name,
         source_code: sourceCode,
-        func_name: fn.name,
-        func_signature: fn.signature,
+        func_name: fn ? fn.name : '',
+        func_signature: fn ? fn.signature : '',
         domain_context: domainContext,
         domain_types,
         domain_bounds,
@@ -2603,8 +3063,8 @@ async function saveEnvironmentSnapshot() {
       headers: csrfHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         source_code: sourceCode,
-        func_name: fn.name,
-        func_signature: fn.signature,
+        func_name: fn ? fn.name : '',
+        func_signature: fn ? fn.signature : '',
         domain_context: domainContext,
         domain_types,
         domain_bounds,
@@ -2615,6 +3075,7 @@ async function saveEnvironmentSnapshot() {
     if (!putResp.ok) throw new Error(putData.detail || '更新環境失敗');
   }
   codeSlideEnvironmentCache = null;
+  renderCodeSlideDrawer(); // 新環境／更新時間立刻反映在抽屜
 }
 
 function showSaveToast() {
@@ -2627,8 +3088,8 @@ function showSaveToast() {
 }
 
 $('btn-save-source').onclick = async () => {
-  if (!analyzeResult) {
-    alert('請先按「分析程式碼」選擇測試對象，才能保存');
+  if (!$('source-code').value.trim()) {
+    setCodeAnalyzeStatus('沒有程式碼可以儲存', 'error');
     return;
   }
   const btn = $('btn-save-source');
@@ -2638,7 +3099,7 @@ $('btn-save-source').onclick = async () => {
     await refreshVersionsTab(currentEnvId);
     showSaveToast();
   } catch (err) {
-    alert(err.message);
+    setCodeAnalyzeStatus(`儲存失敗：${err.message}`, 'error');
   } finally {
     btn.disabled = false;
   }
@@ -3378,31 +3839,68 @@ $('btn-back-result').onclick = () => {
 };
 $('btn-restart').onclick = resetAll;
 
-function resetAll() {
+// 清掉「目前環境／測試對象／執行」相關的所有狀態（不動程式碼框內容）
+function resetWorkspaceState() {
   currentJobId = null;
   currentRunId = null;
-  currentEnvId = null;
+  currentEnvId = null; // 之後儲存一律建立新環境，不會寫回原本的環境
+  syncCurrentEnvUi();
   vizReplay.latestRaw = null;
   loadVizEvents([], 'idle');
   $('btn-replay-report-run').disabled = true;
   analyzeResult = null;
+  selectedFuncIdx = 0;
   lockedSourceCode = null;
-  $('code-tab-locked').classList.add('hidden');
-  $('code-tab-requirements').classList.add('hidden');
-  $('code-tab-versions').classList.add('hidden');
+  currentEnvVersions = [];
+  closeNotebook();
+  updateNotebookCounts();
   $('report-content').innerHTML = '';
   switchCodeTab('edit');
   $('step1-func-picker').classList.add('hidden');
   lockedHighlightRange = null;
   $('func-highlight-locked').innerHTML = '';
+  $('func-slots-locked').innerHTML = ''; $('func-gutter-locked').innerHTML = '';
   if (ws) { ws.close(); ws = null; }
-  goToStep(1);
-  showTestEntryScreen();
   $('pbar').classList.add('indeterminate');
   $('pbar').style.width = '0%';
   $('import-upload-filename').textContent = '';
-  $('import-filename').textContent = '';
+  clearPendingImport();
 }
+
+function resetAll() {
+  resetWorkspaceState();
+  goToStep(1);
+  toggleImportPopover(false);
+  showTestEntryScreen();
+}
+
+// 新增程式碼：全新空白頁（空程式碼、無測試對象、無需求/參數、未綁定任何環境）
+function startBlankCode() {
+  if (currentStep === 4 || currentStep === 4.5) {
+    alert('測試生成進行中，請等它完成或取消後再新增程式碼');
+    return;
+  }
+  resetWorkspaceState();
+  // 需求與參數也清空，避免沿用上一個環境的設定
+  $('domain-context').value = '';
+  parsedRequirements = [];
+  requirementAmbiguities = [];
+  renderParsedRequirements();
+  $('param-table').querySelector('tbody').innerHTML = '';
+  $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
+  $('versions-diff-area').innerHTML = '';
+  $('report-run-picker').innerHTML = '';
+  $('coverage-trend-chart').innerHTML = '';
+  $('report-content').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示測試報告。</div>';
+  draftAnalysis = null;
+  sourceLabel = null;
+  setSourceCode('');
+  setCodeAnalyzeStatus('');
+  goToStep(1);
+  toggleImportPopover(false);
+  $('source-code').focus();
+}
+$('btn-new-source').onclick = startBlankCode;
 
 function statusBadge(status) {
   const label = { queued: '排隊中', running: '執行中', succeeded: '已完成', failed: '失敗', cancelled: '已取消' }[status] || status;
@@ -3417,18 +3915,64 @@ function fmtTime(iso) {
 
 let codeSlideEnvironmentCache = null;
 
+// 目前環境：抽屜裡那片玻片泛紅；儲存按鈕說明「存回目前環境」或「存成新環境」
+function syncCurrentEnvUi() {
+  document.querySelectorAll('.code-slide-card').forEach((card) => {
+    card.classList.toggle('is-current', currentEnvId != null && card.dataset.envId === String(currentEnvId));
+  });
+  const label = currentEnvId != null ? '儲存到目前環境（新增一筆版本紀錄）' : '儲存為新環境';
+  $('btn-save-source').title = label;
+  $('btn-save-source').setAttribute('aria-label', label);
+}
+
 function codeSlideEnvironmentCard(env, index) {
+  // 卡片是可聚焦的 div（裡面要放刪除按鈕，button 不能巢狀）
+  const title = env.func_name || env.name || '未命名程式';
   return `
-    <button type="button" class="code-slide-card${env.id === currentEnvId ? ' is-current' : ''}" data-env-id="${escapeHtml(String(env.id))}" data-slide-index="${String(index + 1).padStart(2, '0')}" aria-label="開啟 ${escapeHtml(env.name || '未命名環境')}" style="--slide-order:${index}">
-      <span class="code-slide-card-function">${escapeHtml(env.func_name || '尚未選擇測試函式')}</span>
-      <span class="code-slide-card-meta">${escapeHtml(fmtTime(env.updated_at))}</span>
+    <div role="button" tabindex="0" class="code-slide-card${env.id === currentEnvId ? ' is-current' : ''}" data-env-id="${escapeHtml(String(env.id))}" data-env-name="${escapeHtml(env.name || '未命名程式')}" data-slide-index="${String(index + 1).padStart(2, '0')}" aria-label="開啟 ${escapeHtml(env.name || '未命名程式')}" style="--slide-order:${index}">
+      <span class="code-slide-card-function">${escapeHtml(title)}</span>
+      <span class="code-slide-card-meta"><span class="code-slide-card-current">目前環境 · </span>${env.func_name ? '' : '未選函式 · '}${escapeHtml(fmtTime(env.updated_at))}</span>
+      <button type="button" class="code-slide-delete" aria-label="刪除 ${escapeHtml(env.name || '未命名程式')}" title="刪除這個環境（連同版本與執行紀錄）">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        <span class="code-slide-delete-confirm">確定刪除？</span>
+      </button>
       <span class="code-slide-glass-edge" aria-hidden="true"></span>
-    </button>`;
+    </div>`;
+}
+
+// 刪除環境：第一下變成「確定刪除？」，3 秒內再按一下才真的刪
+async function deleteEnvironmentFromCard(card, btn) {
+  if (!btn.classList.contains('is-confirm')) {
+    btn.classList.add('is-confirm');
+    clearTimeout(btn._resetTimer);
+    btn._resetTimer = setTimeout(() => btn.classList.remove('is-confirm'), 3000);
+    return;
+  }
+  clearTimeout(btn._resetTimer);
+  btn.disabled = true;
+  const envId = card.dataset.envId;
+  const meta = card.querySelector('.code-slide-card-meta');
+  try {
+    const resp = await fetch(appUrl(`/api/environments/${envId}`), { method: 'DELETE', headers: csrfHeaders() });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail || '刪除失敗');
+    if (String(currentEnvId) === envId) {
+      // 刪掉的是目前環境：整頁清空（程式碼、需求、參數、版本、報告），回到全新空白頁
+      startBlankCode();
+    }
+    codeSlideEnvironmentCache = null;
+    renderCodeSlideDrawer();
+  } catch (err) {
+    btn.disabled = false;
+    btn.classList.remove('is-confirm');
+    meta.textContent = err.message;
+    card.classList.add('has-error');
+  }
 }
 
 async function renderCodeSlideDrawer() {
   const list = $('code-slide-list');
-  list.innerHTML = '<div class="code-slide-empty">載入玻片中…</div>';
+  list.innerHTML = '<div class="code-slide-empty">載入中…</div>';
 
   try {
     if (!codeSlideEnvironmentCache) {
@@ -3439,12 +3983,19 @@ async function renderCodeSlideDrawer() {
     }
     const environments = codeSlideEnvironmentCache.slice();
     if (!environments.length) {
-      list.innerHTML = '<div class="code-slide-empty">目前沒有可用的程式玻片</div>';
+      list.innerHTML = '<div class="code-slide-empty">目前沒有已儲存的程式</div>';
       return;
     }
     list.innerHTML = environments.map(codeSlideEnvironmentCard).join('');
+    syncCurrentEnvUi();
     list.querySelectorAll('[data-env-id]').forEach((card) => {
+      const del = card.querySelector('.code-slide-delete');
+      del.onclick = (e) => { e.stopPropagation(); deleteEnvironmentFromCard(card, del); };
+      del.onkeydown = (e) => e.stopPropagation();
       card.onclick = () => openEnvironment(card.dataset.envId);
+      card.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvironment(card.dataset.envId); }
+      };
     });
   } catch (error) {
     list.innerHTML = `<div class="code-slide-empty">${escapeHtml(error.message)}</div>`;
@@ -4013,8 +4564,18 @@ let landingDestinationCompact = false;
 let landingDestinationCommittedCamera = 'overview';
 let landingDestinationPreviewOpen = false;
 
+function showTestDestinationNav() {
+  landingDestinationNav.classList.remove('is-settings-overlay');
+  landingDestinationNav.classList.add('is-test-overlay');
+  $('page-test').append(landingDestinationNav);
+  landingDestinationCommittedCamera = 'desk';
+  landingDestinationPreviewOpen = false;
+  collapseLandingDestinationNav();
+}
+
 function resetLandingHomeState() {
   closeLandingLibraryPortal();
+  landingDestinationNav.classList.remove('is-test-overlay');
   if (landingComputerScreenPortal.classList.contains('is-settings-open')) {
     closeLandingComputerSettings();
   } else {
@@ -4052,6 +4613,21 @@ function expandLandingDestinationNav() {
 
 document.querySelectorAll('.lab-destination-btn').forEach((button) => {
   button.addEventListener('click', (event) => {
+    if (landingDestinationNav.classList.contains('is-test-overlay')) {
+      if (button.dataset.camera === 'desk') {
+        collapseLandingDestinationNav();
+        event.stopImmediatePropagation();
+        return;
+      }
+      goToTestHome();
+      // 首頁剛從隱藏狀態顯示：先無動畫地把鏡頭定在全景，之後切換目的地才會有平移動畫
+      const stage = landingScreen.querySelector('.lab-stage');
+      stage.style.transition = 'none';
+      setLandingCamera('overview');
+      void stage.offsetWidth;
+      stage.style.transition = '';
+      void stage.offsetWidth;
+    }
     if (landingViewState === 'settings') {
       closeLandingComputerSettings();
       if (button.dataset.camera === 'computer') {
@@ -4100,21 +4676,27 @@ document.querySelectorAll('.lab-destination-btn').forEach((button) => {
     setLandingCamera('overview');
   });
 });
+const isImportReturnCube = () => $('test-layout').classList.contains('is-importing')
+  && landingDestinationNav.classList.contains('is-test-overlay');
 landingDestinationCube.addEventListener('pointerenter', () => {
+  if (isImportReturnCube()) return;
   landingDestinationPreviewOpen = true;
   expandLandingDestinationNav();
 });
 landingDestinationCube.addEventListener('click', () => {
+  if (isImportReturnCube()) { toggleImportPopover(false); return; }
   landingDestinationPreviewOpen = true;
   expandLandingDestinationNav();
 });
 landingDestinationCube.addEventListener('focus', () => {
+  if (isImportReturnCube()) return;
   landingDestinationPreviewOpen = true;
   expandLandingDestinationNav();
   $('btn-lab-library').focus();
 });
 landingDestinationPreviewHome.addEventListener('click', () => {
-  resetLandingHomeState();
+  if (landingDestinationNav.classList.contains('is-test-overlay')) goToTestHome();
+  else resetLandingHomeState();
 });
 landingDestinationNav.addEventListener('pointerleave', () => {
   if (!landingDestinationCompact) return;
@@ -4310,6 +4892,7 @@ $('btn-lab-test').onclick = async () => {
   if (landingViewState === 'test-entering' || button.hasAttribute('aria-busy')) return;
   closeLandingLibraryPortal();
   currentEnvId = null;
+  syncCurrentEnvUi();
   button.setAttribute('aria-busy', 'true');
   await playLandingTestTransition();
   button.removeAttribute('aria-busy');
@@ -4554,12 +5137,13 @@ function enterTestFlow() {
   $('test-entry-screen').classList.add('hidden');
   $('test-layout').classList.remove('hidden');
   setTestScreenFocus('code');
+  toggleImportPopover(false);
+  showTestDestinationNav();
   renderCodeSlideDrawer();
   $('app-content').classList.remove('landing-active');
   landingScreen.classList.remove('camera-microscope-entering');
 
   if (!currentEnvId) {
-    $('code-tab-versions').classList.add('hidden');
     $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
     $('versions-diff-area').innerHTML = '';
     $('report-run-picker').innerHTML = '';
@@ -4577,6 +5161,7 @@ $('btn-landing-new').onclick = () => {
 function openImportFromEntry(e, mode) {
   e.stopPropagation();
   currentEnvId = null;
+  syncCurrentEnvUi();
   enterTestFlow();
   setImportMode(mode);
   toggleImportPopover(true);
@@ -4585,8 +5170,8 @@ $('btn-entry-upload').onclick = (e) => openImportFromEntry(e, 'upload');
 $('btn-entry-github').onclick = (e) => openImportFromEntry(e, 'github');
 $('btn-entry-ai').onclick = (e) => openImportFromEntry(e, 'ai');
 $('btn-entry-blank').onclick = () => {
-  currentEnvId = null;
   enterTestFlow();
+  startBlankCode();
 };
 
 $('btn-landing-existing').onclick = async () => {
@@ -4652,45 +5237,66 @@ async function openEnvironment(envId) {
     const env = await resp.json();
     if (!resp.ok) throw new Error(env.detail || '載入環境失敗');
 
+    resetWorkspaceState(); // 先清掉上一個環境留下的鎖定／執行狀態
+    notebookQuiet = true; // 載入既有的需求／版本，不算「新增」
     currentEnvId = env.id;
+    syncCurrentEnvUi();
+    sourceLabel = env.name;
     setSourceCode(env.source_code);
     enterTestFlow();
+    // 需求文字不論有沒有選函式都要帶回來
+    $('domain-context').value = env.domain_context || '';
+    parsedRequirements = env.parsed_requirements || [];
+    requirementAmbiguities = [];
+    renderParsedRequirements();
+    $('param-table').querySelector('tbody').innerHTML = '';
 
-    const analyzeResp = await fetch(appUrl('/api/analyze'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source_code: env.source_code }),
-    });
-    const analyzed = await analyzeResp.json();
-    if (!analyzeResp.ok) throw new Error(analyzed.detail || '分析失敗');
-
-    analyzeResult = analyzed;
-    selectedFuncIdx = Math.max(0, analyzed.functions.findIndex((f) => f.name === env.func_name));
-    lockCurrentSourceCode(env.source_code);
-    renderStep1FuncPicker();
-    renderConfigStep();
-    applyEnvironmentConfigToParamTable(env);
-    highlightLockedFunction(analyzeResult.functions[selectedFuncIdx].name);
+    // 有存測試函式、且程式碼還找得到它：直接蓋上蓋玻片；否則以可編輯的原始碼開啟
+    let locked = false;
+    if (env.func_name) {
+      try {
+        const analyzeResp = await fetch(appUrl('/api/analyze'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_code: env.source_code }),
+        });
+        const analyzed = await analyzeResp.json();
+        const idx = analyzeResp.ok ? analyzed.functions.findIndex((f) => f.name === env.func_name) : -1;
+        if (idx >= 0) {
+          analyzeResult = analyzed;
+          selectedFuncIdx = idx;
+          lockCurrentSourceCode(env.source_code);
+          renderStep1FuncPicker();
+          renderConfigStep();
+          applyEnvironmentConfigToParamTable(env);
+          highlightLockedFunction(analyzeResult.functions[selectedFuncIdx].name);
+          locked = true;
+        }
+      } catch (err) { /* 分析失敗就以可編輯的原始碼開啟 */ }
+    }
 
     await showPersistentReportForEnv(env.id);
     document.querySelectorAll('.code-tab').forEach((el) => el.classList.remove('hidden'));
-    goToStep(2);
+    goToStep(locked ? 2 : 1);
+    notebookQuiet = false;
+    resetNotebookBaseline();
   } catch (err) {
+    notebookQuiet = false;
     if (landingViewState === 'test-entering') resetLandingHomeState();
     alert(err.message);
   }
 }
 
-let currentEnvVersions = [];
+var currentEnvVersions = []; // var：載入初期 updateNotebookCounts 可能先被呼叫
 
 async function refreshVersionsTab(envId) {
-  $('code-tab-versions').classList.remove('hidden');
   try {
     const resp = await fetch(appUrl(`/api/environments/${envId}/versions`));
     const versions = await resp.json();
     if (!resp.ok) throw new Error(versions.detail || '載入版本失敗');
     currentEnvVersions = versions;
     renderVersionsTimeline(versions);
+    updateNotebookCounts();
   } catch (err) {
     $('versions-timeline').innerHTML = `<div class="report-hint">${escapeHtml(err.message)}</div>`;
   }
@@ -4756,32 +5362,72 @@ function attachVersionsRailMagnify() {
 }
 attachVersionsRailMagnify();
 
+// 版本比較對象：'prev'＝所選版本相對於前一版的變更；'current'＝所選版本 → 編輯區目前的程式碼（含未儲存修改）
+let versionCompareMode = 'prev';
+let selectedVersionIdx = null;
+let versionDiffSeq = 0;
+
 async function showVersionDiff(idx) {
+  selectedVersionIdx = idx;
   document.querySelectorAll('.version-row').forEach((el) => {
     el.classList.toggle('active', Number(el.dataset.versionIdx) === idx);
   });
   resetVersionRowScale();
   const out = $('versions-diff-area');
-  if (idx <= 0) {
-    out.innerHTML = '<div class="report-hint" style="margin:0;">這是最早的版本，沒有更早的版本可以比較。</div>';
+  const seq = ++versionDiffSeq; // 快速切換時只採用最後一次的結果
+  if (versionCompareMode === 'prev' && idx <= 0) {
+    out.innerHTML = '<div class="report-hint" style="margin:0;">這是最早的版本，沒有更早的版本可以比較。可切換成「與目前程式碼」比較。</div>';
     return;
   }
-  out.innerHTML = '<div class="report-hint" style="margin:0;">載入中…</div>';
+  if (!out.querySelector('.diff-viewer')) out.innerHTML = '<div class="report-hint" style="margin:0;">載入中…</div>';
   try {
-    const from = currentEnvVersions[idx - 1].id;
-    const to = currentEnvVersions[idx].id;
-    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/diff?from=${from}&to=${to}`));
+    let resp;
+    if (versionCompareMode === 'current') {
+      resp = await fetch(appUrl(`/api/environments/${currentEnvId}/versions/${currentEnvVersions[idx].id}/diff-current`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source_code: $('source-code').value }),
+      });
+    } else {
+      const from = currentEnvVersions[idx - 1].id;
+      const to = currentEnvVersions[idx].id;
+      resp = await fetch(appUrl(`/api/environments/${currentEnvId}/diff?from=${from}&to=${to}`));
+    }
     const data = await resp.json();
+    if (seq !== versionDiffSeq) return;
     if (!resp.ok) throw new Error(data.detail || '比較失敗');
-    out.innerHTML = renderDiffHtml(data.diff);
+    out.innerHTML = renderDiffHtml(data.diff, versionCompareMode === 'current' ? '（跟目前的程式碼完全相同）' : '（跟上一版完全相同）');
   } catch (err) {
+    if (seq !== versionDiffSeq) return;
     out.innerHTML = `<div class="report-hint" style="margin:0;">載入失敗：${escapeHtml(err.message)}</div>`;
   }
 }
 
-function renderDiffHtml(diffText) {
+function setVersionCompareMode(mode) {
+  versionCompareMode = mode;
+  document.querySelectorAll('.versions-compare-btn').forEach((b) => {
+    const on = b.dataset.compare === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+  if (selectedVersionIdx != null && currentEnvVersions[selectedVersionIdx]) showVersionDiff(selectedVersionIdx);
+}
+document.querySelectorAll('.versions-compare-btn').forEach((b) => {
+  b.onclick = () => setVersionCompareMode(b.dataset.compare);
+});
+// 「與目前程式碼」模式下，編輯區一改就重新比較（面板開著、停在版本頁時）
+let versionLiveTimer = null;
+function refreshVersionCompareIfLive() {
+  if (versionCompareMode !== 'current' || !notebookOpen || notebookPage !== 'versions') return;
+  if (selectedVersionIdx == null || !currentEnvVersions[selectedVersionIdx]) return;
+  clearTimeout(versionLiveTimer);
+  versionLiveTimer = setTimeout(() => showVersionDiff(selectedVersionIdx), 400);
+}
+$('source-code').addEventListener('input', refreshVersionCompareIfLive);
+
+function renderDiffHtml(diffText, emptyText = '（跟上一版完全相同）') {
   if (!diffText) {
-    return '<div class="report-hint" style="margin:0;">（跟上一版完全相同）</div>';
+    return `<div class="report-hint" style="margin:0;">${emptyText}</div>`;
   }
   const lines = diffText.replace(/\n$/, '').split('\n');
   let oldNo = 0;

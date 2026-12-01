@@ -109,8 +109,9 @@ class ParseRequirementsResponse(BaseModel):
 class CreateEnvironmentRequest(BaseModel):
     name: str
     source_code: str
-    func_name: str
-    func_signature: str
+    # 可以先存程式碼、之後再選測試函式：未選時為空字串（送測試生成時才要求一定要有）
+    func_name: str = ""
+    func_signature: str = ""
     domain_context: str = ""
     domain_types: dict[str, str] = Field(default_factory=dict)
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
@@ -121,10 +122,15 @@ class CreateEnvironmentRequest(BaseModel):
     test_type: str = "mcdc"
 
 
+class DiffCurrentRequest(BaseModel):
+    """版本面板「與目前程式碼」比較：編輯區目前的內容（可能尚未儲存）。"""
+    source_code: str
+
+
 class UpdateEnvironmentSourceRequest(BaseModel):
     source_code: str
-    func_name: str
-    func_signature: str
+    func_name: str = ""
+    func_signature: str = ""
     domain_context: str = ""
     domain_types: dict[str, str] = Field(default_factory=dict)
     domain_bounds: dict[str, list[int]] = Field(default_factory=dict)
