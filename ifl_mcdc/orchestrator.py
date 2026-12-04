@@ -200,6 +200,16 @@ class IFLOrchestrator:
         decision_nodes, runtime, log = self._prepare(source_path)
         if not decision_nodes:
             raise ValueError(f"在 {source_path} 中找不到任何決策節點")
+        # structural 模式：執行前依程式結構算好每個決策的抵達路徑（哪些前置決策要成立／不成立）
+        self._structural_paths: dict[str, tuple[list[DecisionNode], list[DecisionNode]]] = {}
+        if self.config.preceding_direction == "structural":
+            from ifl_mcdc.layer1.path_constraints import structural_paths
+            try:
+                self._structural_paths = structural_paths(
+                    Path(source_path).read_text(encoding="utf-8"), decision_nodes
+                )
+            except (OSError, SyntaxError, ValueError):
+                self._structural_paths = {}  # 算不出來就不限制路徑
 
         _conditions = [c for node in decision_nodes for c in node.condition_set.conditions]
         self._emit_visualization_event(
@@ -452,9 +462,12 @@ class IFLOrchestrator:
             #   failures >= 9: 三種模式均窮盡 → 標記不可行
             _gf = self._gate_failures.get(gap.condition_id, 0)
             _in_none = self.config.preceding_direction == "none"
+            _structural = self.config.preceding_direction == "structural"
             _has_inner = _in_none and len(best_preceding) > 1
 
-            if _in_none and _gf >= 9:
+            # none 模式要輪流試三種路徑組合，所以失敗 9 次才放；structural 路徑已經是對的，
+            # 連續失敗 3 次就先換別的缺口，不讓單一缺口吃光所有輪數
+            if (_in_none and _gf >= 9) or (_structural and _gf >= 3):
                 _retry_cnt = self._skip_retry_count.get(gap.condition_id, 0)
                 if _retry_cnt >= self._MAX_SKIP_RETRIES:
                     # 重試上限已到 → 正式 GATE_EXHAUST（永久放棄）
@@ -496,6 +509,10 @@ class IFLOrchestrator:
                 elif _cmode == 2:
                     _positive = [decision_nodes[0]]
                     _negative = [best_preceding[1]]
+            if _structural:
+                _pos_nodes, _neg_nodes = self._structural_paths.get(dn.node_id, ([], []))
+                _positive = list(_pos_nodes) or None
+                _negative = list(_neg_nodes) or None
 
             try:
                 smt_result = self.smt.synthesize(
@@ -509,7 +526,7 @@ class IFLOrchestrator:
                     loss_history.append(_total_loss())
                     continue
                 # 預算說可解 → UNSAT 由路徑約束造成（none 模式）或解空間耗盡
-                if _in_none:
+                if _in_none or _structural:
                     # none 模式：路徑約束問題，清空 solution_history 避免 excluded_solutions 累積阻擋
                     self._solution_history.pop(gap.condition_id, None)
                     self._gate_failures[gap.condition_id] = (
@@ -552,7 +569,7 @@ class IFLOrchestrator:
                     loss_history.append(_total_loss())
                     continue
                 # 預算說可解 → UNSAT 同 Z3UNSATError 邏輯
-                if _in_none:
+                if _in_none or _structural:
                     self._solution_history.pop(gap.condition_id, None)
                     self._gate_failures[gap.condition_id] = (
                         self._gate_failures.get(gap.condition_id, 0) + 3
@@ -614,6 +631,9 @@ class IFLOrchestrator:
                 error_history=error_history or None,
                 smt_example=smt_result.model_python,
                 preceding_nodes=best_preceding if self.config.preceding_direction == "sequential" else None,
+                path_requirements=(
+                    [(n, True) for n in (_positive or [])] + [(n, False) for n in (_negative or [])]
+                ) if _structural else None,
                 language=getattr(self.config, "language", "python"),
                 preresolved=_preresolved or None,
             )

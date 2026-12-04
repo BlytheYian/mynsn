@@ -3931,7 +3931,7 @@ function renderCellProbes(state) {
     if (!el) {
       el = document.createElement('div');
       el.className = 'cell-probe is-dropping';
-      el.innerHTML = `<span class="cell-probe-steps"></span><span class="cell-probe-dot"></span>`
+      el.innerHTML = `<span class="cell-probe-dot"></span>`
         + `<span class="cell-probe-id">${escapeHtml(id)}<span class="cell-probe-dir"></span></span>`
         + `<span class="cell-probe-lights"><i data-dir="T2F" title="True → False"></i><i data-dir="F2T" title="False → True"></i></span>`;
       el.addEventListener('animationend', (e) => { if (e.animationName === 'probeRipple') el.classList.remove('is-dropping'); });
@@ -3958,11 +3958,9 @@ function renderCellProbes(state) {
   renderCellBunnies(state);
 }
 
-// 窗口上的狀態：正在處理的缺口發亮（標籤補上方向）；兩個小燈＝T→F／F→T 是否已覆蓋；
-// 外圈腳印＝有幾個測試案例實際跑經過這一行（最多畫 12 個）
+// 窗口上的狀態：正在處理的缺口發亮（標籤補上方向）；兩個小燈＝T→F／F→T 是否已覆蓋。
 function decorateCellProbes(state) {
   const active = state?.obligations?.[state?.activeObligationId];
-  const tests = state?.tests || [];
   for (const [cid, el] of probeMarkers) {
     const isTarget = (!!active && active.condition_id === cid && state.runStatus !== 'completed' && !state.loopB.started)
       || runningMutant(state)?.condition_id === cid; // 變異回饋：被改的那個條件
@@ -3972,27 +3970,6 @@ function decorateCellProbes(state) {
       const o = state.obligations[`${cid}_${light.dataset.dir}`];
       light.className = o ? `is-${o.status}` : '';
     });
-    // 有逐條件紀錄時照實際求值的條件算，並用 True／False 的顏色標；沒有時退回用行號算（不分顏色）
-    const line = Number(el.dataset.line);
-    const marks = tests.map((t) => {
-      if (t.conds) {
-        const c = t.conds.find((x) => x.condition_id === cid);
-        return c ? (c.value ? 'is-true' : 'is-false') : null;
-      }
-      return testConditionIds(t).includes(cid) ? '' : null;
-    }).filter((m) => m !== null);
-    const steps = el.querySelector('.cell-probe-steps');
-    const want = Math.min(marks.length, 12);
-    while (steps.children.length > want) steps.lastChild.remove();
-    while (steps.children.length < want) {
-      const dot = document.createElement('i');
-      dot.style.setProperty('--k', steps.children.length);
-      steps.appendChild(dot);
-    }
-    [...steps.children].forEach((dot, k) => { dot.className = marks[k]; });
-    const nT = marks.filter((m) => m === 'is-true').length;
-    const nF = marks.filter((m) => m === 'is-false').length;
-    steps.title = marks.length ? `${marks.length} 個測試案例經過這裡${nT + nF ? `（True ${nT}・False ${nF}）` : ''}` : '';
   }
 }
 
@@ -5548,6 +5525,37 @@ function clearReportData() {
   updateExportJsonButton();
   $('cases-table').tHead.replaceChildren();
   $('cases-table').tBodies[0].replaceChildren();
+  $('report-cases-meta').replaceChildren();
+  $('report-cases-meta').title = '';
+}
+
+// 重播按鈕旁的摘要：這次執行的 Raw MC/DC · 可行 MC/DC · 需求追溯，
+// 加上總消耗 token（Loop A＋變異測試）與生成時間（建立到完成）；數字主題紅
+function renderCasesMeta(run, raw) {
+  const listed = currentEnvRuns.find((r) => r.id === (run?.id || currentRunId)) || run || {};
+  const coverage = COVERAGE_TREND_SERIES.filter((s) => listed[s.key] != null)
+    .map((s) => `${escapeHtml(s.label)} <b>${escapeHtml(String(listed[s.key]))}%</b>`);
+  const loopA = Number(raw?.total_tokens) || 0;
+  const loopB = (raw?.loop_b_evidence?.prompt_records || []).reduce((sum, r) => {
+    const u = r?.token_usage || {};
+    return sum + (Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0);
+  }, 0);
+  const total = loopA + loopB;
+  const parts = [...coverage];
+  if (total) {
+    parts.push(`總消耗 <b>${total.toLocaleString()}</b> tokens`
+      + (loopB ? `（生成 ${loopA.toLocaleString()}＋變異測試 ${loopB.toLocaleString()}）` : ''));
+  }
+  const start = run?.created_at ? Date.parse(run.created_at) : NaN;
+  const end = run?.finished_at ? Date.parse(run.finished_at) : NaN;
+  if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+    const sec = Math.round((end - start) / 1000);
+    const m = Math.floor(sec / 60);
+    parts.push(`生成時間 <b>${m ? `${m} 分 ` : ''}${sec % 60} 秒</b>`);
+  }
+  const meta = $('report-cases-meta');
+  meta.innerHTML = parts.join(' · ');
+  meta.title = meta.textContent;
 }
 
 function renderTestReport(raw, requirementTrace) {
@@ -7311,6 +7319,7 @@ async function openEnvironment(envId) {
     await showPersistentReportForEnv(env.id);
     document.querySelectorAll('.code-tab').forEach((el) => el.classList.remove('hidden'));
     goToStep(locked ? 2 : 1);
+    setTestScreenFocus('report'); // 切換環境後先看測試報告
     notebookQuiet = false;
     resetNotebookBaseline();
   } catch (err) {
@@ -7623,6 +7632,7 @@ async function loadRunIntoReport(runId) {
     const requirementsForRun = await getRequirementsForRun(data.run);
     if (currentRunId !== runId) return;
     renderRunData(data.summary, data.raw, requirementsForRun);
+    renderCasesMeta(data.run, data.raw);
     vizReplay.latestRaw = data.raw;
   } catch (err) {
     $('report-content').innerHTML = `<div class="report-hint">載入失敗：${escapeHtml(err.message)}</div>`;
@@ -7686,8 +7696,9 @@ function renderCoverageTrendChart(runs) {
   const container = $('coverage-trend-chart');
   const points = runs.filter((r) => r.raw_coverage_pct != null).slice().reverse();
 
-  if (points.length < 2) {
-    container.innerHTML = '<div class="report-hint" style="margin:0 0 .75rem;">至少需要兩次有覆蓋率的執行紀錄才能畫出趨勢線。</div>';
+  // 只跑過一次也畫：單一個點放在中間（xFor 已處理），沒有線
+  if (!points.length) {
+    container.innerHTML = '<div class="report-hint" style="margin:0 0 .75rem;">還沒有含覆蓋率的執行紀錄。</div>';
     return;
   }
 

@@ -836,6 +836,10 @@
   .gap-table td:has(.gap-cell-btn[aria-pressed="true"]) { background:#fbe9eb; }
   #report-content > details { flex:none; max-height:35%; overflow:auto; }
   .report-title-row { display:flex; align-items:center; gap:.5rem; }
+  /* 重播按鈕旁的摘要：覆蓋率、總消耗 token、生成時間（數字主題紅），太長時以 … 截斷，完整內容在滑過時顯示 */
+  .report-cases-meta { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.72rem; color:#765f4e; }
+  .report-cases-meta:empty { display:none; }
+  .report-cases-meta b { color:var(--brand); font-weight:700; }
   .code-panel-header {
     flex-shrink:0; padding:0.625rem 1.125rem; font-size:0.8125rem; font-weight:700; color:var(--ink);
     border-bottom:0.0625rem solid var(--line);
@@ -3505,17 +3509,6 @@
   .cell-probe-lights i.is-covered { background:var(--tf-true); border-color:var(--tf-true); box-shadow:0 0 1cqmin rgba(var(--tf-true-rgb),.6); }
   .cell-probe-lights i.is-infeasible { background:#b9aea3; border-color:#b9aea3; }
   .cell-probe-lights i.is-gate_exhausted { background:#d9a441; border-color:#d9a441; }
-  /* 腳印：經過的測試案例數，沿窗口外圈一點一點排 */
-  .cell-probe-steps { position:absolute; left:50%; top:2.6cqmin; width:0; height:0; }
-  .cell-probe-steps i {
-    position:absolute; width:1cqmin; height:1cqmin; margin:-.5cqmin; border-radius:50%;
-    background:rgba(110,80,55,.45);
-    transform:rotate(calc(var(--k) * 30deg - 90deg)) translateX(4.6cqmin);
-    animation:stepIn .3s ease-out both;
-  }
-  .cell-probe-steps i.is-true { background:rgba(var(--tf-true-rgb),.8); }
-  .cell-probe-steps i.is-false { background:rgba(var(--tf-false-rgb),.8); }
-  @keyframes stepIn { from { opacity:0; transform:rotate(calc(var(--k) * 30deg - 90deg)) translateX(6.5cqmin); } }
   /* 兔子（測試案例）：PNG 佔位，大小跟著框；跳躍時上下彈、移動有過場；離開時淡出 */
   .cell-bunnies { position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0; transition:opacity .4s ease; }
   .cell-field.is-focused .cell-bunnies { opacity:1; }
@@ -3587,7 +3580,7 @@
   @media (prefers-reduced-motion: reduce) {
     .cell-field.is-focused .cell-stage, .cell-field.is-unfocusing .cell-stage { transition:none; }
     .cell-probe.is-dropping, .cell-probe.is-dropping .cell-probe-dot::after { animation:none; }
-    .cell-probe.is-target .cell-probe-dot::before, .cell-probe-steps i { animation:none; }
+    .cell-probe.is-target .cell-probe-dot::before { animation:none; }
     .cell-bunny { transition:none; }
     .cell-bunny:is(.is-checking, .is-killing, .is-shot) .bun, .cell-snipe-scope, .cell-bunny-kill { animation:none; transition:none; }
     .cell-field.is-sniping :is(.cell-probes, .cell-bunnies) { transform:none; }

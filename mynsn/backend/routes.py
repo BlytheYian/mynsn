@@ -315,7 +315,7 @@ def build_job_payload(
         "domain_context": domain_context,
         "domain_types": domain_types,
         "domain_bounds": domain_bounds,
-        "preceding_direction": "sequential",
+        "preceding_direction": "structural",  # 依程式結構算每個判斷式的抵達路徑（巢狀、else、提早 return 都適用）
         "min_initial_random": 6,
         "max_iterations": max_iterations,
         "min_coverage": 1.0,

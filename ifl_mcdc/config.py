@@ -34,6 +34,8 @@ class IFLConfig(BaseSettings):
     # ── 路徑約束方向 ──
     # "sequential": 前置節點必須為 False（適用 if-return 結構）
     # "none": 不加路徑約束（適用巢狀 if 結構，如 tcas_sir）
+    # "structural": 依程式結構算出每個決策的路徑（if 區塊裡要成立、else 裡要不成立、
+    #               提早 return 之後要不成立），混合結構也適用
     preceding_direction: str = Field(default="sequential")
 
     # ── IFL 迭代控制 ──

@@ -84,7 +84,7 @@ class JobCreateRequest(BaseModel):
     loop_b_feedback_max_tokens: int = Field(default=512, ge=1)
     random_seed: int = 42
     oracle_version: str = "unspecified"
-    preceding_direction: Literal["sequential", "none"] = "sequential"
+    preceding_direction: Literal["sequential", "none", "structural"] = "sequential"
     min_initial_random: int = 6
     max_iterations: int = 50
     min_coverage: float = 1.0

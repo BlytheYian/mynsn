@@ -52,6 +52,7 @@ class PromptConstructor:
         preceding_nodes: list[DecisionNode] | None = None,
         language: str = "python",
         preresolved: dict[str, object] | None = None,
+        path_requirements: list[tuple[DecisionNode, bool]] | None = None,
     ) -> str:
         """建構四段式提示詞。
 
@@ -250,6 +251,21 @@ class PromptConstructor:
                     if relevant:
                         hint_vals = "（建議：" + ", ".join(f"{k}={v}" for k, v in relevant.items()) + "）"
                 path_lines.append(f"- {pn.expression_str}{hint_vals}")
+            sec_path = "\n".join(path_lines)
+        elif path_requirements:
+            # structural 模式：每個前置決策各自要成立或不成立（依程式結構算出，不是一律 False）
+            path_lines = [
+                "【⚠️ 路徑可達性】",
+                "目標決策節點只有在以下條件都符合時才會被執行到，請確保你生成的數值滿足：",
+            ]
+            for pn, want in path_requirements:
+                hint_vals = ""
+                if smt_example:
+                    used_vars = {v for cond in pn.condition_set.conditions for v in cond.var_names}
+                    relevant = {k: v for k, v in smt_example.items() if k in used_vars}
+                    if relevant:
+                        hint_vals = "（建議：" + ", ".join(f"{k}={v}" for k, v in relevant.items()) + "）"
+                path_lines.append(f"- {pn.expression_str} 必須為 {'True' if want else 'False'}{hint_vals}")
             sec_path = "\n".join(path_lines)
 
         # §mask：OR 遮罩提示（目標條件在 OR 結構中，需要讓其他 OR 條件為 False）
