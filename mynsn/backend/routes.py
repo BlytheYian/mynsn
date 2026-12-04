@@ -2,6 +2,7 @@
 內部都是呼叫既有的 ifl_api，不重做核心邏輯。"""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import secrets
@@ -12,7 +13,7 @@ import websockets
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import auth, codegen, github_client, gitlab_client, ifl_client, storage, suggest
+from . import auth, codegen, github_client, gitlab_client, ifl_client, spec_oracle, storage, suggest
 from .schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
@@ -28,6 +29,7 @@ from .schemas import (
     ParseRequirementsRequest,
     ParseRequirementsResponse,
     RequirementItem,
+    SpecOracleRequest,
     SuggestParamsRequest,
     SuggestParamsResponse,
     TestConnectionRequest,
@@ -85,13 +87,23 @@ async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
     decision_count = 0
     condition_count = 0
     warning = None
+    # 每個函式各自的條件數：優先用引擎回報的判斷式行號對應到函式範圍；
+    # 引擎連不上時改用同樣規則自己數
+    per_function: dict[str, tuple[int, int]] = {}
     try:
         parsed = await ifl_client.parse_source(req.source_code)
         nodes = parsed.get("decision_nodes", [])
         decision_count = len(nodes)
         condition_count = sum(n["condition_set"]["k"] for n in nodes)
+        ranges = suggest.function_line_ranges(req.source_code)
+        for name, (start, end) in ranges.items():
+            mine = [n for n in nodes if start <= n.get("line_no", 0) <= end]
+            per_function[name] = (len(mine), sum(n["condition_set"]["k"] for n in mine))
     except httpx.HTTPError as exc:
         warning = f"無法連線到核心引擎 API（{ifl_client.IFL_API_BASE_URL}），已略過判斷式分析：{exc}"
+        per_function = suggest.count_conditions_by_function(req.source_code)
+    for fn in functions:
+        fn.decision_count, fn.condition_count = per_function.get(fn.name, (0, 0))
 
     return AnalyzeResponse(
         functions=functions,
@@ -134,8 +146,8 @@ async def generate_code(req: GenerateCodeRequest) -> GenerateCodeResponse:
 async def test_llm_connection(req: TestConnectionRequest) -> TestConnectionResponse:
     if req.provider != "ollama" and not req.api_key:
         return TestConnectionResponse(ok=False, message="請先輸入 API 金鑰")
-    ok, message = await codegen.test_connection(req.provider, req.api_key, req.base_url)
-    return TestConnectionResponse(ok=ok, message=message)
+    ok, message, models = await codegen.test_connection(req.provider, req.api_key, req.base_url)
+    return TestConnectionResponse(ok=ok, message=message, models=models)
 
 
 @router.post("/suggest-params", response_model=SuggestParamsResponse)
@@ -204,10 +216,26 @@ async def parse_requirements(req: ParseRequirementsRequest) -> ParseRequirements
             logic = normalized.get("logic")
             if isinstance(logic, str) and logic.strip():
                 normalized["logic"] = {"operator": "ATOM", "expression": logic.strip()}
+            if normalized.get("category") != "behavior":
+                normalized["expected"] = None
+            elif isinstance(normalized.get("expected"), (list, dict)):
+                normalized["expected"] = None
             normalized_requirements.append(normalized)
+        # 檢查行為需求的條件式能不能執行（只允許已知參數與比較／邏輯運算），
+        # 不能用的、或沒寫預期結果的，都列進「需要人工確認」
+        normalized_requirements = spec_oracle.prepare_requirements(
+            normalized_requirements, set(req.parameter_names)
+        )
         parsed = [RequirementItem.model_validate(item) for item in normalized_requirements]
         ambiguities = raw.get("ambiguities", []) if isinstance(raw, dict) else []
         ambiguities = [x.strip() for x in ambiguities if isinstance(x, str) and x.strip()]
+        for item in parsed:
+            if item.category != "behavior":
+                continue
+            if item.logic_error:
+                ambiguities.append(f"{item.id} 的條件式無法用來判斷結果：{item.logic_error}")
+            elif item.expected is None:
+                ambiguities.append(f"{item.id} 沒有寫明結果，無法用來判斷程式輸出是否符合需求")
     except httpx.HTTPStatusError as exc:
         raise HTTPException(exc.response.status_code, f"呼叫 AI 失敗：{exc.response.text}") from exc
     except httpx.HTTPError as exc:
@@ -215,6 +243,22 @@ async def parse_requirements(req: ParseRequirementsRequest) -> ParseRequirements
     except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(502, f"AI 回傳的需求格式看不懂，請重試：{exc}") from exc
     return ParseRequirementsResponse(requirements=parsed, ambiguities=ambiguities)
+
+
+@router.post("/spec-oracle")
+async def run_spec_oracle(
+    req: SpecOracleRequest,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
+    """規格判斷：用需求的條件式算出每個測試案例應得的結果，跟程式實際輸出比對。
+    存檔的執行紀錄在完成時就會算好（見 storage.snapshot_run_result_by_ifl_job_id），
+    這裡給沒有存檔快照的執行用。沒有任何可用的行為需求時回傳 {"oracle": null}。"""
+    raw = {"test_suite": req.test_suite, "gap_coverage_map": req.gap_coverage_map}
+    requirements = [item.model_dump() for item in req.requirements]
+    oracle = await asyncio.to_thread(
+        spec_oracle.evaluate_run, req.source_code, req.func_name, requirements, raw
+    )
+    return {"oracle": oracle}
 
 
 @router.post("/explain-gap", response_model=ExplainGapResponse)

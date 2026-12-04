@@ -324,6 +324,20 @@ class IFLOrchestrator:
                     if _key not in _covered_by:
                         _covered_by[_key] = _tid
 
+        # 配對當下就記錄佐證：迴圈裡 Gate 只拿新案例跟「目標」決策節點的矩陣比，
+        # 其他決策節點會漏掉側面覆蓋。每輪結束時把這輪新跑的案例拿去跟所有矩陣配對，
+        # 這時 log 裡只有到目前為止跑過的案例，記下的佐證就是當下真正成立的那一對
+        # （舊做法是最後拿完整 log 從頭重播，會配到之後才跑出來的案例，佐證跟時間對不上）。
+        _matched_ids: set[str] = {r.test_id for r in log.records}
+
+        def _match_new_tests() -> None:
+            for _tid in dict.fromkeys(r.test_id for r in log.records):
+                if _tid in _matched_ids:
+                    continue
+                _matched_ids.add(_tid)
+                for _mat in matrices:
+                    self.engine._update_one(_mat, log, _tid)
+
         def _total_loss() -> int:
             return sum(m.compute_effective_loss() for m in matrices)
 
@@ -355,9 +369,12 @@ class IFLOrchestrator:
         # 初始案例覆蓋的函式會直接結束，前端永遠收不到一次 coverage 更新。
         for _matrix in matrices:
             for _cid, _flip in sorted(_matrix._covered):
+                # test_id：這個方向的佐證案例（F2T＝條件為 True 那筆、T2F＝False 那筆），
+                # 前端用它知道是哪一對案例促成覆蓋，不用自己猜
                 self._emit_visualization_event(
                     "obligation_resolved", 2, "validation", iteration=0,
                     obligation_id=f"{_cid}_{_flip}", status="covered",
+                    test_id=_matrix._evidence.get((_cid, _flip)),
                 )
             for _cid, _flip in sorted(_matrix._infeasible - _matrix._covered):
                 self._emit_visualization_event(
@@ -1016,21 +1033,24 @@ class IFLOrchestrator:
                 iter_detail["error"] = str(_llm_exc)[:200]
                 iteration_details.append(iter_detail)
 
+            _match_new_tests()
             loss_history.append(_total_loss())
             _covered_after_iteration = {
                 (cid, flip) for matrix in matrices for cid, flip in matrix._covered
             }
+            _evidence_now = {key: tid for matrix in matrices for key, tid in matrix._evidence.items()}
             for _cid, _flip in sorted(_covered_after_iteration - _covered_before_iteration):
                 self._emit_visualization_event(
                     "obligation_resolved", 2, "validation", iteration=iteration,
                     obligation_id=f"{_cid}_{_flip}", status="covered",
+                    test_id=_evidence_now.get((_cid, _flip)),
                 )
             self._emit_visualization_event(
                 "coverage_updated", 2, "validation", iteration=iteration,
                 raw=_raw_coverage(), feasible=_total_coverage(),
             )
 
-        # ── 步驟 5.5：重播 all_generated，取得完整地面真相 + 每個缺口的真實佐證 ──
+        # ── 步驟 5.5：每個缺口的真實佐證（原本是重播 all_generated，現在迴圈中配對當下就記錄，見 _match_new_tests）──
         # 從空矩陣重新播放全部案例（含隨機初始、LLM True 側、Z3 補集 False 側，
         # 也包含被 Gate 否決的案例——覆蓋率矩陣看的是「探針有沒有跑到」，跟
         # Gate 有沒有接受無關）。MCDCCoverageEngine._check_pair 在真正判定一組
@@ -1048,15 +1068,10 @@ class IFLOrchestrator:
         #   v3（本版）：不在 orchestrator 這層另外重新實作一次配對驗證，而是
         #       讓 _check_pair 在它本來就會做的驗證通過時，直接記錄下真正
         #       用到的兩筆測試 id，orchestrator 只需要讀取這個記錄。
-        _replay_mats = [
-            MCDCMatrix(condition_set=dn_i.condition_set) for dn_i in decision_nodes
-        ]
-        for _e in all_generated:
-            _tid = _e.get("__test_id")
-            if not _tid:
-                continue
-            for _rm in _replay_mats:
-                self.engine._update_one(_rm, log, _tid)
+        # 不再重播：迴圈中途 continue 掉的輪次可能還有沒配對過的案例，補配對一次後，
+        # 直接用迴圈裡的矩陣（佐證在配對成立的當下就記好了）
+        _match_new_tests()
+        _replay_mats = matrices
 
         def _resolve_case(test_id: str | None) -> dict | None:
             if test_id is None:
@@ -1086,7 +1101,6 @@ class IFLOrchestrator:
                 for _flip in ("T2F", "F2T"):
                     _key = f"{_cid}_{_flip}"
                     _in_covered    = (_cid, _flip) in mat_i._covered
-                    _in_infeasible = (_cid, _flip) in mat_i._infeasible
                     existing_status = self._gap_map.get(_key, {}).get("status")
                     if _in_covered and existing_status != "covered":
                         # 隱性覆蓋（隨機初始或其他缺口附帶覆蓋）：直接讀
@@ -1101,13 +1115,13 @@ class IFLOrchestrator:
                             "test_id": _covering_tid,
                             "test_case": _rep_case,
                         }
-                    elif _in_infeasible and existing_status not in ("infeasible", "gate_exhausted"):
-                        self._gap_map[_key] = {
-                            "status": "infeasible",
-                            "condition_id": _cid,
-                            "flip_direction": _flip,
-                            "proof": "Z3_UNSAT",
-                        }
+                    elif _in_covered and mat_i._evidence.get((_cid, _flip)):
+                        # 主動瞄準的缺口：原本記的是 Gate 接受當下的那筆，不一定是配對裡
+                        # 這個方向該有的那筆（T2F 可能記成條件為 True 的案例）。統一改用
+                        # 配對成立當下記下的佐證，報告跟即時事件看到的會是同一筆
+                        _covering_tid = mat_i._evidence[(_cid, _flip)]
+                        self._gap_map[_key]["test_id"] = _covering_tid
+                        self._gap_map[_key]["test_case"] = _resolve_case(_covering_tid)
 
         # 補全 condition_expr 並填入剩餘真正未覆蓋缺口
         _cond_expr = {c.cond_id: c.expression for dn_i in decision_nodes for c in dn_i.condition_set.conditions}
@@ -2017,6 +2031,12 @@ class IFLOrchestrator:
             test_id=test_id,
             inputs={k: v for k, v in test_case.items() if not str(k).startswith("__")},
             executed_lines=log.get_lines_by_test(test_id),
+            # 這個測試實際求值的條件與真假值（依求值順序）。executed_lines 只有行號，
+            # 判斷式寫成多行時只會記到 if 那一行，前端無法從行號知道經過哪些條件
+            conditions=list({
+                r.cond_id: {"condition_id": r.cond_id, "value": bool(r.value), "decision": bool(r.decision)}
+                for r in log.get_by_test(test_id)
+            }.values()),
             result=_last_exec.get("value_repr"),
             error=(f"{_last_exec['exception_type']}: {_last_exec['exception_message']}"
                    if _last_exec.get("status") == "exception" else None),

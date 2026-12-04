@@ -96,6 +96,60 @@ def list_free_vars(source_code: str, func_name: str) -> list[str]:
     return []
 
 
+def function_line_ranges(source_code: str) -> dict[str, tuple[int, int]]:
+    """頂層函式的行範圍（1 起算，含裝飾器），用來把引擎回報的判斷式行號分配給各函式。"""
+    try:
+        tree = ast.parse(source_code)
+    except SyntaxError:
+        return {}
+    ranges: dict[str, tuple[int, int]] = {}
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef):
+            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            ranges[node.name] = (start, node.end_lineno or node.lineno)
+    return ranges
+
+
+def count_conditions_by_function(source_code: str) -> dict[str, tuple[int, int]]:
+    """引擎連不上時的備案：自己數每個頂層函式的（判斷式數, 原子條件數）。
+
+    規則照引擎 ifl_mcdc.layer1.ast_parser：if／while／assert 的條件，加上不在條件
+    子樹裡的三元運算式各算一個判斷式；條件依 and／or／not 拆到底，剩下的每一塊
+    算一個原子條件。"""
+    try:
+        tree = ast.parse(source_code)
+    except SyntaxError:
+        return {}
+
+    def leaves(expr: ast.expr) -> int:
+        if isinstance(expr, ast.BoolOp):
+            return sum(leaves(v) for v in expr.values)
+        if isinstance(expr, ast.UnaryOp) and isinstance(expr.op, ast.Not):
+            return leaves(expr.operand)
+        return 1
+
+    result: dict[str, tuple[int, int]] = {}
+    for fn in tree.body:
+        if not isinstance(fn, ast.FunctionDef):
+            continue
+        counts = [0, 0]
+
+        def visit(node: ast.AST, in_condition: bool) -> None:
+            test = None
+            if isinstance(node, (ast.If, ast.While, ast.Assert)) or (
+                isinstance(node, ast.IfExp) and not in_condition
+            ):
+                test = node.test
+                counts[0] += 1
+                counts[1] += leaves(test)
+            for child in ast.iter_child_nodes(node):
+                visit(child, in_condition or child is test)
+
+        visit(fn, False)
+        result[fn.name] = (counts[0], counts[1])
+    return result
+
+
 def build_signature(func_name: str, param_types: dict[str, str]) -> str:
     params = ", ".join(f"{name}: {typ}" for name, typ in param_types.items())
     return f"{func_name}({params})"
@@ -120,13 +174,58 @@ def extract_function_source(source_code: str, func_name: str) -> str | None:
         tree = ast.parse(source_code)
     except SyntaxError:
         return None
+    target = next(
+        (n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == func_name), None
+    )
+    if target is None or ast.get_source_segment(source_code, target) is None:
+        return None
+
+    # 條件式用到的非參數名稱（例如模組層級的 LIMIT，或根本沒定義的 a）也要能測：
+    # 引擎執行每個案例時，會把這類名稱「覆寫成模組屬性」來套用這次的測試值，
+    # 但前提是模組裡本來就有這個屬性（見 orchestrator._run_test 的 hasattr 判斷）。
+    # 所以：
+    #   1. 保留模組層級的 import／指定式（原本行號原位保留，其他行留白）
+    #   2. 條件式用到、但模組裡完全沒定義的名稱，在最後補一行佔位 `名稱 = None`
+    # 其他函式／類別仍然不帶進去，避免它們的判斷式被算進這個函式的 MC/DC。
+    lines = source_code.splitlines()
+    keep = [False] * len(lines)
+
+    def mark(node: ast.stmt) -> None:
+        for i in range(node.lineno - 1, (node.end_lineno or node.lineno)):
+            if 0 <= i < len(keep):
+                keep[i] = True
+
+    defined: set[str] = set()
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name == func_name:
-            segment = ast.get_source_segment(source_code, node)
-            if segment is None:
-                return None
-            return "\n" * (node.lineno - 1) + segment
-    return None
+        if node is target:
+            mark(node)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            mark(node)
+            defined.update((a.asname or a.name).split(".")[0] for a in node.names)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and not any(
+            isinstance(n, (ast.IfExp, ast.BoolOp, ast.Call, ast.Lambda)) for n in ast.walk(node)
+        ):
+            mark(node)
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for t in targets:
+                defined.update(n.id for n in ast.walk(t) if isinstance(n, ast.Name))
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            defined.add(node.name)  # 不帶進去，但也不能用 None 蓋掉它的名字
+    body = "\n".join(line if keep[i] else "" for i, line in enumerate(lines)).rstrip()
+
+    import builtins
+    declared = {a.arg for a in target.args.posonlyargs + target.args.args + target.args.kwonlyargs}
+    local_names = {
+        n.id for n in ast.walk(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+    }
+    missing = sorted(
+        name for name in _condition_var_names(target)
+        if name not in declared and name not in defined and name not in local_names
+        and not hasattr(builtins, name)
+    )
+    if missing:
+        body += "\n\n" + "\n".join(f"{name} = None  # 測試時由引擎套用測試值" for name in missing)
+    return body
 
 
 def suggest_bounds(source_code: str, domain_types: dict[str, str]) -> dict[str, list[int]]:

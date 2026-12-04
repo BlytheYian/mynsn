@@ -169,6 +169,67 @@ def execute_source_traced(source: str, function_id: str,
         pi._GLOBAL_LOG = prev_log
 
 
+_PROBED_SOURCE_CACHE: dict[str, str | None] = {}
+
+
+def _probed_source(source: str) -> str | None:
+    """跟 Loop A 同一套插樁（行探針＋逐條件探針），同一份原始碼只插一次。失敗時回傳 None。"""
+    if source not in _PROBED_SOURCE_CACHE:
+        from ifl_mcdc.layer1.ast_parser import ASTParser
+        from ifl_mcdc.layer1.probe_injector import ProbeInjector
+        try:
+            _PROBED_SOURCE_CACHE[source] = ProbeInjector(ASTParser().parse_source(source)).inject(source)
+        except Exception:  # noqa: BLE001  # 只服務視覺化，插不了就退回只記行號
+            _PROBED_SOURCE_CACHE[source] = None
+    return _PROBED_SOURCE_CACHE[source]
+
+
+def execute_source_probed(source: str, function_id: str, case: dict[str, object]
+                          ) -> tuple[Outcome, list[int], list[dict[str, object]]]:
+    """跟 execute_source_traced 一樣只服務視覺化，另外回傳這次實際求值的條件與真假值
+    （跟 Loop A 的 test_executed.conditions 同格式）。判斷式寫成多行時行號只記到 if
+    那一行，前端要靠這份條件清單才知道經過哪些條件。
+
+    插樁會把每個原子條件拆開各自求值，結果不能拿來判定殺傷力——呼叫端判定時一律用
+    execute_source（未插樁）的結果。
+    """
+    import ifl_mcdc.layer1.probe_injector as pi
+    from ifl_mcdc.models.probe_record import ProbeLog
+
+    instrumented = _probed_source(source)
+    if instrumented is None:
+        outcome, lines = execute_source_traced(source, function_id, case)
+        return outcome, lines, []
+    log = ProbeLog()
+    test_id = f"LB{uuid.uuid4().hex[:8]}"
+    prev_log = pi._GLOBAL_LOG
+    pi._GLOBAL_LOG = log
+    setattr(pi._CURRENT_TEST_ID, "value", test_id)
+    try:
+        namespace: dict[str, object] = {
+            "_ifl_record_line": pi._ifl_record_line,
+            "_ifl_probe": pi._ifl_probe,
+            "_ifl_record_decision": pi._ifl_record_decision,
+            "_ifl_probe_ifexp": pi._ifl_probe_ifexp,
+        }
+        try:
+            exec(compile(instrumented, "<mutation-feedback-probed>", "exec"), namespace)  # noqa: S102
+            value = namespace[function_id](**case)  # type: ignore[operator]
+            if type(value) not in (bool, int, float, str, type(None)):
+                outcome: Outcome = ("unsupported", type(value).__name__, repr(value))
+            else:
+                outcome = ("return", type(value).__name__, repr(value))
+        except Exception as exc:  # noqa: BLE001
+            outcome = ("exception", type(exc).__name__, repr(exc))
+        conditions = list({
+            r.cond_id: {"condition_id": r.cond_id, "value": bool(r.value), "decision": bool(r.decision)}
+            for r in log.get_by_test(test_id)
+        }.values())
+        return outcome, log.get_lines_by_test(test_id), conditions
+    finally:
+        pi._GLOBAL_LOG = prev_log
+
+
 def _predicate_value(source: str, expression: str,
                      case: dict[str, object]) -> bool | None:
     try:
@@ -446,9 +507,9 @@ class MutationFeedbackStrategy:
         # 額外多跑一次帶行追蹤的版本，只為了讓 Loop B 專屬頁面也能像 Loop A 一樣
         # 即時顯示「現在這個候選案例跑到原始碼哪一行」——跟上面判定殺傷力用的
         # original 完全獨立，不影響評估結果。
-        _, exec_lines = execute_source_traced(item.original_source, item.function_id, candidate)
+        _, exec_lines, exec_conds = execute_source_probed(item.original_source, item.function_id, candidate)
         self._emit("test_executed", item.mutant_id, test_id=f"C{event['candidate_id']}",
-                   inputs=candidate, executed_lines=exec_lines,
+                   inputs=candidate, executed_lines=exec_lines, conditions=exec_conds,
                    result=original[2] if original[0] == "return" else None)
         event["original_outcome"] = original
         event["original_execution_status"] = original[0]

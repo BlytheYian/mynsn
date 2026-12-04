@@ -586,6 +586,15 @@ def diff_versions(env_id: str, version_id_a: str, version_id_b: str) -> str:
     return "".join(lines)
 
 
+def get_env_version_source(env_id: str, version_id: str) -> str | None:
+    """某個版本的原始碼；版本不屬於這個環境時回傳 None。"""
+    with _session() as conn:
+        row = conn.execute(
+            "SELECT source_code FROM versions WHERE env_id=? AND id=?", (env_id, version_id),
+        ).fetchone()
+    return row["source_code"] if row else None
+
+
 def diff_version_against_source(env_id: str, version_id: str, source_code: str) -> str | None:
     """某個已存版本 → 任意原始碼（例如編輯區目前、尚未儲存的內容）的完整檔案 diff。
     格式與 diff_versions 相同（單一 hunk、不省略 context），前端可共用同一個繪製邏輯。
@@ -748,16 +757,36 @@ def snapshot_run_result_by_ifl_job_id(ifl_job_id: str, status: str, result: dict
     """
     with _session() as conn:
         row = conn.execute(
-            "SELECT id FROM runs WHERE ifl_job_id=? AND result_json IS NULL",
+            "SELECT r.id, v.source_code, e.func_name, rv.requirements_json FROM runs r "
+            "JOIN versions v ON v.id = r.version_id "
+            "JOIN environments e ON e.id = r.env_id "
+            "LEFT JOIN requirement_versions rv ON rv.id = r.requirement_version_id "
+            "WHERE r.ifl_job_id=? AND r.result_json IS NULL",
             (ifl_job_id,),
         ).fetchone()
         if row is None:
             return False
-        conn.execute(
-            "UPDATE runs SET status=?, finished_at=?, result_json=? WHERE id=?",
-            (status, _now(), json.dumps(result), row["id"]),
+        run_id = row["id"]
+        source_code, func_name = row["source_code"], row["func_name"]
+        requirements = json.loads(row["requirements_json"]) if row["requirements_json"] else []
+
+    # 規格判斷要實際執行受測程式，放在交易外面做；結果跟著快照一起存，
+    # 之後報告與覆蓋率趨勢都直接讀，不必每次重跑
+    if requirements and func_name and isinstance(result, dict):
+        try:
+            from . import spec_oracle
+            oracle = spec_oracle.evaluate_run(source_code, func_name, requirements, result)
+            if oracle is not None:
+                result = {**result, "spec_oracle": oracle}
+        except Exception:  # noqa: BLE001 — 規格判斷失敗不能擋住結果存檔
+            pass
+
+    with _session() as conn:
+        cursor = conn.execute(
+            "UPDATE runs SET status=?, finished_at=?, result_json=? WHERE id=? AND result_json IS NULL",
+            (status, _now(), json.dumps(result), run_id),
         )
-        return True
+        return cursor.rowcount > 0
 
 
 def update_run_status_by_ifl_job_id(ifl_job_id: str, status: str) -> None:
@@ -824,12 +853,18 @@ def _requirement_trace_pct(
         by_condition.setdefault(cid, []).append(gap)
     if not by_condition:
         return None
+    # 規格判斷（spec_oracle.py）：佐證這個條件被覆蓋的案例，只要有一個的實際輸出
+    # 跟需求預期不符，這個條件就不算「符合需求的覆蓋」
+    oracle_gaps = ((result.get("spec_oracle") or {}).get("gaps")) or {}
     covered = 0
     for gaps in by_condition.values():
         expression = gaps[0].get("condition_expr") or gaps[0].get("condition_id") or ""
         matches = _condition_requirement_matches(expression, requirements)
         structurally_covered = all(g.get("status") == "covered" for g in gaps)
-        if structurally_covered and matches:
+        violates = any(
+            (oracle_gaps.get(g["key"]) or {}).get("verdict") == "fail" for g in gaps
+        )
+        if structurally_covered and matches and not violates:
             covered += 1
     return round((covered / len(by_condition)) * 1000) / 10
 

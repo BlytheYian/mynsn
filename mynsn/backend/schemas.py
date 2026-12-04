@@ -15,6 +15,9 @@ class FunctionInfo(BaseModel):
     signature: str
     param_types: dict[str, str]
     free_vars: list[str] = []
+    # 這個函式自己的判斷式／原子條件數（整份程式碼的總數在 AnalyzeResponse）
+    decision_count: int = 0
+    condition_count: int = 0
 
 
 class AnalyzeResponse(BaseModel):
@@ -73,6 +76,8 @@ class TestConnectionRequest(BaseModel):
 class TestConnectionResponse(BaseModel):
     ok: bool
     message: str
+    # 這把金鑰實際能用的聊天模型 ID（給模型欄位當選項；查不到時為空）
+    models: list[str] = Field(default_factory=list)
 
 
 class SuggestParamsRequest(BaseModel):
@@ -93,6 +98,12 @@ class RequirementItem(BaseModel):
     source_quote: str
     parameters: list[str] = Field(default_factory=list)
     logic: dict | None = None
+    # 行為需求：條件（logic）成立時函式應回傳的值，用於規格判斷（見 spec_oracle.py）
+    expected: bool | int | float | str | None = None
+    # 以下由後端檢查條件式後補上，給畫面顯示：可執行的 Python 運算式／無法使用的原因
+    condition: str | None = None
+    logic_error: str | None = None
+    is_otherwise: bool = False
 
 
 class ParseRequirementsRequest(BaseModel):
@@ -120,6 +131,15 @@ class CreateEnvironmentRequest(BaseModel):
     # 目前引擎只有 MC/DC 一種測試；先讓環境記住這個欄位，未來加新測試類型時
     # 才不用再補一次 schema migration。
     test_type: str = "mcdc"
+
+
+class SpecOracleRequest(BaseModel):
+    """沒有存檔快照的執行（或舊紀錄）由前端送來即時判定。"""
+    source_code: str
+    func_name: str
+    requirements: list[RequirementItem]
+    test_suite: list[dict] = Field(default_factory=list)
+    gap_coverage_map: dict = Field(default_factory=dict)
 
 
 class DiffCurrentRequest(BaseModel):

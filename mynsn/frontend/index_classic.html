@@ -1334,7 +1334,7 @@ function renderReplayControls() {
   $('replay-timeline').value = Math.max(0, vizReplay.cursor);
   $('replay-position').textContent = `事件 ${Math.max(0, vizReplay.cursor + 1)} / ${total}`;
   $('replay-play').textContent = vizReplay.playing ? 'Ⅱ' : '▶';
-  $('viz-mode-label').textContent = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成過程' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
+  $('viz-mode-label').textContent = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成中...' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
   $('viz-live-dot').classList.toggle('live', vizReplay.mode === 'live');
   $('replay-live').classList.toggle('hidden', vizReplay.mode !== 'live' || vizReplay.followLive);
   // 停止按鈕只在即時生成時才有意義（背後真的有一個 ifl_api job 在跑）；

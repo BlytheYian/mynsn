@@ -133,6 +133,20 @@ async def list_versions(
     return storage.list_versions(env_id)
 
 
+@router.get("/{env_id}/versions/{version_id}")
+async def get_version(
+    env_id: str,
+    version_id: str,
+    account: auth.CurrentAccount = Depends(auth.require_current_account),
+) -> dict:
+    """單一版本的原始碼（版本歷程「回退到這個版本」用）。"""
+    _require_environment(env_id, account.id)
+    source = storage.get_env_version_source(env_id, version_id)
+    if source is None:
+        raise HTTPException(404, "找不到這個版本")
+    return {"id": version_id, "source_code": source}
+
+
 @router.get("/{env_id}/diff")
 async def diff_versions(
     env_id: str,

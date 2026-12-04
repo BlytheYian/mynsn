@@ -28,6 +28,10 @@ function initialVizState() {
     obligations:{}, rawCoverage:0, feasibleCoverage:0, lastSequence:0,
     instrumented:0, instrumentationTotal:0, instrumentedCondition:null,
     executedLines:[], activeTestId:null, instrumentedProbes:[],
+    // 測試案例（兔子）：依輸入值辨識同一個案例；lines＝實際執行經過的行，covered＝它促成覆蓋的缺口
+    tests:[], lastTestKey:null, roundStartSeq:null,
+    // 變異回饋生成的候選案例（另一種顏色的兔子）：status running／kept（殺死，留下）／missed（沒殺死，被狙擊）
+    lbTests:[],
     llmAttempt:null, retryReason:null, maskPatch:null,
     loopB: { mutants:{}, order:[], activeMutantId:null, started:false, activeStage:null, candidatesFeed:[], touchedConditionIds:[] } };
 }
@@ -39,9 +43,41 @@ const vizReplay = { events:[], cursor:-1, state:initialVizState(), playing:false
 function cloneVizState(state) {
   return { ...state, obligations:{...state.obligations},
     instrumentedProbes:[...state.instrumentedProbes],
+    tests:(state.tests || []).map((t) => ({ ...t, covered:[...t.covered], roles:{...t.roles}, testIds:[...t.testIds], kills:[...(t.kills || [])] })),
+    lbTests:(state.lbTests || []).map((t) => ({ ...t, kills:[...t.kills] })),
     loopB: { ...state.loopB, mutants:{...state.loopB.mutants}, order:[...state.loopB.order],
       candidatesFeed:[...state.loopB.candidatesFeed],
       touchedConditionIds:[...state.loopB.touchedConditionIds] } };
+}
+
+function vizTestKey(inputs) {
+  if (!inputs || typeof inputs !== 'object') return null;
+  const clean = Object.keys(inputs).filter((k) => !k.startsWith('_')).sort();
+  return clean.length ? JSON.stringify(clean.map((k) => [k, inputs[k]])) : null;
+}
+
+// MC/DC 的一對案例：目標條件一個 True 一個 False，判斷結果也跟著不同；其他條件差異最少的那對。沒有逐條件紀錄就回傳 null
+function findIndependencePair(tests, cid, mustInclude) {
+  const rows = tests.map((t) => {
+    const c = t.conds && t.conds.find((x) => x.condition_id === cid);
+    return c && c.decision != null ? { t, c } : null;
+  }).filter(Boolean);
+  let best = null;
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i], b = rows[j];
+      if (a.c.value === b.c.value || a.c.decision === b.c.decision) continue;
+      if (mustInclude && !mustInclude.includes(a.t) && !mustInclude.includes(b.t)) continue;
+      const diff = a.t.conds.filter((x) => {
+        const y = b.t.conds.find((z) => z.condition_id === x.condition_id);
+        return x.condition_id !== cid && (!y || y.value !== x.value);
+      }).length;
+      // 條件值一樣的案例可能不只一個：差異相同時，優先這輪生成的（不在這輪的每個加 0.5）
+      const score = diff + (mustInclude ? [a.t, b.t].filter((t) => !mustInclude.includes(t)).length * 0.5 : 0);
+      if (!best || score < best.score) best = { score, pair:[a.t, b.t] };
+    }
+  }
+  return best ? best.pair : null;
 }
 
 function reduceVizEvent(state, event) {
@@ -73,27 +109,114 @@ function reduceVizEvent(state, event) {
       next.obligations[next.activeObligationId] = {...next.obligations[next.activeObligationId], status:'pending'};
     }
     next.activeObligationId = p.obligation_id;
+    next.roundStartSeq = next.lastSequence; // 這一輪從這裡開始：之後跑的案例（LLM＋Z3 合成的一對）一起算這輪的功勞
     if (next.obligations[p.obligation_id]) next.obligations[p.obligation_id] = {...next.obligations[p.obligation_id], status:'active'};
     next.llmAttempt = null; next.retryReason = null; next.maskPatch = null;
   }
-  if (event.type === 'candidate_generated') { next.llmAttempt = null; }
+  if (event.type === 'candidate_generated') {
+    next.llmAttempt = null;
+    const key = vizTestKey(p.inputs);
+    if (key && !next.tests.some((t) => t.key === key)) {
+      next.tests.push({ key, inputs:p.inputs, target:next.activeObligationId, lines:null, covered:[], roles:{}, testIds:[],
+        source:'llm', born:next.lastSequence, ranAt:null });
+    }
+    if (key) next.lastTestKey = key;
+  }
   if (event.type === 'test_executed') {
     next.executedLines = Array.isArray(p.executed_lines) ? p.executed_lines : [];
     next.activeTestId = p.test_id || null;
+    const key = vizTestKey(p.inputs);
+    if (key && !next.loopB.started) {
+      let t = next.tests.find((x) => x.key === key);
+      if (!t) {
+        // 沒有先出現「生成候選」就直接執行的：處理缺口時是 Z3 合成的對照案例（鏡像兔子）；開頭的是隨機種子（灰兔子）
+        t = { key, inputs:p.inputs, target:next.activeObligationId, lines:null, covered:[], roles:{}, testIds:[],
+          source: next.roundStartSeq != null ? 'synth' : 'random', born:next.lastSequence, ranAt:null };
+        next.tests.push(t);
+      }
+      if (p.test_id && !t.testIds.includes(p.test_id)) t.testIds.push(p.test_id);
+      // 只記第一次執行：生成結束後引擎會把整套測試重跑一次回歸，那時兔子不用再跳一圈
+      if (t.ranAt == null) {
+        t.lines = next.executedLines;
+        t.conds = Array.isArray(p.conditions) && p.conditions.length ? p.conditions : null; // 實際求值的條件（含 True/False）
+        t.ranAt = next.lastSequence;
+      }
+      next.lastTestKey = key;
+    }
+    if (key && next.loopB.started) {
+      const tid = String(p.test_id || '');
+      const mid = p.mutant_id || next.loopB.activeMutantId;
+      if (tid.startsWith('C')) {
+        // LLM 為這個變異生成的候選：新出生一隻
+        next.lbTests.push({ key:`lb|${mid}|${tid}`, inputs:p.inputs, lines:next.executedLines,
+          conds: Array.isArray(p.conditions) && p.conditions.length ? p.conditions : null,
+          mutantId:mid, cid:next.loopB.mutants[mid]?.condition_id || null, candidateId:tid.slice(1),
+          source:'loopb', status:'running', born:next.lastSequence, ranAt:next.lastSequence, resolvedAt:null, kills:[] });
+      } else {
+        // 用既有測試檢查這個變異：依序點名（照輸入值認是哪隻兔子）
+        next.loopB = { ...next.loopB, checkKey:key, checkSeq:next.lastSequence };
+      }
+    }
   }
   if (event.type === 'obligation_resolved' && next.obligations[p.obligation_id]) {
     next.obligations[p.obligation_id] = {...next.obligations[p.obligation_id], status:p.status, test_case:p.test_case || null};
+    if (p.status === 'covered') {
+      // 每個方向只記一隻：F2T＝這個條件為 True 的那筆（坐右邊）、T2F＝為 False 的那筆（坐左邊），一個條件旁剛好一對
+      const ob = next.obligations[p.obligation_id];
+      const cid = ob.condition_id;
+      const wantTrue = ob.direction === 'F2T';
+      const ran = next.tests.filter((x) => x.ranAt != null);
+      const round = next.roundStartSeq != null && !next.loopB.started ? ran.filter((x) => x.ranAt > next.roundStartSeq) : [];
+      // 1. 引擎事件帶的佐證案例（引擎在配對成立當下記錄，一定是已經跑過的案例）
+      let pick = p.test_id ? ran.find((x) => x.testIds.includes(p.test_id)) : null;
+      if (!pick) {
+        // 2. 用逐條件紀錄找配對；另一個方向已經有人坐了，就找能跟牠成對的那一筆
+        const partner = ran.find((x) => x.covered.includes(`${cid}_${wantTrue ? 'T2F' : 'F2T'}`));
+        const pair = findIndependencePair(ran, cid, partner ? [partner] : round.length ? round : null);
+        if (pair) {
+          pick = pair.find((x) => x !== partner && x.conds.find((c) => c.condition_id === cid).value === wantTrue) || null;
+        }
+      }
+      if (!pick) {
+        // 3. 沒有逐條件紀錄（即時執行中、舊版引擎）：這輪裡 LLM 案例算 True 側、Z3 合成的算 False 側；再不行就剛執行的那一筆
+        const pool = round.length ? round : ran.filter((x) => x.key === next.lastTestKey);
+        pick = pool.find((x) => (x.source === 'synth') !== wantTrue) || pool[pool.length - 1] || null;
+      }
+      if (pick) {
+        if (!pick.covered.includes(p.obligation_id)) pick.covered.push(p.obligation_id);
+        pick.roles[cid] = wantTrue ? 'T' : 'F';
+      }
+      // 場上只留「最近一次有配對成功的那一輪」的兔子：記下這個缺口是哪一輪配到的（同一缺口重複回報不改）
+      if (ob.coveredRound == null) {
+        next.obligations[p.obligation_id] = { ...next.obligations[p.obligation_id], coveredRound: next.roundStartSeq ?? 0 };
+        next.lastPairRound = next.roundStartSeq ?? 0;
+      }
+    }
   }
   if (event.type === 'smt_retry') { next.retryReason = p.reason || null; next.maskPatch = null; }
   if (event.type === 'mask_patch_progress') { next.maskPatch = {...p}; next.retryReason = null; }
   if (event.type === 'llm_attempt') { next.llmAttempt = {...p}; }
   if (event.type === 'coverage_updated') {
+    next.pairCheckSeq = next.lastSequence; // 這一輪的配對結果已確認：之前跑過但沒配到的兔子可以離場了
     next.rawCoverage = Number(p.raw || 0);
     next.feasibleCoverage = Number(p.feasible || 0);
   }
   if (event.type === 'run_completed') { next.runStatus='completed'; next.activeLayer=null; next.stage='completed'; }
   if (event.type === 'run_failed') { next.runStatus='failed'; next.activeLayer=null; next.stage='failed'; }
   if (LOOP_B_EVENT_TYPES.has(event.type)) next.loopB = applyLoopBEvent(next.loopB, event.type, p);
+  if (event.type === 'mutation_candidate_evaluated') {
+    const t = next.lbTests.find((x) => x.mutantId === p.mutant_id && x.candidateId === p.candidate_id && x.status === 'running');
+    if (t) {
+      t.status = p.accepted_to_suite ? 'kept' : 'missed';
+      t.resolvedAt = next.lastSequence;
+      if (p.accepted_to_suite) t.kills = [p.mutant_id];
+    }
+  }
+  if (event.type === 'mutant_skipped' && p.reason === 'BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT') {
+    // 既有測試照順序跑、殺死就停：最後點到名的那一隻就是殺手
+    const t = next.tests.find((x) => x.key === next.loopB.checkKey);
+    if (t && !t.kills.includes(p.mutant_id)) { t.kills.push(p.mutant_id); t.killSeq = next.lastSequence; }
+  }
   return next;
 }
 
@@ -152,6 +275,7 @@ function vizEvent(type, layer, stage, iteration, payload={}) {
 let _lastHighlightSignature = '';
 
 function renderVizState(state) {
+  renderCellProbes(state);
   [1,2,3].forEach((layer) => {
     const node = $(`viz-layer-${layer}`);
     node.classList.toggle('active', state.activeLayer === layer);
@@ -163,7 +287,7 @@ function renderVizState(state) {
   const active = state.obligations[state.activeObligationId];
   const instrumenting = state.stage === 'instrumentation' && state.instrumentedCondition;
   $('viz-current-main').textContent = instrumenting ? `插樁 ${state.instrumentedCondition.condition_id} · ${state.instrumentedCondition.expression}` : active ? `${active.condition_id || ''} · ${active.expression || active.id} · ${active.direction || ''}` :
-    (state.runStatus === 'completed' ? '測試生成完成' : state.runStatus === 'running' ? '分析與生成測試中' : '等待開始生成測試');
+    (state.runStatus === 'completed' ? '測試生成完成' : '');
 
   let subStatus = '';
   if (state.llmAttempt) {
@@ -180,8 +304,15 @@ function renderVizState(state) {
       GATE_EXHAUSTED:'已放棄此缺口（GATE_EXHAUSTED）'}[state.retryReason] || state.retryReason;
     subStatus = label;
   }
-  $('viz-current-sub').textContent = state.stage === 'instrumentation' ? `觀測點 ${state.instrumented} / ${state.instrumentationTotal || '?'}` :
-    subStatus ? `Iteration ${state.iteration} ・ ${subStatus}` : `Iteration ${state.iteration}`;
+  // 觀測點數量不放矩陣標題列（統計一律靠右），改接在「測試對象」紅字提示後面
+  $('viz-probe-count').textContent = '';
+  if (state.stage === 'instrumentation' && state.instrumentationTotal) {
+    subStatus = `插入條件觀測點 ${state.instrumented} / ${state.instrumentationTotal}`;
+  }
+  // 矩陣標題旁只留輪數；當下的步驟細節（LLM 第幾次嘗試…）顯示在「測試對象」右邊的紅字提示
+  $('viz-current-sub').textContent = state.stage === 'instrumentation' ? '' : `第 ${state.iteration} 輪`;
+  vizStepDetail = subStatus;
+  updateCellHint();
   $('viz-raw-coverage').textContent = `${Math.round(state.rawCoverage * 1000) / 10}%`;
   $('viz-feasible-coverage').textContent = `${Math.round(state.feasibleCoverage * 1000) / 10}%`;
   renderVizMatrix(state);
@@ -195,13 +326,34 @@ function renderVizState(state) {
     refreshLockedCodeEditor();
   }
   updateActiveProbeHighlight(state.loopB.touchedConditionIds);
+  updateMutantTint(state);
   updateLiveFocusHighlight(computeLiveFocusConditionId(state));
   renderLoopBPanel(state.loopB);
 
+  // 進度條落在哪個階段就顯示哪一頁：往前進到變異階段換到變異回饋，往回拖回生成階段換回生成頁
   if (state.loopB.started && currentStep === 4) {
     goToStep(4.5);
+  } else if (!state.loopB.started && currentStep === 4.5) {
+    goToStep(4);
   }
   renderReplayControls();
+}
+
+// 處理變異時細胞換一個底色（每個變異固定一色，重播、拖動都一樣；相鄰的變異不會同色）
+var MUTANT_COLORS = ['#f2d6bb', '#ece0b4', '#d3e3bf', '#bfdfd2', '#bcd9e3', '#c6cfea', '#d8cbe6'];
+function runningMutant(state) {
+  const lb = state?.loopB;
+  const m = lb?.activeMutantId ? lb.mutants[lb.activeMutantId] : null;
+  return m && m.status === 'running' ? m : null;
+}
+function updateMutantTint(state) {
+  const field = $('cell-field');
+  const m = runningMutant(state);
+  field.classList.toggle('has-mutant', !!m);
+  if (!m) return;
+  const offset = Math.floor(cellSeed(selectedFunctionName() || 'f')() * MUTANT_COLORS.length);
+  const idx = Math.max(0, state.loopB.order.indexOf(m.mutant_id));
+  field.style.setProperty('--mutant-color', MUTANT_COLORS[(offset + idx) % MUTANT_COLORS.length]);
 }
 
 function renderVizMatrix(state) {
@@ -213,9 +365,9 @@ function renderVizMatrix(state) {
     groups[cid][o.direction] = o;
   });
   const rows = Object.entries(groups);
-  if (!rows.length) { matrix.innerHTML='<div class="viz-empty" style="grid-column:1/-1">分析完成後顯示 obligations</div>'; return; }
+  if (!rows.length) { matrix.innerHTML='<div class="matrix-empty">分析完成後顯示條件</div>'; return; }
   const cell = (o) => o ? `<div class="viz-obligation ${escapeHtml(o.status || 'pending')}" title="${escapeHtml(o.status || 'pending')}">${o.status === 'covered' ? '✓' : o.status === 'infeasible' ? '—' : o.status === 'gate_exhausted' ? '✕' : o.status === 'active' ? '●' : o.status === 'pending' ? '○' : '!'}</div>` : '<div class="viz-obligation pending">○</div>';
-  matrix.innerHTML = '<div class="viz-matrix-head">Condition</div><div class="viz-matrix-head">T→F</div><div class="viz-matrix-head">F→T</div>' +
+  matrix.innerHTML = `<div class="viz-matrix-head">Condition</div><div class="viz-matrix-head">${flipLabelHtml('T2F', true)}</div><div class="viz-matrix-head">${flipLabelHtml('F2T', true)}</div>` +
     rows.map(([cid,g]) => `<div class="viz-condition" title="${escapeHtml(g.expression)}">${escapeHtml(cid)} · ${escapeHtml(g.expression)}</div>${cell(g.T2F)}${cell(g.F2T)}`).join('');
 }
 
@@ -224,9 +376,12 @@ function renderReplayControls() {
   $('replay-timeline').max = Math.max(0, total - 1);
   $('replay-timeline').value = Math.max(0, vizReplay.cursor);
   $('replay-position').textContent = `事件 ${Math.max(0, vizReplay.cursor + 1)} / ${total}`;
-  $('replay-play').textContent = vizReplay.playing ? 'Ⅱ' : '▶';
-  $('viz-mode-label').textContent = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成過程' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
+  $('replay-play').textContent = vizReplay.playing ? ' ▌▌' : '▶';
+  const modeLabel = vizReplay.mode === 'live' ? '即時執行' : vizReplay.mode === 'evidence' ? '覆蓋形成中...' : vizReplay.mode === 'replay' ? '歷史重播' : '等待執行';
+  $('viz-mode-label').textContent = modeLabel;
+  $('loopb-mode-label').textContent = modeLabel; // 變異回饋也顯示目前是即時還是歷史重播
   $('viz-live-dot').classList.toggle('live', vizReplay.mode === 'live');
+  $('loopb-live-dot').classList.toggle('live', vizReplay.mode === 'live');
   $('replay-live').classList.toggle('hidden', vizReplay.mode !== 'live' || vizReplay.followLive);
   $('replay-stop').classList.toggle('hidden', vizReplay.mode !== 'live');
 }
@@ -262,7 +417,7 @@ function playVizReplay() {
       return;
     }
     vizReplay.playing=true;
-    vizReplay.timer=setTimeout(tick, 650 / vizReplay.speed);
+    vizReplay.timer=setTimeout(tick, vizEventHold(vizReplay.events[vizReplay.cursor], 650) / vizReplay.speed);
     renderReplayControls();
   };
   tick();
@@ -290,8 +445,30 @@ function liveVizDelay(event) {
     coverage_updated:420, run_completed:350,
   };
   const backlog = vizReplay.events.length - vizReplay.cursor - 1;
-  const base = delays[event?.type] || 220;
+  const base = vizEventHold(event, delays[event?.type] || 220);
   return Math.max(backlog > 24 ? 70 : 120, base / vizReplay.speed);
+}
+
+// 變異回饋的事件停留時間：點名要快；候選兔子要等牠跳完路線；被狙擊、殺死要留時間演完
+function vizEventHold(event, base) {
+  const p = event?.payload || {};
+  switch (event?.type) {
+    case 'mutant_selected': return Math.max(base, 800);
+    case 'mutant_resolved': return Math.max(base, 700);
+    case 'mutant_skipped': return Math.max(base, p.reason === 'BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT' ? 1000 : 500);
+    case 'mutation_candidate_evaluated':
+      if (['DUPLICATE', 'INVALID_INPUT', 'UNKNOWN'].includes(p.gap_classification)) return base;
+      return Math.max(base, p.accepted_to_suite ? 1000 : 1700);
+    case 'test_executed': {
+      if (!p.mutant_id) return base;
+      const tid = String(p.test_id || '');
+      if (!tid.startsWith('C')) return 240;
+      const n = Array.isArray(p.conditions) && p.conditions.length ? p.conditions.length
+        : testConditionIds({ lines:p.executed_lines || [], conds:null }).length;
+      return Math.max(base, bunAnimDuration('in') + 420 + 230 * n); // 先演入場，再沿路線走
+    }
+    default: return base;
+  }
 }
 
 function scheduleLiveVizDrain() {
@@ -349,27 +526,53 @@ function synthesizeVizEvents(raw) {
   return events.map((e,i)=>({...e,sequence:i+1,schema_version:1}));
 }
 
+// executed_lines 只有行號：條件寫成多行時只會記到第一行，看不出實際經過哪些條件。
+// 結果裡的 probe_records 記錄每個測試案例求值了哪些條件、各是 True 還是 False，補到對應的 test_executed 事件上
+function probeRecordsByTest(raw) {
+  const condsByTest = new Map();
+  (raw?.probe_records || []).forEach((r) => {
+    if (!r || !r.test_id || !r.cond_id) return;
+    if (!condsByTest.has(r.test_id)) condsByTest.set(r.test_id, []);
+    const list = condsByTest.get(r.test_id);
+    if (!list.some((c) => c.condition_id === r.cond_id)) list.push({ condition_id:r.cond_id, value:!!r.value, decision:r.decision });
+  });
+  return condsByTest;
+}
+function attachProbeRecords(events, raw) {
+  const condsByTest = probeRecordsByTest(raw);
+  if (!condsByTest.size) return;
+  events.forEach((e) => {
+    const p = e.payload || {};
+    if (e.type === 'test_executed' && !p.conditions && condsByTest.has(p.test_id)) e.payload = { ...p, conditions:condsByTest.get(p.test_id) };
+  });
+}
+
 function visualizationEventsForResult(raw) {
   const stored=raw.visualization_events || [];
   if (!stored.length) return synthesizeVizEvents(raw);
-  return stored.map((event,index)=>({
-    schema_version:1,
-    sequence:event.sequence || index+1,
-    type:event.event_type || event.type,
-    layer:event.layer,
-    stage:event.stage,
-    iteration:event.payload?.iteration ?? event.iteration ?? undefined,
-    payload:event.payload || {},
-  }));
+  const condsByTest = probeRecordsByTest(raw);
+  return stored.map((event,index)=>{
+    const type = event.event_type || event.type;
+    let payload = event.payload || {};
+    if (type === 'test_executed' && !payload.conditions && condsByTest.has(payload.test_id)) {
+      payload = { ...payload, conditions:condsByTest.get(payload.test_id) };
+    }
+    return {
+      schema_version:1,
+      sequence:event.sequence || index+1,
+      type,
+      layer:event.layer,
+      stage:event.stage,
+      iteration:payload.iteration ?? event.iteration ?? undefined,
+      payload,
+    };
+  });
 }
 
 const vizSidebar = $('test-viz-sidebar');
 $('step-progress').prepend(vizSidebar);
 $('btn-collapse-viz').remove();
 const vizCancel = $('btn-cancel');
-vizCancel.className = 'btn btn-ghost viz-cancel';
-vizCancel.textContent = '×';
-vizCancel.title = '取消並返回上一步';
 vizSidebar.querySelector('.viz-header').appendChild(vizCancel);
 $('replay-restart').onclick=()=>seekVizReplay(-1);
 $('replay-previous').onclick=()=>seekVizReplay(vizReplay.cursor-1);
@@ -412,6 +615,7 @@ function saveRequirementDraft() {
 
 function restoreRequirementDraft() {
   const draft = loadRequirementDrafts()[requirementDraftKey()] || { text: '' };
+  dropRequirementPreview();
   $('domain-context').value = draft.text || '';
   parsedRequirements = draft.item_format_version === 3 ? (draft.requirements || []) : [];
   requirementAmbiguities = draft.item_format_version === 3 ? (draft.ambiguities || []) : [];
@@ -420,6 +624,27 @@ function restoreRequirementDraft() {
 
 const REQ_CATEGORY_LABELS = { input: '輸入', behavior: '行為', boundary: '邊界' };
 
+// 行為需求的「條件 → 預期結果」，規格判斷就是用這兩樣比對程式輸出
+function fmtSpecValue(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'boolean') return v ? 'True' : 'False';
+  if (typeof v === 'string') return JSON.stringify(v);
+  if (Array.isArray(v)) return v.map(fmtSpecValue).join(' / ');
+  return String(v);
+}
+function requirementRuleHtml(req) {
+  if (req.category !== 'behavior') return '';
+  if (req.logic_error) {
+    return `<div class="req-rule is-error">條件式無法使用：${escapeHtml(req.logic_error)}</div>`;
+  }
+  const when = req.is_otherwise ? '其他情況' : (req.condition || '');
+  if (!when) return '';
+  const then = req.expected === null || req.expected === undefined
+    ? '<span class="req-rule-missing">未寫明結果</span>'
+    : `<code>${escapeHtml(fmtSpecValue(req.expected))}</code>`;
+  return `<div class="req-rule"><code>${escapeHtml(when)}</code> → ${then}</div>`;
+}
+
 function buildRequirementRows(requirements) {
   return requirements.map((req) => {
     const categoryLabel = REQ_CATEGORY_LABELS[req.category] || req.category;
@@ -427,24 +652,24 @@ function buildRequirementRows(requirements) {
     return (
       `<tr><td><span class="req-category-badge ${escapeHtml(req.category || '')}">${escapeHtml(categoryLabel)}</span></td>` +
       `<td class="req-statement" title="${escapeHtml('原文：' + (req.source_quote || ''))}">` +
-        `<span class="req-statement-id">${escapeHtml(req.id)}</span>${escapeHtml(req.statement)}</td>` +
+        `<span class="req-statement-id">${escapeHtml(req.id)}</span>${escapeHtml(req.statement)}` +
+        requirementRuleHtml(req) + `</td>` +
       `<td class="req-params">${params || '—'}</td></tr>`
     );
   }).join('');
 }
 
-function renderParsedRequirements() {
+function renderParsedRequirements({ fromInput = false } = {}) {
+  // 不是使用者打字觸發的（載入、清空、解析完成）：以目前文字當作「已解析」的基準
+  if (!fromInput) reqParsedText = parsedRequirements.length ? $('domain-context').value.trim() : null;
+  reqError = null;
+  renderReqStatus();
   const hasContent = parsedRequirements.length > 0 || requirementAmbiguities.length > 0 ||
     Boolean($('domain-context').value.trim());
   updateNotebookCounts();
 
-  // 步驟二的摘要可以直接點開筆記本的需求頁
-  const stepHint = $('requirement-summary-hint');
-  stepHint.classList.toggle('hidden', parsedRequirements.length === 0);
-  stepHint.classList.add('notebook-link');
-  stepHint.textContent = parsedRequirements.length
-    ? `已解析 ${parsedRequirements.length} 條需求，點這裡查看 →` : '';
-  stepHint.onclick = () => openNotebook('requirements');
+  // 解析結果的摘要改由兔兔的對話框說明（見 renderReqStatus）
+  $('requirement-summary-hint').classList.add('hidden');
 
   $('requirements-empty-hint').classList.toggle('hidden', hasContent);
   $('requirements-used-in').classList.add('hidden');
@@ -481,6 +706,75 @@ function closeNotebook() {
   notebookOpen = false;
   renderNotebook();
 }
+function versionLetter(index) {
+  let name = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + (n - 1) % 26) + name;
+  }
+  return name;
+}
+
+function updateNotebookTitle() {
+  const code = notebookPage === 'versions';
+  $('versions-timeline').hidden = !code;
+  $('requirements-version-picker').hidden = code;
+  const picker = $(code ? 'versions-timeline' : 'requirements-version-picker');
+  const label = picker.selectedOptions[0]?.dataset.versionLabel;
+  $('notebook-title').textContent = (code ? '版本歷程' : '需求歷程') + (label ? '．' + label : '');
+  updateVersionRevertButton();
+}
+
+// 版本歷程「回退到這個版本」：把選取版本的程式碼放回編輯區。會蓋掉編輯區內容，
+// 所以第一下只進入確認狀態，3 秒內再按一次才執行
+var versionRevertTimer = null;
+function updateVersionRevertButton() {
+  const btn = $('btn-version-revert');
+  const idx = typeof selectedVersionIdx === 'number' ? selectedVersionIdx : null;
+  const version = idx != null && typeof currentEnvVersions !== 'undefined' ? currentEnvVersions[idx] : null;
+  btn.hidden = notebookPage !== 'versions' || !version;
+  btn.disabled = currentStep === 4 || currentStep === 4.5;
+  btn.classList.remove('is-confirm');
+  clearTimeout(versionRevertTimer);
+  const label = version ? versionLetter(idx) : '';
+  btn.dataset.label = label;
+  btn.title = btn.disabled ? '測試執行中，不能回退' : `回退到版本 ${label}（程式碼放回編輯區）`;
+  btn.setAttribute('aria-label', btn.title);
+}
+
+async function revertToSelectedVersion() {
+  const btn = $('btn-version-revert');
+  const idx = selectedVersionIdx;
+  const version = currentEnvVersions[idx];
+  if (!version || btn.disabled) return;
+  if (!btn.classList.contains('is-confirm')) {
+    btn.classList.add('is-confirm');
+    btn.title = `再按一次：編輯區換成版本 ${btn.dataset.label}（尚未儲存的修改會消失）`;
+    btn.setAttribute('aria-label', btn.title);
+    clearTimeout(versionRevertTimer);
+    versionRevertTimer = setTimeout(updateVersionRevertButton, 3000);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/versions/${version.id}`));
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || '讀取版本失敗');
+    const unchanged = data.source_code === $('source-code').value;
+    if (!unchanged) {
+      setSourceCode(data.source_code);
+      // 已鎖定函式的話跟著換成這個版本的程式碼；函式不存在時 syncLockWithEditor 會清掉選擇並提示
+      if (lockedSourceCode) await syncLockWithEditor();
+    }
+    if (lockedSourceCode || !unchanged) setCodeAnalyzeStatus(unchanged ? `編輯區已經是版本 ${btn.dataset.label}` : `已回退到版本 ${btn.dataset.label}，儲存後會成為新的一版`);
+    if (versionCompareMode === 'current') showVersionDiff(idx);
+  } catch (err) {
+    setCodeAnalyzeStatus(`回退失敗：${err.message}`, 'error');
+  } finally {
+    updateVersionRevertButton();
+  }
+}
+$('btn-version-revert').onclick = revertToSelectedVersion;
+
 function renderNotebook() {
   const sheet = $('notebook-sheet');
   const head = document.querySelector('.test-screen-code .code-panel-header');
@@ -491,7 +785,7 @@ function renderNotebook() {
   sheet.setAttribute('aria-hidden', String(!notebookOpen));
   $('btn-notebook').setAttribute('aria-expanded', String(notebookOpen));
   $('btn-notebook').classList.toggle('active', notebookOpen);
-  $('notebook-title').textContent = notebookPage === 'versions' ? '版本歷程' : '需求';
+  updateNotebookTitle();
   $('code-pane-requirements').classList.toggle('hidden', notebookPage !== 'requirements');
   $('code-pane-versions').classList.toggle('hidden', notebookPage !== 'versions');
   document.querySelectorAll('.notebook-bookmark').forEach((b) => {
@@ -541,7 +835,12 @@ function peekNotebook(page, message) {
   }, 2800);
 }
 
-$('btn-notebook').onclick = () => (notebookOpen ? closeNotebook() : openNotebook());
+// 三頁都能按：不在程式碼頁時先切過去再打開（面板在程式碼區）
+$('btn-notebook').onclick = () => {
+  const onCode = $('test-layout').dataset.focus === 'code';
+  if (!onCode) { setTestScreenFocus('code'); if (!notebookOpen) openNotebook(); return; }
+  if (notebookOpen) closeNotebook(); else openNotebook();
+};
 $('btn-notebook-close').onclick = closeNotebook;
 $('notebook-peek').onclick = () => openNotebook();
 document.querySelectorAll('.notebook-bookmark').forEach((b) => {
@@ -555,54 +854,163 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && notebookOpen) closeNotebook();
 });
 
+// 需求版本：下拉清單只列真正存下來的版本（最新在上），外加最上面的「＋ 新增」。
+// ‧ 選最新版本或「新增」：描述欄是可編輯的工作內容，儲存時若內容有變就成為新的一版
+// ‧ 選較舊的版本：唯讀預覽，按「還原成這個版本」才套用；選回原本的項目則恢復工作內容
+// ‧ 工作內容有未儲存的修改時，切到另一個可編輯項目要先確認，避免默默丟掉
+const REQ_NEW = '__new__';
+let reqPreview = null;       // { currentText, data }：預覽舊版本時暫存工作內容
+let reqWorkingSel = REQ_NEW; // 工作內容對應的項目：REQ_NEW 或最新版本的 id
+let reqShownSel = REQ_NEW;   // 下拉選單目前實際顯示的項目（取消切換時要選回去）
+let reqLatestId = null;
+let reqLatestText = '';
+let reqPendingSwitch = null;
+
+function reqIsDirty() {
+  const base = reqWorkingSel === REQ_NEW ? '' : reqLatestText;
+  return currentRequirementText().trim() !== base.trim();
+}
+
+function syncReqPickerLabels() {
+  const picker = $('requirements-version-picker');
+  const newOpt = picker.querySelector(`option[value="${REQ_NEW}"]`);
+  if (newOpt) {
+    newOpt.textContent = !reqLatestId ? '尚未儲存'
+      : reqWorkingSel === REQ_NEW ? '新內容（未儲存）' : '＋ 新增';
+  }
+  const latestOpt = reqLatestId && picker.querySelector(`option[value="${reqLatestId}"]`);
+  if (latestOpt) {
+    const edited = reqWorkingSel === reqLatestId && reqIsDirty();
+    latestOpt.textContent = `${latestOpt.dataset.versionLabel} · ${latestOpt.dataset.time}（最新${edited ? '・已修改' : ''}）`;
+  }
+  updateNotebookTitle();
+}
+
+function resetRequirementPicker() {
+  dropRequirementPreview();
+  reqLatestId = null;
+  reqLatestText = '';
+  reqWorkingSel = REQ_NEW;
+  reqShownSel = REQ_NEW;
+  reqPendingSwitch = null;
+  const picker = $('requirements-version-picker');
+  picker.innerHTML = `<option value="${REQ_NEW}"></option>`;
+  picker.disabled = true;
+  picker.value = REQ_NEW;
+  syncReqPickerLabels();
+}
+
 async function refreshRequirementVersionsPicker(envId) {
   const picker = $('requirements-version-picker');
-  const aiPicker = $('requirement-ai-history-picker');
+  resetRequirementPicker();
   try {
     const resp = await fetch(appUrl(`/api/environments/${envId}/requirement-versions`));
     const versions = await resp.json();
     if (!resp.ok) throw new Error(versions.detail || '載入需求版本失敗');
-    picker.innerHTML = '';
-    const latestOpt = document.createElement('option');
-    latestOpt.value = '';
-    latestOpt.textContent = '目前';
-    picker.appendChild(latestOpt);
-    versions.slice().reverse().forEach((v) => {
+    versions.slice().reverse().forEach((v, i) => {
       const opt = document.createElement('option');
       opt.value = v.id;
-      opt.textContent = fmtTime(v.created_at);
+      opt.dataset.time = fmtTime(v.created_at);
+      opt.dataset.versionLabel = versionLetter(versions.length - 1 - i);
+      opt.textContent = opt.dataset.versionLabel + ' · ' + opt.dataset.time;
+      if (i === 0) reqLatestId = v.id;
       picker.appendChild(opt);
     });
-    picker.value = '';
-    aiPicker.innerHTML = '<option value="">歷史需求…</option>';
-    versions.slice().reverse().forEach((v) => {
-      const opt = document.createElement('option');
-      opt.value = v.id;
-      opt.textContent = fmtTime(v.created_at);
-      aiPicker.appendChild(opt);
-    });
-    aiPicker.disabled = versions.length === 0;
-    aiPicker.value = '';
+    if (reqLatestId) {
+      const latestResp = await fetch(appUrl(`/api/environments/${envId}/requirement-versions/${reqLatestId}`));
+      const latest = await latestResp.json();
+      reqLatestText = latestResp.ok ? (latest.domain_context || '') : '';
+      reqWorkingSel = reqShownSel = reqLatestId;
+      picker.disabled = false;
+      picker.value = reqLatestId;
+    }
   } catch (err) {
-    picker.innerHTML = '<option value="">目前</option>';
-    aiPicker.innerHTML = '<option value="">歷史需求…</option>';
-    aiPicker.disabled = true;
+    resetRequirementPicker();
   }
+  syncReqPickerLabels();
 }
 
-async function onRequirementsVersionPicked() {
-  const picker = $('requirements-version-picker');
-  const rvId = picker.value;
-  if (!rvId) {
+// 存檔／送出用的需求文字：預覽舊版本時描述欄顯示的是舊內容，要取預覽前的原文
+function currentRequirementText() {
+  return reqPreview ? reqPreview.currentText : $('domain-context').value;
+}
+// 外部要改寫描述欄（開環境、清空、還原草稿）：直接結束預覽，不把舊內容寫回去
+function dropRequirementPreview() {
+  reqPreview = null;
+  exitRequirementPreview();
+}
+
+function exitRequirementPreview() {
+  const area = $('domain-context');
+  if (reqPreview) area.value = reqPreview.currentText;
+  reqPreview = null;
+  area.readOnly = false;
+  $('code-pane-requirements').classList.remove('is-previewing');
+  $('btn-req-restore').hidden = true;
+  reqShownSel = reqWorkingSel;
+  $('requirements-version-picker').value = reqWorkingSel;
+  updateNotebookTitle();
+}
+
+// 把某個版本的內容（或空白）放進可編輯的工作內容
+function loadRequirementWorkingCopy(data) {
+  dropRequirementPreview();
+  if (!analyzeResult || !lockedSourceCode || !data) {
+    $('domain-context').value = data?.domain_context || '';
+    parsedRequirements = data?.requirements || [];
+    requirementAmbiguities = [];
     renderParsedRequirements();
-    return;
+  } else {
+    applyEnvironmentConfigToParamTable({
+      domain_context: data.domain_context || '',
+      parsed_requirements: data.requirements || [],
+      domain_types: data.domain_types || {},
+      domain_bounds: data.domain_bounds || {},
+    });
   }
+  saveRequirementDraft();
+}
+
+async function fetchRequirementVersion(rvId) {
+  const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`));
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.detail || '載入失敗');
+  return data;
+}
+
+async function switchRequirementWorkingCopy(target) {
+  reqPendingSwitch = null;
+  try {
+    const data = target === REQ_NEW ? null : await fetchRequirementVersion(target);
+    reqWorkingSel = target;
+    loadRequirementWorkingCopy(data);
+    if (target === REQ_NEW) {
+      $('domain-context').focus();
+      setReqStatus('寫下新的需求，儲存後會成為新的一版。', { actions: ['btn-req-template'] });
+    }
+  } catch (err) {
+    $('requirements-version-picker').value = reqShownSel;
+    setReqStatus(`載入失敗：${err.message}`, { mood: 'error' });
+  }
+  syncReqPickerLabels();
+}
+
+async function previewRequirementVersion(rvId) {
   $('requirements-used-in').textContent = '載入中…';
   $('requirements-used-in').classList.remove('hidden');
   try {
-    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`));
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || '載入失敗');
+    const data = await fetchRequirementVersion(rvId);
+    if ($('requirements-version-picker').value !== rvId) return; // 載入期間又換了選項
+    const area = $('domain-context');
+    if (!reqPreview) reqPreview = { currentText: area.value };
+    reqPreview.data = data;
+    reqShownSel = rvId;
+    updateNotebookTitle();
+    area.value = data.domain_context || '';
+    area.readOnly = true;
+    $('code-pane-requirements').classList.add('is-previewing');
+    $('btn-req-restore').hidden = false;
+    setReqStatus('正在檢視舊版本（唯讀）。');
     $('requirements-empty-hint').classList.add('hidden');
     $('requirement-ambiguities-tab').classList.add('hidden');
     const table = $('requirements-table');
@@ -616,31 +1024,45 @@ async function onRequirementsVersionPicked() {
     $('requirements-used-in').textContent = `載入失敗：${err.message}`;
   }
 }
-$('requirements-version-picker').addEventListener('change', onRequirementsVersionPicked);
 
-$('requirement-ai-history-picker').addEventListener('change', async () => {
-  const picker = $('requirement-ai-history-picker');
-  const rvId = picker.value;
-  if (!rvId || !currentEnvId) return;
-  const errEl = $('suggest-params-error');
-  errEl.classList.add('hidden');
-  try {
-    const resp = await fetch(appUrl(`/api/environments/${currentEnvId}/requirement-versions/${rvId}`));
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || '載入歷史需求失敗');
-    applyEnvironmentConfigToParamTable({
-      domain_context:data.domain_context || '',
-      parsed_requirements:data.requirements || [],
-      domain_types:data.domain_types || {},
-      domain_bounds:data.domain_bounds || {},
-    });
-    $('requirements-version-picker').value = rvId;
-    await onRequirementsVersionPicked();
-    saveRequirementDraft();
-  } catch (err) {
-    errEl.textContent = err.message;
-    errEl.classList.remove('hidden');
+$('requirements-version-picker').addEventListener('change', async () => {
+  const picker = $('requirements-version-picker');
+  const target = picker.value;
+  reqPendingSwitch = null;
+  if (target === reqWorkingSel) {
+    exitRequirementPreview();
+    renderParsedRequirements({ fromInput: true });
+    return;
   }
+  if (target !== REQ_NEW && target !== reqLatestId) {
+    await previewRequirementVersion(target);
+    return;
+  }
+  // 換到另一個可編輯項目（新增 ↔ 最新）：有未儲存的修改要先確認
+  if (reqIsDirty()) {
+    picker.value = reqShownSel;
+    reqPendingSwitch = target;
+    setReqStatus('切換會捨棄還沒儲存的需求修改。', { actions: ['btn-req-discard'], mood: 'error' });
+    return;
+  }
+  await switchRequirementWorkingCopy(target);
+});
+
+$('btn-req-discard').addEventListener('click', () => {
+  if (!reqPendingSwitch) return;
+  const target = reqPendingSwitch;
+  $('requirements-version-picker').value = target;
+  switchRequirementWorkingCopy(target);
+});
+
+$('btn-req-restore').addEventListener('click', () => {
+  if (!reqPreview?.data) return;
+  const data = reqPreview.data;
+  // 還原 = 以舊版本的內容當作新的工作內容，儲存後成為新的一版
+  reqWorkingSel = REQ_NEW;
+  loadRequirementWorkingCopy(data);
+  syncReqPickerLabels();
+  setReqStatus('已還原成選取的版本，輸入範圍也一併換回；儲存後會成為新的一版。', { mood: 'done' });
 });
 
 function show(id) { $(id).classList.remove('hidden'); }
@@ -859,6 +1281,7 @@ function renderFuncSlots() {
     onPick: (r) => lockFunctionFromSlot(r.name),
   });
   positionFuncSlots();
+  renderTargetList();
 }
 
 // 共用：程式碼上畫虛線框（可蓋範圍），行號欄的 def 那一行放一個玻片標記：
@@ -916,22 +1339,99 @@ function positionSlotsIn(slotLayer, gutterLayer, highlightEl, scrollEl) {
   });
 }
 
+// 重新鎖定同一個函式（例如掀開改過程式碼再蓋回去）時，保留使用者填好的輸入範圍與需求；
+// 換成別的函式才重新開始
+// 每個函式各自填好的輸入範圍（以函式名稱為鍵）；換環境、開新程式時清空
+var paramStateByFunction = {};
+function captureConfigState() {
+  // 另外記下每列欄位的原始內容：只填了最小值或最大值的列，collectParamState 不會收進去
+  const cells = {};
+  document.querySelectorAll('#param-table tbody tr').forEach((row) => {
+    const name = row.querySelector('.param-type')?.dataset.param;
+    if (!name) return;
+    cells[name] = {
+      min: row.querySelector('.param-min')?.value,
+      max: row.querySelector('.param-max')?.value,
+      restrict: row.querySelector('.param-bool-restrict')?.value,
+    };
+  });
+  return {
+    params: collectParamState(),
+    cells,
+    reqText: currentRequirementText(),
+    requirements: parsedRequirements,
+    ambiguities: requirementAmbiguities,
+  };
+}
+function restoreConfigState(saved) {
+  const fn = analyzeResult.functions[selectedFuncIdx];
+  const freeVars = new Set(fn.free_vars || []);
+  const types = {};
+  Object.entries(fn.param_types).forEach(([name, typ]) => { types[name] = saved.params.domain_types[name] || typ; });
+  Object.entries(saved.params.domain_types).forEach(([name, typ]) => { if (freeVars.has(name)) types[name] = typ; });
+  const bounds = {};
+  Object.keys(types).forEach((name) => { if (saved.params.domain_bounds[name]) bounds[name] = saved.params.domain_bounds[name]; });
+  applyEnvironmentConfigToParamTable({
+    domain_context: saved.reqText,
+    parsed_requirements: saved.requirements,
+    domain_types: types,
+    domain_bounds: bounds,
+  });
+  requirementAmbiguities = saved.ambiguities;
+  renderParsedRequirements();
+  document.querySelectorAll('#param-table tbody tr').forEach((row) => {
+    const name = row.querySelector('.param-type')?.dataset.param;
+    const cell = name && saved.cells[name];
+    if (!cell) return;
+    const min = row.querySelector('.param-min');
+    const max = row.querySelector('.param-max');
+    const restrict = row.querySelector('.param-bool-restrict');
+    if (min && cell.min !== undefined) min.value = cell.min;
+    if (max && cell.max !== undefined) max.value = cell.max;
+    if (restrict && cell.restrict !== undefined) restrict.value = cell.restrict;
+  });
+}
+
 async function lockFunctionFromSlot(funcName) {
-  if (currentStep === 4 || currentStep === 4.5) return; // 生成進行中不換對象
+  if (currentStep === 4 || currentStep === 4.5) return false; // 生成進行中不換對象
   const current = $('source-code').value;
   const fresh = draftAnalysis && draftAnalysis.source === current ? draftAnalysis : await runDraftAnalyze();
-  if (!fresh) return;
+  if (!fresh) return false;
   const idx = fresh.data.functions.findIndex((f) => f.name === funcName);
-  if (idx < 0) return;
+  if (idx < 0) return false;
+  const prevName = lockedSourceCode && analyzeResult ? analyzeResult.functions[selectedFuncIdx]?.name : null;
+  const keep = prevName === funcName ? captureConfigState() : null;
+  // 換到別的函式前，先記下目前這個函式填好的輸入範圍，換回來時還原
+  if (prevName && prevName !== funcName && paramStateByFunction) paramStateByFunction[prevName] = captureConfigState();
   analyzeResult = fresh.data;
   selectedFuncIdx = idx;
   lockCurrentSourceCode(current.trim());
   renderStep1FuncPicker();
   renderConfigStep();
+  if (keep) restoreConfigState(keep);
+  else if (paramStateByFunction?.[funcName]) {
+    // 只還原這個函式的範圍；需求描述是整個環境共用的，維持目前的內容
+    restoreConfigState({ ...paramStateByFunction[funcName],
+      reqText: currentRequirementText(), requirements: parsedRequirements, ambiguities: requirementAmbiguities });
+  }
   highlightLockedFunction(funcName);
   // 蓋上後進入「實驗設定」：右側箭頭即可前往，但不自動移動鏡頭，讓蓋玻片落下的動畫看得到
   currentStep = 2;
   renderStepper();
+  return true;
+}
+
+// 掀開後改過程式碼：鎖定內容要換成編輯區的最新版本，不能沿用掀開前的舊快照
+// （生成時存檔用的是編輯區的程式碼，鎖定畫面／參數若還是舊的，兩邊會對不上）。
+// 回傳 false 表示原本選的函式在新程式碼裡找不到了，選擇已被清除。
+async function syncLockWithEditor() {
+  if (!lockedSourceCode || !analyzeResult) return true;
+  if ($('source-code').value.trim() === lockedSourceCode) return true;
+  const name = analyzeResult.functions[selectedFuncIdx]?.name;
+  if (await lockFunctionFromSlot(name)) return true;
+  clearFunctionSelection();
+  setCodeAnalyzeStatus(`程式碼裡找不到函式 ${name}，請在行號旁重新選擇`, 'error');
+  return false;
 }
 
 // 已蓋上蓋玻片時，其他函式仍顯示虛線框，點「選擇」直接把蓋玻片換過去
@@ -1067,22 +1567,25 @@ function liftCoverSlip() {
   if (reduce || !playCoverSlip('is-lifting')) { switchCodeTab('edit'); return; }
   setTimeout(() => { if (codeTab === 'locked') switchCodeTab('edit'); }, 320);
 }
+function clearFunctionSelection() {
+  lockedSourceCode = null;
+  lockedHighlightRange = null;
+  $('func-highlight-locked').innerHTML = '';
+  $('func-slots-locked').innerHTML = ''; $('func-gutter-locked').innerHTML = '';
+  goToStep(1); // 回到製片：可編輯的原始碼，蓋玻片按鈕隱藏
+}
 function removeFunctionSelection() {
   if (currentStep === 4 || currentStep === 4.5) return; // 生成進行中不可移除
-  const done = () => {
-    lockedSourceCode = null;
-    lockedHighlightRange = null;
-    $('func-highlight-locked').innerHTML = '';
-    $('func-slots-locked').innerHTML = ''; $('func-gutter-locked').innerHTML = '';
-    goToStep(1); // 回到製片：可編輯的原始碼，蓋玻片按鈕隱藏
-  };
+  const done = clearFunctionSelection;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce || !playCoverSlip('is-lifting')) done();
   else setTimeout(done, 320);
 }
-$('btn-cover-toggle').onclick = () => {
-  if (codeTab === 'locked') liftCoverSlip();
-  else switchCodeTab('locked');
+$('btn-cover-toggle').onclick = async () => {
+  if (codeTab === 'locked') { liftCoverSlip(); return; }
+  const unchanged = $('source-code').value.trim() === lockedSourceCode;
+  if (!(await syncLockWithEditor())) return;
+  if (unchanged) switchCodeTab('locked'); // 有改過的話 lockFunctionFromSlot 已經蓋上了
 };
 
 document.querySelectorAll('#test-layout [data-test-screen]').forEach((screen) => {
@@ -1495,23 +1998,252 @@ function populateActiveLlmPicker() {
     $('active-llm-model').value = LLM_DEFAULT_MODELS[sel.value] || '';
   }
 }
+// 每家供應商各自記住上次選的模型：換回來時沿用，不會被別家的模型名稱蓋掉
+var llmLastModelByProvider = {};
+var llmAutoPickModel = false; // 換供應商後，等模型清單回來再自動挑一個這把金鑰能用的
 function commitActiveLlm() {
   if ($('active-llm-fields').classList.contains('hidden')) return;
   activeLlm = {
     provider: $('active-llm-provider').value,
     model: $('active-llm-model').value.trim(),
   };
+  if (activeLlm.model && llmLastModelByProvider) llmLastModelByProvider[activeLlm.provider] = activeLlm.model;
   saveActiveLlm();
   refreshLlmDisplays();
 }
 $('active-llm-provider').onchange = () => {
-  $('active-llm-model').value = LLM_DEFAULT_MODELS[$('active-llm-provider').value] || '';
+  const provider = $('active-llm-provider').value;
+  $('active-llm-model').value = llmLastModelByProvider[provider] || LLM_DEFAULT_MODELS[provider] || '';
+  llmAutoPickModel = true;
   commitActiveLlm();
+  renderModelOptions();
+  refreshModelOptions();
 };
-$('active-llm-model').addEventListener('input', commitActiveLlm);
+$('active-llm-model').addEventListener('input', () => {
+  llmAutoPickModel = false; // 使用者自己打的，不要替他換掉
+  commitActiveLlm();
+  renderModelOptions();
+});
+
+// ── 模型清單：向 AI 廠商查這把金鑰實際能用的模型，讓使用者用選的、不用記完整 ID ──
+// 走「測試連線」同一支 API（它本來就會呼叫各家的 /models）；查不到時保留自行輸入。
+const LLM_CUSTOM_MODEL = '__custom__';
+const llmModelCache = {}; // provider → string[]（只記成功查到的）
+const llmModelPending = {};
+
+async function loadProviderModels(provider, { force = false } = {}) {
+  if (!force && llmModelCache[provider]) return llmModelCache[provider];
+  if (llmModelPending[provider]) return llmModelPending[provider];
+  const creds = providerCreds[provider] || {};
+  if (provider !== 'ollama' && !creds.api_key) return null;
+  llmModelPending[provider] = (async () => {
+    try {
+      const resp = await fetch(appUrl('/api/test-llm-connection'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          api_key: creds.api_key || '',
+          base_url: providerCreds.ollama?.base_url || 'http://localhost:11434',
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.ok && Array.isArray(data.models) && data.models.length) {
+        llmModelCache[provider] = data.models;
+      }
+    } catch (err) {
+      // 查不到清單不影響使用：模型欄位維持自行輸入
+    } finally {
+      delete llmModelPending[provider];
+    }
+    return llmModelCache[provider] || null;
+  })();
+  return llmModelPending[provider];
+}
+
+function renderModelOptions() {
+  const provider = $('active-llm-provider').value;
+  const models = llmModelCache[provider];
+  const sel = $('active-llm-model-select');
+  const input = $('active-llm-model');
+  const model = input.value.trim();
+  const warn = $('llm-model-warning');
+  const warnIcon = $('llm-model-warn-icon');
+  if (!models) {
+    sel.hidden = true;
+    input.hidden = false;
+    warn.classList.add('hidden');
+    warnIcon.hidden = true;
+    return;
+  }
+  let known = models.includes(model);
+  // 剛換供應商、而預設／上次的模型不在這把金鑰的清單裡：自動改用清單裡的（優先預設模型，否則第一個）
+  if (!known && llmAutoPickModel && models.length) {
+    const preferred = models.includes(LLM_DEFAULT_MODELS[provider]) ? LLM_DEFAULT_MODELS[provider] : models[0];
+    input.value = preferred;
+    known = true;
+    commitActiveLlm();
+  }
+  if (models.length) llmAutoPickModel = false;
+  const pick = input.value.trim();
+  sel.innerHTML = models.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('') +
+    `<option value="${LLM_CUSTOM_MODEL}">其他（自行輸入）</option>`;
+  sel.hidden = false;
+  if (known) {
+    sel.value = pick;
+    input.hidden = true;
+  } else {
+    sel.value = LLM_CUSTOM_MODEL;
+    input.hidden = false;
+  }
+  // 查不到模型：模型右邊的警告符號，說明放在滑鼠提示（不再佔訊息列）
+  warn.classList.add('hidden');
+  warnIcon.hidden = known || !pick;
+  warnIcon.title = `這把金鑰查不到模型「${pick}」，請從清單選一個可用的模型`;
+  warnIcon.setAttribute('aria-label', warnIcon.title);
+}
+
+async function refreshModelOptions({ force = false } = {}) {
+  const provider = $('active-llm-provider').value;
+  if (!provider || $('active-llm-fields').classList.contains('hidden')) return;
+  await loadProviderModels(provider, { force });
+  if ($('active-llm-provider').value === provider) renderModelOptions();
+}
+
+// AI 供應商／模型選單改成「滾輪」：平常褐色的「› 文字 ‹」，點一下變主題紅並進入可滾動狀態，
+// 滾輪或方向鍵逐一切換選項；再點一下、點旁邊、Esc／Enter 結束。底下仍是原本的 <select>，
+// 切換時照常觸發 change，其他程式不用改
+function makeSelectWheel(sel, { label } = {}) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ctl-wheel';
+  btn.setAttribute('aria-label', sel.getAttribute('aria-label') || '選擇');
+  btn.innerHTML = '<span class="ctl-wheel-peek is-prev" aria-hidden="true"></span>'
+    + '<span class="ctl-wheel-arrow is-prev" title="上一個"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>'
+    + '<span class="ctl-wheel-text"></span>'
+    + '<span class="ctl-wheel-arrow is-next" title="下一個"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>'
+    + '<span class="ctl-wheel-peek is-next" aria-hidden="true"></span>';
+  sel.classList.add('wheel-native');
+  sel.after(btn);
+  // 前一格／後一格（循環、略過停用的選項）：作用中時顯示在上下兩側
+  const neighbor = (dir) => {
+    const opts = [...sel.options];
+    if (opts.length < 2) return '';
+    let i = sel.selectedIndex;
+    for (let n = 0; n < opts.length; n++) {
+      i = (i + dir + opts.length) % opts.length;
+      if (!opts[i].disabled) break;
+    }
+    return i === sel.selectedIndex ? '' : opts[i].textContent;
+  };
+  const sync = () => {
+    btn.querySelector('.ctl-wheel-text').textContent = (label && label()) || sel.selectedOptions[0]?.textContent || '';
+    btn.querySelector('.ctl-wheel-peek.is-prev').textContent = neighbor(-1);
+    btn.querySelector('.ctl-wheel-peek.is-next').textContent = neighbor(1);
+    btn.hidden = sel.hidden;
+    btn.disabled = sel.disabled;
+    btn.title = btn.querySelector('.ctl-wheel-text').textContent;
+  };
+  btn._sync = sync;
+  // 程式直接設定 value／selectedIndex 不會觸發事件，攔截這兩個屬性來同步顯示
+  const proto = HTMLSelectElement.prototype;
+  ['value', 'selectedIndex'].forEach((prop) => {
+    const d = Object.getOwnPropertyDescriptor(proto, prop);
+    Object.defineProperty(sel, prop, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); sync(); } });
+  });
+  new MutationObserver(sync).observe(sel, { childList: true, subtree: true, attributes: true, characterData: true });
+  sel.addEventListener('change', sync);
+  const setActive = (on) => { btn.classList.toggle('is-active', on); btn.setAttribute('aria-pressed', String(on)); };
+  const step = (dir) => {
+    const opts = [...sel.options];
+    let i = sel.selectedIndex;
+    for (let n = 0; n < opts.length; n++) {
+      i = (i + dir + opts.length) % opts.length;
+      if (!opts[i].disabled) break;
+    }
+    if (i === sel.selectedIndex) return;
+    sel.selectedIndex = i;
+    // 左右轉盤：文字朝滾動方向滑入
+    btn.classList.remove('slide-next', 'slide-prev');
+    void btn.offsetWidth;
+    btn.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  let lastWheel = 0;
+  btn.addEventListener('click', (e) => {
+    // 兩側箭頭＝選擇器：直接切到上／下一個（不切換作用狀態）；點中間才開關滾輪
+    const arrow = e.target.closest('.ctl-wheel-arrow');
+    if (arrow) { step(arrow.classList.contains('is-prev') ? -1 : 1); return; }
+    setActive(!btn.classList.contains('is-active'));
+  });
+  btn.addEventListener('blur', () => setActive(false));
+  btn.addEventListener('wheel', (e) => {
+    if (!btn.classList.contains('is-active')) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel < 110) return; // 一格一格切，不要一滑就跳很多個
+    lastWheel = now;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; // 觸控板左右滑也算
+    step(d > 0 ? 1 : -1);
+  }, { passive: false });
+  btn.addEventListener('keydown', (e) => {
+    if (!btn.classList.contains('is-active')) return;
+    if (['ArrowDown', 'ArrowRight'].includes(e.key)) { e.preventDefault(); step(1); }
+    else if (['ArrowUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); step(-1); }
+    else if (['Escape', 'Enter'].includes(e.key)) { e.preventDefault(); setActive(false); }
+  });
+  sync();
+  return btn;
+}
+makeSelectWheel($('active-llm-provider'));
+// 模型滾輪停在「其他（自行輸入）」時，顯示使用者打的模型名稱
+const modelWheel = makeSelectWheel($('active-llm-model-select'), {
+  label: () => ($('active-llm-model-select').value === LLM_CUSTOM_MODEL && $('active-llm-model').value.trim()) || '',
+});
+
+// 查不到模型的警告符號放進模型滾輪裡、右邊「‹」的左側
+modelWheel.insertBefore($('llm-model-warn-icon'), modelWheel.querySelectorAll('.ctl-wheel-arrow')[1]);
+
+// 選到「其他」：滾輪原地變成輸入框；打完（Enter／Esc／點旁邊）變回滾輪
+function startModelTyping() {
+  const input = $('active-llm-model');
+  document.querySelector('.ctl-run').classList.add('is-model-typing');
+  input.hidden = false;
+  input.focus();
+  input.select();
+}
+function endModelTyping() {
+  const run = document.querySelector('.ctl-run');
+  if (!run.classList.contains('is-model-typing')) return;
+  run.classList.remove('is-model-typing');
+  commitActiveLlm();
+  renderModelOptions(); // 打的剛好是清單裡的模型：滾輪直接停在那一格
+  modelWheel._sync();
+}
+$('active-llm-model').addEventListener('blur', endModelTyping);
+$('active-llm-model').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.currentTarget.blur(); }
+});
+$('active-llm-model').addEventListener('input', () => modelWheel._sync());
+
+$('active-llm-model-select').addEventListener('change', () => {
+  const value = $('active-llm-model-select').value;
+  if (value === LLM_CUSTOM_MODEL) {
+    startModelTyping();
+    return;
+  }
+  $('active-llm-model').value = value;
+  commitActiveLlm();
+  renderModelOptions();
+});
 ['settings-openai-key', 'settings-anthropic-key', 'settings-groq-key', 'settings-ollama-url'].forEach((id) => {
   $(id).addEventListener('input', populateActiveLlmPicker);
+  $(id).addEventListener('change', () => {
+    Object.keys(llmModelCache).forEach((p) => delete llmModelCache[p]);
+    refreshModelOptions({ force: true });
+  });
 });
+setTimeout(() => refreshModelOptions(), 0);
 
 // AI 生成區自己的廠商／模型選擇；使用者沒改過就跟著設定頁的「使用中」走，改了只影響 AI 生成
 let aiGenLlm = null;
@@ -1628,6 +2360,10 @@ async function testConnection(provider, apiKey, baseUrl, resultElId, btnEl) {
     const data = await resp.json();
     resultEl.textContent = data.message;
     resultEl.className = `terminal-provider-result ${data.ok ? 'is-success' : 'is-error'}`;
+    if (data.ok && Array.isArray(data.models) && data.models.length) {
+      llmModelCache[provider] = data.models;
+      if ($('active-llm-provider').value === provider) renderModelOptions();
+    }
   } catch (err) {
     resultEl.textContent = `測試失敗：${err.message}`;
     resultEl.className = 'terminal-provider-result is-error';
@@ -1787,16 +2523,53 @@ function goToTestHome() {
 }
 
 function renderStepper() {
+  // 步驟 1（選函式）已移到左側程式碼；控制台在步驟 1、2 都顯示，步驟 1 時是「尚未選擇」的狀態
+  const panelStep = currentStep === 1 ? 2 : currentStep;
   document.querySelectorAll('.step-dot').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.step) === currentStep);
+    el.classList.toggle('active', Number(el.dataset.step) === panelStep);
   });
+  // 生成中（4／4.5）控制台不換頁：測試對象框維持原尺寸、細胞拉近到滿版，生成資訊以半透明面板浮在上方；
+  // 結束（5）時拉遠回細胞群，結果看右邊的報告
+  const generating = panelStep === 4 || panelStep === 4.5;
+  const config = $('step-config');
+  if (generating && !config.classList.contains('is-generating')) {
+    config.style.setProperty('--gen-target-h', `${$('ctl-target').offsetHeight}px`);
+  }
   document.querySelectorAll('.step-panel-body').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.step) === currentStep);
+    const step = Number(el.dataset.step);
+    el.classList.toggle('active', el === config ? [2, 4, 4.5, 5].includes(panelStep) : step === panelStep && step !== 5);
   });
+  config.classList.toggle('is-generating', generating);
+  $('stepper').classList.toggle('is-generating', generating);
+  placeGenerationPanel();
+  const hasTarget = !!lockedSourceCode && !!analyzeResult;
+  config.classList.toggle('is-empty', !hasTarget);
+  document.querySelectorAll('#step-config .ctl-gated').forEach((el) => { el.inert = !hasTarget || generating; });
+  renderTargetList();
+  setCellFocus(generating);
+  if (typeof updateCellHint === 'function') updateCellHint();
+  renderReqStatus();
   $('shared-replay-controls').classList.toggle('hidden', currentStep !== 4 && currentStep !== 4.5);
   // 生成進行中：隱藏「選擇」虛線框與「移除選擇」，避免中途換掉測試對象
   $('code-pane-locked').classList.toggle('is-running', currentStep === 4 || currentStep === 4.5);
 }
+
+
+// 生成資訊（即時缺口矩陣）放在中間右邊那張卡片的位置（生成時取代「輸入範圍」）：
+// 量出卡片相對 #stepper 的位置與大小（換成百分比），生成面板蓋在同一塊上；版面縮放時跟著更新
+function placeGenerationPanel() {
+  const stepper = $('stepper');
+  if (!stepper.classList.contains('is-generating')) return;
+  const box = document.querySelector('#step-config .ctl-params').getBoundingClientRect();
+  const frame = stepper.getBoundingClientRect();
+  if (!box.width || !frame.width) return;
+  const pct = (v, total) => `${((v / total) * 100).toFixed(3)}%`;
+  stepper.style.setProperty('--gen-l', pct(box.left - frame.left, frame.width));
+  stepper.style.setProperty('--gen-t', pct(box.top - frame.top, frame.height));
+  stepper.style.setProperty('--gen-w', pct(box.width, frame.width));
+  stepper.style.setProperty('--gen-h', pct(box.height, frame.height));
+}
+new ResizeObserver(placeGenerationPanel).observe($('stepper'));
 
 function goToStep(n) {
   currentStep = n;
@@ -2757,9 +3530,988 @@ function boundsToBoolRestrict(bounds) {
   return 'any';
 }
 
+// 測試對象：程式碼裡每個函式是一顆漂浮的細胞。大小＝判斷條件數（沒有條件的是淡色空殼），
+// 被選中的是紅色；點一下＝選取（左邊鎖定範圍跟著換）。游標停在細胞上時鏡頭以它為中心拉近，
+// 顯示完整簽名、條件數和眼睛（跳到程式碼區並捲到 def 那一行）。背景跟著游標微微錯位。
+var EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var cellField = { cells: new Map(), zoomed: null, hoverTimer: null, w: 0, h: 0, raf: 0, pointer: null, sx: 0, sy: 0 };
+var CELL_COLORS = ['#efc9c4', '#f2d6bb', '#ece0b4', '#d3e3bf', '#bfdfd2', '#bcd9e3', '#c6cfea', '#d8cbe6', '#ebc8db'];
+var cellReduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+function cellSeed(name) {
+  let h = 2166136261;
+  for (const ch of name) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  let t = h >>> 0;
+  return () => {
+    t = (t + 0x6D2B79F5) | 0;
+    let r = Math.imul(t ^ (t >>> 15), t | 1);
+    r ^= r + Math.imul(r ^ (r >>> 7), r | 61);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function selectedFunctionName() {
+  return lockedSourceCode && analyzeResult ? analyzeResult.functions[selectedFuncIdx]?.name : null;
+}
+
+function createCell(name) {
+  const stage = $('step2-target-label');
+  let lines = stage.querySelector('svg.cell-lines');
+  if (!lines) {
+    lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    lines.setAttribute('class', 'cell-lines');
+    lines.setAttribute('aria-hidden', 'true');
+    stage.prepend(lines);
+  }
+  const rnd = cellSeed(name);
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'cell';
+  el.setAttribute('role', 'option');
+  // 每個函式固定一個顏色：明度高、飽和度略低的柔和色（依名稱決定，重新分析不會變色）
+  el.style.setProperty('--cell-color', CELL_COLORS[Math.floor(rnd() * CELL_COLORS.length)]);
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  line.setAttribute('class', 'cell-line');
+  lines.appendChild(line);
+  const tag = document.createElement('span');
+  tag.className = 'cell-tag';
+  stage.append(el, tag);
+  const c = { name, el, tag, line, fn: null, x: null, y: null, r: 0, dx: 0, dy: 0, ox: 0, oy: 0, depth: 0.6, rnd,
+    phase: rnd() * Math.PI * 2, speed: 0.35 + rnd() * 0.35 };
+  el.onclick = () => {
+    if (currentStep === 4 || currentStep === 4.5 || c.name === selectedFunctionName()) return;
+    lockFunctionFromSlot(c.name);
+  };
+  el.onfocus = () => zoomToCell(c);
+  el.onblur = (e) => { if (!$('cell-info').contains(e.relatedTarget)) scheduleCellZoomOut(); };
+  return c;
+}
+
+function renderTargetList() {
+  if (!cellField) return; // 載入初期 renderStepper 會先呼叫一次，此時細胞模組還沒初始化
+  const stage = $('step2-target-label');
+  const fns = draftAnalysis?.data.functions || analyzeResult?.functions || [];
+  const selected = selectedFunctionName();
+  stage.classList.toggle('is-running', currentStep === 4 || currentStep === 4.5);
+  $('ctl-target-empty').hidden = fns.length > 0;
+  const names = new Set(fns.map((f) => f.name));
+  for (const [name, c] of cellField.cells) {
+    if (names.has(name)) continue;
+    if (cellField.zoomed === c) cellZoomOut();
+    c.el.remove(); c.tag.remove(); c.line.remove();
+    cellField.cells.delete(name);
+  }
+  fns.forEach((f) => {
+    let c = cellField.cells.get(f.name);
+    if (!c) { c = createCell(f.name); cellField.cells.set(f.name, c); }
+    c.fn = f;
+    const conds = f.condition_count || 0;
+    const isSel = f.name === selected;
+    c.el.classList.toggle('is-shell', conds === 0);
+    c.el.classList.toggle('is-selected', isSel);
+    c.el.setAttribute('aria-selected', String(isSel));
+    c.el.setAttribute('aria-label', `${f.signature || f.name}，${conds ? `${conds} 個條件` : '沒有判斷條件'}`);
+    c.tag.textContent = f.name;
+    c.tag.classList.toggle('is-selected', isSel);
+  });
+  layoutCells();
+  if (cellField.zoomed) showCellInfo(cellField.zoomed);
+  if (!cellField.raf) cellField.raf = requestAnimationFrame(cellTick);
+}
+
+// 大小：面積跟（1＋條件數）成正比，總面積約佔視野的 15%，再夾在上下限之間；
+// 位置：依函式名稱固定的亂數起點，再把重疊的推開——重新分析時細胞不會亂跳
+function layoutCells() {
+  const field = $('cell-field');
+  const w = field.clientWidth;
+  const h = field.clientHeight;
+  if (!w || !h) return;
+  const list = [...cellField.cells.values()];
+  if (cellField.w && (cellField.w !== w || cellField.h !== h)) {
+    list.forEach((c) => { if (c.x !== null) { c.x *= w / cellField.w; c.y *= h / cellField.h; } });
+  }
+  cellField.w = w; cellField.h = h;
+  if (!list.length) return;
+  const weights = list.map((c) => Math.sqrt(1 + (c.fn?.condition_count || 0)));
+  const scale = Math.sqrt((0.15 * w * h) / (Math.PI * weights.reduce((a, b) => a + b * b, 0)));
+  const short = Math.min(w, h);
+  const rMax = short * 0.14;
+  const rMin = short * 0.032;
+  // 所有距離都以視野短邊的 1% 為單位（u），框變大變小時位移、間距、標籤位置一起縮放
+  const u = short / 100;
+  cellField.u = u;
+  list.forEach((c, i) => { c.r = Math.max(rMin, Math.min(rMax, scale * weights[i])); });
+  // 景深：越大的細胞看起來越近，跟游標的視差位移也越大
+  const rs = list.map((c) => c.r);
+  const lo = Math.min(...rs);
+  const span = Math.max(...rs) - lo || 1;
+  list.forEach((c) => { c.depth = 0.45 + 0.55 * ((c.r - lo) / span); });
+  const pad = 3 * u;
+  const clamp = (c) => {
+    c.x = Math.max(pad + c.r, Math.min(w - pad - c.r, c.x));
+    c.y = Math.max(pad + c.r + 3.5 * u, Math.min(h - pad - c.r, c.y));
+  };
+  list.forEach((c) => {
+    if (c.x === null) { c.x = c.rnd() * w; c.y = c.rnd() * h; }
+    clamp(c);
+  });
+  for (let it = 0; it < 120; it++) {
+    let moved = false;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i];
+        const b = list[j];
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        let d = Math.hypot(dx, dy);
+        const min = a.r + b.r + 5.5 * u;
+        if (d >= min) continue;
+        if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        const push = (min - d) / 2;
+        a.x -= (dx / d) * push; a.y -= (dy / d) * push;
+        b.x += (dx / d) * push; b.y += (dy / d) * push;
+        clamp(a); clamp(b);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  list.forEach((c) => {
+    c.el.style.width = `${2 * c.r}px`;
+    c.el.style.height = `${2 * c.r}px`;
+  });
+  // 標籤方向：四個斜角裡挑離其他細胞、其他標籤、視野邊緣最遠的那個（大細胞先挑）
+  const placed = [];
+  [...list].sort((a, b) => b.r - a.r).forEach((c) => {
+    const tw = c.tag.offsetWidth || 60;
+    c.tw = tw;
+    let best = null;
+    for (const side of [1, -1]) {
+      for (const up of [-1, 1]) {
+        const cx = c.x + side * (c.r * 0.72 + 4.4 * u + tw / 2);
+        const cy = c.y + up * (c.r * 0.72 + 2.6 * u);
+        let score = Math.min(cx - tw / 2, w - cx - tw / 2, cy - 2.4 * u, h - cy - 2.4 * u) * 2;
+        list.forEach((o) => { if (o !== c) score = Math.min(score, Math.hypot(o.x - cx, o.y - cy) - o.r - tw / 3); });
+        placed.forEach((p) => { score = Math.min(score, Math.max(Math.abs(p.x - cx) - (p.w + tw) / 2, Math.abs(p.y - cy) - 4 * u)); });
+        if (!best || score > best.score) best = { score, side, up, cx, cy };
+      }
+    }
+    c.side = best.side;
+    c.up = best.up;
+    placed.push({ x: best.cx, y: best.cy, w: tw });
+  });
+  // 標籤推開：選好方向後，標籤之間、標籤壓到別的細胞時，沿上下方向互相推開（最多 80 輪），
+  // 推的距離存在 c.labelDy，漂浮時標籤跟著細胞走、相對位置不變；引線會拉到推開後的位置
+  const labelBox = (c) => {
+    const tw = c.tw || 60;
+    const th = c.th || 3.6 * u;
+    const ex = c.x + c.side * c.r * 0.72;
+    const lx = ex + c.side * 3.5 * u;
+    const left = c.side > 0 ? lx + 0.9 * u : lx - 0.9 * u - tw;
+    const cy = c.y + c.up * (c.r * 0.72 + 2.6 * u) + c.labelDy;
+    return { left, right: left + tw, cy, th };
+  };
+  list.forEach((c) => { c.labelDy = 0; c.th = c.tag.offsetHeight || 3.6 * u; });
+  const gapY = 0.8 * u;
+  for (let it = 0; it < 80; it++) {
+    let moved = false;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      const A = labelBox(a);
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        const B = labelBox(b);
+        if (A.right <= B.left || B.right <= A.left) continue; // 左右沒有重疊
+        const need = (A.th + B.th) / 2 + gapY;
+        const dy = B.cy - A.cy;
+        if (Math.abs(dy) >= need) continue;
+        const push = (need - Math.abs(dy)) / 2;
+        const dir = dy >= 0 ? 1 : -1;
+        a.labelDy -= dir * push;
+        b.labelDy += dir * push;
+        moved = true;
+      }
+      // 標籤壓到別的細胞：往遠離那顆細胞的方向推
+      list.forEach((o) => {
+        if (o === a) return;
+        const L = labelBox(a);
+        const nx = Math.max(L.left, Math.min(o.x, L.right));
+        const ny = Math.max(L.cy - L.th / 2, Math.min(o.y, L.cy + L.th / 2));
+        const d = Math.hypot(o.x - nx, o.y - ny);
+        if (d >= o.r + 0.6 * u) return;
+        const dir = L.cy >= o.y ? 1 : -1;
+        a.labelDy += dir * Math.min(o.r + 0.6 * u - d + 0.5, 3 * u);
+        moved = true;
+      });
+    }
+    // 留在框內
+    list.forEach((c) => {
+      const L = labelBox(c);
+      if (L.cy - L.th / 2 < 1.2 * u) c.labelDy += 1.2 * u - (L.cy - L.th / 2);
+      if (L.cy + L.th / 2 > h - 1.2 * u) c.labelDy -= (L.cy + L.th / 2) - (h - 1.2 * u);
+    });
+    if (!moved) break;
+  }
+}
+
+function cellTick(t) {
+  cellField.raf = requestAnimationFrame(cellTick);
+  const field = $('cell-field');
+  if (document.hidden || !field.offsetParent) return;
+  if (field.clientWidth !== cellField.w || field.clientHeight !== cellField.h) layoutCells();
+  const still = cellReduceMotion?.matches;
+  const s = t / 1000;
+  const u = cellField.u || 3;
+  // 游標位置（-0.5～0.5）平滑跟隨；離開視野時回到 0
+  const p = cellField.pointer;
+  cellField.sx += ((p ? p.nx : 0) - cellField.sx) * 0.08;
+  cellField.sy += ((p ? p.ny : 0) - cellField.sy) * 0.08;
+  for (const c of cellField.cells.values()) {
+    if (c.x === null) continue;
+    if (!still && c !== cellField.zoomed && c !== cellField.focused) {
+      c.dx = Math.sin(s * c.speed + c.phase) * 1.4 * u;
+      c.dy = Math.cos(s * c.speed * 0.8 + c.phase * 1.3) * 1.1 * u;
+      // 游標進來時的位移：整群跟著游標方向輕微視差（大細胞移得多），
+      // 游標附近的細胞再往游標靠幾 px。總量只有幾 px，不會讓人點不到
+      let tx = cellField.sx * 4.6 * u * c.depth;
+      let ty = cellField.sy * 3.2 * u * c.depth;
+      if (p && !cellField.zoomed && !cellField.focused) {
+        const ddx = p.x - c.x;
+        const ddy = p.y - c.y;
+        const d = Math.hypot(ddx, ddy) || 1;
+        const reach = c.r + 20 * u;
+        if (d < reach) {
+          const k = (1 - d / reach) * 1.7 * u;
+          tx += (ddx / d) * k;
+          ty += (ddy / d) * k;
+        }
+      }
+      c.ox += (tx - c.ox) * 0.1;
+      c.oy += (ty - c.oy) * 0.1;
+    }
+    const x = c.x + c.dx + c.ox;
+    const y = c.y + c.dy + c.oy;
+    c.el.style.transform = `translate(${x - c.r}px, ${y - c.r}px)`;
+    // 引線：從細胞邊緣斜斜拉出去，往空間比較多的那一邊
+    const side = c.side || 1;
+    const up = c.up || -1;
+    const ex = x + side * c.r * 0.72;
+    const ey = y + up * c.r * 0.72;
+    const lx = ex + side * 3.5 * u;
+    const ly = ey + up * 2.6 * u + (c.labelDy || 0); // 推開後的位置，引線一起拉過去
+    c.line.setAttribute('x1', ex.toFixed(1)); c.line.setAttribute('y1', ey.toFixed(1));
+    c.line.setAttribute('x2', lx.toFixed(1)); c.line.setAttribute('y2', ly.toFixed(1));
+    // 標籤一律留在視野內：靠邊時往內收，不被裁掉
+    const tw = c.tw || 60;
+    const left = side > 0 ? Math.min(lx + 0.9 * u, cellField.w - tw - 1.2 * u) : Math.max(lx - 0.9 * u - tw, 1.2 * u);
+    const top = Math.max(2.6 * u, Math.min(cellField.h - 2.6 * u, ly));
+    c.tag.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) translate(0, -50%)`;
+  }
+}
+
+// 以細胞自己為中心放大：游標原本在細胞裡，放大後一定還在（放大的細胞更大），不會一拉近就跑掉
+function zoomToCell(c) {
+  clearTimeout(cellField.hoverTimer);
+  if (cellField.focused) return; // 生成中鏡頭固定在測試對象上
+  if (cellField.zoomed === c) return;
+  cellField.zoomed?.el.classList.remove('is-zoomed');
+  cellField.zoomed = c;
+  const x = c.x + c.dx + c.ox;
+  const y = c.y + c.dy + c.oy;
+  const z = Math.max(1.4, Math.min(4, (Math.min(cellField.w, cellField.h) * 0.36) / c.r));
+  // 往視野中間挪一點，讓放大的細胞與文字不被邊緣裁掉。挪動量上限 0.9×(z−1)×r：
+  // 游標原本離中心不超過 r，挪完後離新中心不超過 r＋0.9(z−1)r，仍小於放大後半徑 z·r，
+  // 所以游標一定還在細胞裡，不會一拉近就離開又縮回來
+  const R = z * c.r;
+  const mx = Math.min(R, cellField.w / 2);
+  const my = Math.min(R, cellField.h / 2);
+  let sx = Math.max(mx, Math.min(cellField.w - mx, x)) - x;
+  let sy = Math.max(my, Math.min(cellField.h - my, y)) - y;
+  const limit = 0.9 * (z - 1) * c.r;
+  const len = Math.hypot(sx, sy);
+  if (len > limit) { sx *= limit / len; sy *= limit / len; }
+  c.zx = x + sx; c.zy = y + sy; c.zoom = z;
+  $('step2-target-label').style.transform = `translate(${c.zx - z * x}px, ${c.zy - z * y}px) scale(${z})`;
+  c.el.classList.add('is-zoomed');
+  $('cell-field').classList.add('is-zoomed');
+  showCellInfo(c);
+}
+
+function showCellInfo(c) {
+  const info = $('cell-info');
+  const f = c.fn;
+  const conds = f.condition_count || 0;
+  const sig = f.signature || `${f.name}()`;
+  info.innerHTML =
+    `<span class="cell-info-sig" title="${escapeHtml(sig)}">${escapeHtml(sig)}</span>` +
+    `<span class="cell-info-count">${conds ? `${conds} 個條件` : '沒有判斷條件'}</span>` +
+    `<button type="button" class="cell-info-eye" title="在程式碼中查看 ${escapeHtml(f.name)}" aria-label="在程式碼中查看 ${escapeHtml(f.name)}">${EYE_SVG}</button>`;
+  info.querySelector('.cell-info-eye').onclick = () => revealFunctionInCode(f.name);
+  // 文字框寬度不超過細胞與視野；靠邊時文字框本身再往內收，眼睛位置用 offset 補回細胞邊緣
+  const u = cellField.u || 3;
+  const iw = Math.min(2 * c.r * c.zoom * 0.78, cellField.w * 0.94);
+  const ix = Math.max(iw / 2 + 2.4 * u, Math.min(cellField.w - iw / 2 - 2.4 * u, c.zx));
+  info.style.left = `${ix}px`;
+  info.style.top = `${c.zy}px`;
+  info.style.width = `${iw}px`;
+  info.hidden = false;
+  // 眼睛放在放大後細胞的邊緣（一半壓在細胞膜上）：游標拉近前一定在原本的細胞範圍內，
+  // 放大後的邊緣比那更外面，所以不會一拉近就壓在眼睛上；從細胞裡直接滑過去也不會中途離開
+  const R = c.r * c.zoom;
+  const eye = info.querySelector('.cell-info-eye');
+  let ex = 0;
+  let ey = R;
+  const m = 5 * u; // 眼睛本身約佔的半徑
+  if (c.zy + R + m > cellField.h) ey = c.zy - R - m >= 0 ? -R : 0;
+  if (ey === 0) ex = c.zx + R + m <= cellField.w ? R : -R;
+  eye.style.left = `calc(50% + ${(ex + c.zx - ix).toFixed(1)}px)`;
+  eye.style.top = `calc(50% + ${ey.toFixed(1)}px)`;
+}
+
+// 生成時：鏡頭以被選中的細胞為中心一路拉近，直到圓蓋滿整個框；結束時反向拉遠
+function setCellFocus(on) {
+  if (!cellField) return;
+  const stage = $('step2-target-label');
+  const field = $('cell-field');
+  const c = on ? cellField.cells.get(selectedFunctionName()) : null;
+  if (on && !c) on = false;
+  if (on === !!cellField.focused) return;
+  cellZoomOut();
+  clearTimeout(cellField.unfocusTimer);
+  if (!on) {
+    cellField.focused = null;
+    field.classList.remove('is-focused');
+    field.classList.add('is-unfocusing');
+    stage.style.transform = '';
+    cellField.unfocusTimer = setTimeout(() => field.classList.remove('is-unfocusing'), 700);
+    return;
+  }
+  if (!cellField.w) layoutCells();
+  cellField.focused = c;
+  cellField.focusAt = performance.now();
+  field.classList.add('is-focused');
+  const x = c.x + c.dx + c.ox;
+  const y = c.y + c.dy + c.oy;
+  const z = ((Math.hypot(cellField.w, cellField.h) / 2) * 1.04) / c.r;
+  stage.style.transform = `translate(${cellField.w / 2 - z * x}px, ${cellField.h / 2 - z * y}px) scale(${z})`;
+}
+
+function cellZoomOut() {
+  clearTimeout(cellField.hoverTimer);
+  if (!cellField.zoomed) return;
+  cellField.zoomed.el.classList.remove('is-zoomed');
+  cellField.zoomed = null;
+  $('step2-target-label').style.transform = '';
+  $('cell-field').classList.remove('is-zoomed');
+  $('cell-info').hidden = true;
+}
+
+function scheduleCellZoomOut() {
+  clearTimeout(cellField.hoverTimer);
+  cellField.hoverTimer = setTimeout(cellZoomOut, 140);
+}
+
+// 插樁：每插一個條件，就有一個標記從畫面前方（使用者這側）沿深度方向沉到細胞上，標上條件編號（例如 D2.c1）。
+// 直接依重播狀態的 instrumentedProbes 同步：往前播放會長出新標記，往回拖會移除，不依賴播放過程
+var probeMarkers = new Map();
+function renderCellProbes(state) {
+  const layer = document.getElementById('cell-probes');
+  if (!layer || !probeMarkers) return; // 載入初期可能先被呼叫
+  const probes = state?.instrumentedProbes || [];
+  const ids = new Set(probes.map((p) => p.condition_id));
+  for (const [id, el] of probeMarkers) {
+    if (!ids.has(id)) { el.remove(); probeMarkers.delete(id); }
+  }
+  const total = Math.max(probes.length, state?.instrumentationTotal || 0, 1);
+  const place = probePlacer();
+  probes.forEach((p, i) => {
+    const id = p.condition_id;
+    if (!id) return;
+    let el = probeMarkers.get(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'cell-probe is-dropping';
+      el.innerHTML = `<span class="cell-probe-steps"></span><span class="cell-probe-dot"></span>`
+        + `<span class="cell-probe-id">${escapeHtml(id)}<span class="cell-probe-dir"></span></span>`
+        + `<span class="cell-probe-lights"><i data-dir="T2F" title="True → False"></i><i data-dir="F2T" title="False → True"></i></span>`;
+      el.addEventListener('animationend', (e) => { if (e.animationName === 'probeRipple') el.classList.remove('is-dropping'); });
+      layer.appendChild(el);
+      probeMarkers.set(id, el);
+    }
+    el.title = p.expression ? `${id} · ${p.expression}` : id;
+    el.dataset.cid = id;
+    // 位置照條件在函式裡的實際位置：上下＝第幾行、左右＝在那一行的第幾欄（相對函式最長的一行）。
+    // 找不到位置時才退回向日葵螺旋平均排列。都用框的百分比／cqmin，跟著框縮放
+    const pos = place(p);
+    el.dataset.line = pos ? pos.line : '';
+    if (pos) {
+      el.style.left = `${(10 + pos.x * 80).toFixed(2)}%`;
+      el.style.top = `${(22 + pos.y * 64).toFixed(2)}%`; // 上方留空間給站在窗口上的兔子
+    } else {
+      const r = Math.sqrt((i + 0.5) / total) * 34;
+      const a = i * 2.39996;
+      el.style.left = `calc(50% + ${(Math.cos(a) * r).toFixed(2)}cqmin)`;
+      el.style.top = `calc(46% + ${(Math.sin(a) * r).toFixed(2)}cqmin)`;
+    }
+  });
+  decorateCellProbes(state);
+  renderCellBunnies(state);
+}
+
+// 窗口上的狀態：正在處理的缺口發亮（標籤補上方向）；兩個小燈＝T→F／F→T 是否已覆蓋；
+// 外圈腳印＝有幾個測試案例實際跑經過這一行（最多畫 12 個）
+function decorateCellProbes(state) {
+  const active = state?.obligations?.[state?.activeObligationId];
+  const tests = state?.tests || [];
+  for (const [cid, el] of probeMarkers) {
+    const isTarget = (!!active && active.condition_id === cid && state.runStatus !== 'completed' && !state.loopB.started)
+      || runningMutant(state)?.condition_id === cid; // 變異回饋：被改的那個條件
+    el.classList.toggle('is-target', isTarget);
+    el.querySelector('.cell-probe-dir').innerHTML = ''; // 細胞上不標方向（T→F／F→T），右邊矩陣已有
+    el.querySelectorAll('.cell-probe-lights i').forEach((light) => {
+      const o = state.obligations[`${cid}_${light.dataset.dir}`];
+      light.className = o ? `is-${o.status}` : '';
+    });
+    // 有逐條件紀錄時照實際求值的條件算，並用 True／False 的顏色標；沒有時退回用行號算（不分顏色）
+    const line = Number(el.dataset.line);
+    const marks = tests.map((t) => {
+      if (t.conds) {
+        const c = t.conds.find((x) => x.condition_id === cid);
+        return c ? (c.value ? 'is-true' : 'is-false') : null;
+      }
+      return testConditionIds(t).includes(cid) ? '' : null;
+    }).filter((m) => m !== null);
+    const steps = el.querySelector('.cell-probe-steps');
+    const want = Math.min(marks.length, 12);
+    while (steps.children.length > want) steps.lastChild.remove();
+    while (steps.children.length < want) {
+      const dot = document.createElement('i');
+      dot.style.setProperty('--k', steps.children.length);
+      steps.appendChild(dot);
+    }
+    [...steps.children].forEach((dot, k) => { dot.className = marks[k]; });
+    const nT = marks.filter((m) => m === 'is-true').length;
+    const nF = marks.filter((m) => m === 'is-false').length;
+    steps.title = marks.length ? `${marks.length} 個測試案例經過這裡${nT + nF ? `（True ${nT}・False ${nF}）` : ''}` : '';
+  }
+}
+
+// 兔子＝測試案例（目前用 PNG 佔位，之後換成帶影格序列的 XML 動畫）。
+// 出生在細胞邊緣 → 照實際執行經過的行依序跳過窗口 → 有促成覆蓋的留在那個窗口旁，其他的離開。
+// 往前一格播放時才演跳躍過程；拖動進度條時直接放到該在的位置
+var bunnyEls = new Map();
+
+// 兔子序列圖：assets/Bun.png＋Bun.xml（Sparrow 格式：每格從 450×450 的畫框裁出，frameX/Y 是裁切後的位移）。
+// 三個動作：idle 待機（循環）、walk 走路（循環）、in 入場（播一次後轉待機）；24 fps
+var BUN_FPS = 30;
+var bunAtlas = null;
+(function loadBunAtlas() {
+  fetch('assets/Bun.xml').then((r) => r.text()).then((txt) => {
+    const doc = new DOMParser().parseFromString(txt, 'application/xml');
+    const file = doc.documentElement.getAttribute('imagePath') || 'Bun.png';
+    const anims = {};
+    doc.querySelectorAll('SubTexture').forEach((n) => {
+      const m = /^Bun\s+(\w+?)(\d+)$/.exec(n.getAttribute('name') || '');
+      if (!m) return;
+      const num = (a) => Number(n.getAttribute(a) || 0);
+      (anims[m[1].toLowerCase()] ||= []).push({ i:Number(m[2]), x:num('x'), y:num('y'), w:num('width'), h:num('height'),
+        fx:num('frameX'), fy:num('frameY'), fw:num('frameWidth') || num('width'), fh:num('frameHeight') || num('height') });
+    });
+    Object.values(anims).forEach((list) => list.sort((a, b) => a.i - b.i));
+    const sheet = new Image();
+    sheet.onload = () => {
+      bunAtlas = { url:`assets/${file}`, W:sheet.naturalWidth, H:sheet.naturalHeight, anims };
+      requestAnimationFrame(bunTick);
+    };
+    sheet.src = `assets/${file}`;
+  }).catch(() => {});
+})();
+function bunAnimDuration(name) {
+  const list = bunAtlas?.anims[name];
+  return list ? (list.length / BUN_FPS) * 1000 : 0;
+}
+function setBunAnim(el, name, opts = {}) {
+  const loop = opts.loop !== false;
+  if (loop && el._anim?.name === name) return;
+  el._anim = { name, loop, t0:performance.now() };
+  el._fi = null;
+  drawBunFrame(el, el._anim.t0);
+}
+function drawBunFrame(el, now) {
+  const a = el._anim;
+  if (!a || !bunAtlas) return;
+  const list = bunAtlas.anims[a.name];
+  if (!list?.length) return;
+  let k = cellReduceMotion?.matches ? (a.loop ? 0 : list.length) : Math.max(0, Math.floor(((now - a.t0) * BUN_FPS) / 1000)); // rAF 的時間戳可能比 t0 早一點
+  if (!a.loop && k >= list.length) { el._anim = null; setBunAnim(el, 'idle'); return; }
+  k %= list.length;
+  if (el._fi === k) return;
+  el._fi = k;
+  const f = list[k];
+  const { W, H } = bunAtlas;
+  const pct = (v) => `${(v * 100).toFixed(3)}%`;
+  const i = el._bunI || (el._bunI = el.querySelector('.bun i'));
+  i.style.cssText = `left:${pct(-f.fx / f.fw)};top:${pct(-f.fy / f.fh)};width:${pct(f.w / f.fw)};height:${pct(f.h / f.fh)};`
+    + `background-image:url(${bunAtlas.url});background-size:${pct(W / f.w)} ${pct(H / f.h)};`
+    + `background-position:${W > f.w ? pct(f.x / (W - f.w)) : '0%'} ${H > f.h ? pct(f.y / (H - f.h)) : '0%'}`;
+}
+// 兔子位置字串（例如 calc(42% + 6cqmin)）換成框內的 x 像素，只用來判斷往左還是往右走
+function bunnyX(v) {
+  const layer = document.getElementById('cell-bunnies');
+  const w = layer?.clientWidth || 0;
+  const cq = Math.min(w, layer?.clientHeight || 0) / 100;
+  let x = 0;
+  const p = /(-?[\d.]+)%/.exec(v || '');
+  if (p) x += (parseFloat(p[1]) / 100) * w;
+  for (const m of String(v || '').matchAll(/([+-])\s*(-?[\d.]+)cqmin/g)) x += (m[1] === '-' ? -1 : 1) * parseFloat(m[2]) * cq;
+  return x;
+}
+function bunTick(now) {
+  requestAnimationFrame(bunTick);
+  if (document.hidden) return;
+  document.querySelectorAll('.cell-bunny, .page-loading-bun').forEach((el) => drawBunFrame(el, now));
+}
+var bunnyLastSeq = 0;
+function bunnySpawn(t) {
+  const a = (t.born || 0) * 2.39996;
+  return { left: `${(50 + Math.cos(a) * 44).toFixed(2)}%`, top: `${(52 + Math.sin(a) * 40).toFixed(2)}%` };
+}
+// 這個測試案例經過的條件（依插樁順序）：有逐條件紀錄就照紀錄；沒有（即時執行中）才用行號推——
+// 判斷式寫成多行時引擎只回報第一行，所以只要碰到某個判斷式的任一行，就算經過該判斷式的所有條件（D1.c1～D1.c5 同屬 D1）
+function testConditionIds(t) {
+  if (t.conds) return t.conds.map((c) => c.condition_id);
+  if (!t.lines) return [];
+  const decisions = new Set();
+  for (const [cid, m] of probeMarkers) {
+    if (m.dataset.line && t.lines.includes(Number(m.dataset.line))) decisions.add(cid.split('.')[0]);
+  }
+  return [...probeMarkers.keys()].filter((cid) => decisions.has(cid.split('.')[0]));
+}
+function bunnyPath(t) {
+  return testConditionIds(t).map((cid) => probeMarkers.get(cid)).filter(Boolean)
+    .map((m) => ({ left: m.style.left, top: m.style.top, cid: m.dataset.cid }));
+}
+// 殺死變異的小標記：既有測試殺死的、變異回饋補上的都用同一個
+function setBunnyKillMark(el, kills) {
+  let mark = el.querySelector('.cell-bunny-kill');
+  if (!kills || !kills.length) { if (mark) mark.remove(); return; }
+  if (!mark) {
+    mark = document.createElement('span');
+    mark.className = 'cell-bunny-kill';
+    mark.textContent = '★';
+    el.appendChild(mark);
+  }
+  el.title += `${el.title ? '\n' : ''}殺死變異 ${kills.join('、')}`;
+}
+function pulseBunny(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  // 只認兔子圖本身的動畫結束（標記彈出的動畫也會冒泡上來）
+  const done = (e) => {
+    if (!e.target.classList.contains('bun')) return;
+    el.classList.remove(cls);
+    el.removeEventListener('animationend', done);
+  };
+  el.addEventListener('animationend', done);
+}
+
+// 狙擊：沒殺死變異的候選兔子。鏡頭以牠為中心拉近、四周變暗、準心鎖定，開槍後往後倒下消失
+var snipe = { timers:[], el:null };
+function cancelSnipe() {
+  snipe.timers.forEach(clearTimeout);
+  snipe.timers = [];
+  $('cell-field').classList.remove('is-sniping', 'is-snipe-fire');
+  if (snipe.el) { snipe.el.remove(); snipe.el = null; }
+}
+function snipeBunny(el) {
+  cancelSnipe();
+  const field = $('cell-field');
+  snipe.el = el;
+  el._sniping = true;
+  el.classList.remove('is-hopping');
+  setBunAnim(el, 'idle');
+  field.style.setProperty('--snipe-x', el.style.left);
+  field.style.setProperty('--snipe-y', `calc(${el.style.top} - 7.5cqmin)`);
+  void field.offsetWidth;
+  field.classList.add('is-sniping');
+  const later = (fn, ms) => snipe.timers.push(setTimeout(fn, ms));
+  later(() => field.classList.add('is-snipe-fire'), 760);
+  later(() => el.classList.add('is-shot'), 800);
+  later(() => field.classList.remove('is-sniping', 'is-snipe-fire'), 1450);
+  later(() => { if (snipe.el === el) snipe.el = null; el.remove(); }, 1500);
+}
+
+function renderCellBunnies(state) {
+  const layer = document.getElementById('cell-bunnies');
+  if (!layer || !bunnyEls) return;
+  const tests = state?.tests || [];
+  const seq = state?.lastSequence || 0;
+  const stepForward = seq === bunnyLastSeq + 1;
+  bunnyLastSeq = seq;
+  if (!stepForward) cancelSnipe();
+  const lb = state?.loopB || {};
+  // 條件標記上方的座位：殺死變異的兔子坐這裡（沒有 True／False 方向）
+  const aboveSeat = (cid) => {
+    const m = probeMarkers.get(cid);
+    if (!m) return null;
+    const n = seatCount.get(`${cid}|up`) || 0;
+    seatCount.set(`${cid}|up`, n + 1);
+    const dx = n === 0 ? 0 : (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 9;
+    return { left: `calc(${m.style.left} + ${dx}cqmin)`, top: `calc(${m.style.top} - 6cqmin)` };
+  };
+  // 這隻兔子這一步要做的小動作：被點名（既有測試檢查變異）、點到牠剛好殺死變異
+  const react = (el, t) => {
+    if (!stepForward) return;
+    if (t.killSeq === seq) pulseBunny(el, 'is-killing');
+    else if (lb.checkSeq === seq && lb.checkKey === t.key) pulseBunny(el, 'is-checking');
+  };
+  const current = state?.lastTestKey;
+  const seatCount = new Map();
+  let pendingCount = 0;
+  const keep = new Set();
+  const bunnyAt = (seatKey, t, spawn) => {
+    let el = bunnyEls.get(seatKey);
+    // 剛立功的兔子：沿用場上正在跑的那一隻（改掛到座位上），不要讓牠消失、另一隻憑空坐下
+    if (!el && seatKey !== t.key && bunnyEls.has(t.key) && !keep.has(t.key)) {
+      el = bunnyEls.get(t.key);
+      bunnyEls.delete(t.key);
+      bunnyEls.set(seatKey, el);
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'cell-bunny';
+      el.innerHTML = '<div class="bun"><i></i></div>';
+      el.style.left = spawn.left; el.style.top = spawn.top;
+      layer.appendChild(el);
+      void el.offsetWidth; // 先落在出生點，下一步的移動才有過場
+      bunnyEls.set(seatKey, el);
+      // 往前播放時新出生的先演入場，演完才開始走；拖動進度條時直接待機
+      if (stepForward && !cellReduceMotion?.matches && bunAnimDuration('in')) {
+        setBunAnim(el, 'in', { loop:false });
+        el._enterUntil = performance.now() + bunAnimDuration('in');
+      } else setBunAnim(el, 'idle');
+    }
+    el.title = Object.entries(t.inputs || {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k} = ${v}`).join('\n');
+    el.classList.toggle('is-synth', t.source === 'synth');
+    el.classList.toggle('is-random', t.source === 'random');
+    el.classList.toggle('is-loopb', t.source === 'loopb');
+    keep.add(seatKey);
+    return el;
+  };
+  // 跳躍：一格一格跳過經過的窗口，最後到目的地。跳一輪比事件間隔長，
+  // 所以往前播放時後面的事件不打斷正在跳的兔子，只改牠最後要去的地方；拖動進度條（非往前一格）才直接就位
+  const place = (el, dest, hopPath) => {
+    if (hopPath && hopPath.length) {
+      clearTimeout(el._hop);
+      el._stops = [...hopPath, dest];
+      const hop = () => {
+        el.classList.add('is-hopping');
+        setBunAnim(el, 'walk');
+        const s = el._stops.shift();
+        // 轉向：圖本身面向左；往右走時翻面，左右幾乎沒動就維持原本的方向
+        const dx = bunnyX(s.left) - bunnyX(el.style.left);
+        if (Math.abs(dx) > 1) el.style.setProperty('--face', dx > 0 ? -1 : 1);
+        el.style.left = s.left; el.style.top = s.top;
+        if (el._stops.length) { el._hop = setTimeout(hop, 230); return; }
+        el._hop = setTimeout(() => {
+          el._hop = null;
+          el.classList.remove('is-hopping');
+          el.style.removeProperty('--face'); // 停下後回到座位的朝向（面向條件標記）
+          setBunAnim(el, 'idle');
+          if (el._afterHop) el._afterHop();
+        }, 260);
+      };
+      // 還在演入場的：演完再出發（期間後面的事件一樣只改終點）
+      const wait = Math.max(0, (el._enterUntil || 0) - performance.now());
+      if (wait) el._hop = setTimeout(hop, wait); else hop();
+    } else if (stepForward && el._hop) {
+      if (el._stops.length) el._stops[el._stops.length - 1] = dest;
+      else { el.style.left = dest.left; el.style.top = dest.top; }
+    } else {
+      clearTimeout(el._hop); el._hop = null; el._stops = [];
+      el.classList.remove('is-hopping');
+      el.style.removeProperty('--face');
+      if (el._anim?.name === 'walk' || (el._anim && !stepForward)) setBunAnim(el, 'idle');
+      el.style.left = dest.left; el.style.top = dest.top;
+    }
+  };
+  tests.forEach((t) => {
+    if (lb.started) return; // 變異測試階段：藍兔子（Loop A 的測試案例）全部收起來，只留橘兔子
+    const spawn = bunnySpawn(t);
+    const path = bunnyPath(t);
+    const justRan = stepForward && t.ranAt === seq;
+    // 促成覆蓋的兔子：它覆蓋了幾個條件，就在每個條件的窗口旁各坐一隻（同一組資料，滑過顯示的輸入相同）
+    // 只坐「最近一次配對成功那一輪」配到的缺口；更早的配對要看就滑過條件標記
+    const cids = [...new Set(t.covered.filter((id) => state.obligations[id]?.coveredRound === state.lastPairRound)
+      .map((id) => state.obligations[id]?.condition_id).filter((cid) => probeMarkers.has(cid)))];
+    if (cids.length) {
+      cids.forEach((cid, i) => {
+        const m = probeMarkers.get(cid);
+        // 座位照配對裡的角色：這個條件為 True 的坐右邊、False 的坐左邊，面對面；兩邊各自往外排。
+        // 角色不明（即時執行、還沒有逐條件紀錄）時，Z3 合成的放左邊
+        const role = t.roles?.[cid];
+        const side = role === 'T' ? 1 : role === 'F' ? -1 : t.source === 'synth' ? -1 : 1;
+        const n = seatCount.get(`${cid}|${side}`) || 0;
+        seatCount.set(`${cid}|${side}`, n + 1);
+        const dest = { left: `calc(${m.style.left} + ${(side * (6 + n * 5)).toFixed(1)}cqmin)`, top: `calc(${m.style.top} - 1cqmin)` };
+        // 剛跑完的：從出生點沿路線把經過的條件全部跳完，再回到它覆蓋的那個窗口旁坐下
+        const hop = i === 0 && justRan ? path : null;
+        const el = bunnyAt(`${t.key}|${cid}`, t, hop && hop.length ? spawn : dest);
+        el.classList.add('is-kept');
+        el.classList.toggle('is-left', side < 0);
+        place(el, dest, hop);
+        setBunnyKillMark(el, t.kills);
+        react(el, t);
+      });
+      return;
+    }
+    // 沒坐在配對位置、但殺死了變異的既有測試：坐到那個變異的條件上方
+    const killCid = (t.kills || []).map((id) => lb.mutants?.[id]?.condition_id).find((cid) => probeMarkers.has(cid));
+    if (killCid) {
+      const dest = aboveSeat(killCid);
+      const el = bunnyAt(`${t.key}|kill`, t, dest);
+      el.classList.add('is-kept');
+      el.classList.remove('is-left');
+      place(el, dest, null);
+      setBunnyKillMark(el, t.kills);
+      react(el, t);
+      return;
+    }
+    // 還沒促成覆蓋的：跑完後留在場上，等這一輪的配對結果確認（coverage_updated）才離場；
+    // 剛生成、還沒執行的那一隻在出生點等
+    const pending = t.ranAt != null && t.ranAt > (state.pairCheckSeq ?? -1);
+    if (!pending && !(t.key === current && t.ranAt == null)) return;
+    const k = pendingCount++;
+    const el = bunnyAt(t.key, t, spawn);
+    el.classList.remove('is-kept', 'is-left');
+    // 路線最後一格也留在跳躍清單裡：之後立功改去座位時，只改終點，不會把最後一個條件略過。
+    // 同一輪好幾隻停在同一個條件時往右錯開一點
+    const last = path.length ? path[path.length - 1] : spawn;
+    const dest = k ? { left: `calc(${last.left} + ${k * 4}cqmin)`, top: last.top } : last;
+    place(el, dest, justRan && path.length ? path : null);
+  });
+  // 變異回饋的候選兔子（另一種顏色）：從邊緣出生、沿路線跳到被改的條件上方。
+  // 殺死了就留下並加標記；沒殺死就被狙擊倒下（只在剛評估完的那一步演，之後就不在場上）
+  (state?.lbTests || []).forEach((t) => {
+    const justMissed = stepForward && t.status === 'missed' && t.resolvedAt === seq;
+    if (t.status === 'missed' && !justMissed) return;
+    const spawn = bunnySpawn(t);
+    const path = bunnyPath(t);
+    const justRan = stepForward && t.ranAt === seq;
+    // 還在評估（或正被狙擊）的候選：同一個變異的候選輪流停在條件上方偏左、偏右，
+    // 下一隻不會走到上一隻被打倒的位置；殺死變異留下的才去正式座位
+    let dest;
+    if (t.status === 'kept') dest = (t.cid && aboveSeat(t.cid)) || spawn;
+    else {
+      const m = t.cid && probeMarkers.get(t.cid);
+      const k = state.lbTests.filter((x) => x.mutantId === t.mutantId).indexOf(t);
+      dest = m ? { left: `calc(${m.style.left} + ${k % 2 ? 6 : -6}cqmin)`, top: `calc(${m.style.top} - 6cqmin)` } : spawn;
+    }
+    const el = bunnyAt(t.key, t, justRan && path.length ? spawn : dest);
+    el.classList.toggle('is-kept', t.status === 'kept');
+    el.classList.remove('is-left');
+    setBunnyKillMark(el, t.kills);
+    if (justMissed) {
+      if (!el._sniping) {
+        const shoot = () => { el._afterHop = null; snipeBunny(el); };
+        if (el._hop) el._afterHop = shoot; else shoot();
+      }
+      return;
+    }
+    place(el, dest, justRan && path.length ? path : null);
+  });
+  for (const [key, el] of bunnyEls) {
+    if (keep.has(key)) continue;
+    bunnyEls.delete(key);
+    if (el._sniping || (stepForward && el._afterHop && el.classList.contains('is-loopb') && !el.classList.contains('is-kept'))) {
+      // 正在被狙擊（或跳完就要被狙擊）的：讓狙擊演完，牠自己會移除
+      if (!stepForward) { clearTimeout(el._hop); el.remove(); }
+      continue;
+    }
+    const leave = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 400); };
+    // 還在跳的先讓牠跳完再離開（被下一隻取代時不會半路消失）
+    if (stepForward && el._hop) el._afterHop = leave;
+    else { clearTimeout(el._hop); el._hop = null; leave(); }
+  }
+  if (hoverPairCid) showHoverPair(hoverPairCid); // 播放中滑著的標記：配對有變就跟著更新
+}
+
+// 滑過條件標記：把這個條件的配對（True 右、False 左）暫時叫出來；離開就收回。
+// 跟場上的兔子分開管理，不會打斷正在播的跳躍、狙擊
+var hoverPairCid = null;
+var hoverPairEls = [];
+function clearHoverPair() {
+  hoverPairEls.forEach((el) => el.remove());
+  hoverPairEls = [];
+}
+function showHoverPair(cid) {
+  clearHoverPair();
+  hoverPairCid = cid;
+  const state = vizReplay?.state;
+  const m = probeMarkers.get(cid);
+  const layer = document.getElementById('cell-bunnies');
+  if (!state || !m || !layer) return;
+  [['F2T', 1], ['T2F', -1]].forEach(([dir, side]) => {
+    const oid = `${cid}_${dir}`;
+    if (state.obligations[oid]?.status !== 'covered') return;
+    const t = state.tests.find((x) => x.covered.includes(oid));
+    if (!t || bunnyEls.has(`${t.key}|${cid}`)) return; // 已經坐在場上的不重複
+    const el = document.createElement('div');
+    el.className = 'cell-bunny is-kept is-hover-pair';
+    el.classList.toggle('is-left', side < 0);
+    el.classList.toggle('is-synth', t.source === 'synth');
+    el.classList.toggle('is-random', t.source === 'random');
+    el.innerHTML = '<div class="bun"><i></i></div>';
+    el.style.left = `calc(${m.style.left} + ${side * 6}cqmin)`;
+    el.style.top = `calc(${m.style.top} - 1cqmin)`;
+    el.title = Object.entries(t.inputs || {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k} = ${v}`).join('\n');
+    setBunnyKillMark(el, t.kills);
+    layer.appendChild(el);
+    setBunAnim(el, 'idle');
+    hoverPairEls.push(el);
+  });
+  // 既有測試就殺死了這個條件上的變異：殺手（帶星星）坐在標記上方
+  const mutants = state.loopB?.mutants || {};
+  state.tests.filter((t) => (t.kills || []).some((id) => mutants[id]?.condition_id === cid)).forEach((t, n) => {
+    if (bunnyEls.has(`${t.key}|kill`)) return;
+    const el = document.createElement('div');
+    el.className = 'cell-bunny is-kept is-hover-pair';
+    el.classList.toggle('is-synth', t.source === 'synth');
+    el.classList.toggle('is-random', t.source === 'random');
+    el.innerHTML = '<div class="bun"><i></i></div>';
+    el.style.left = `calc(${m.style.left} + ${n === 0 ? 0 : (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 9}cqmin)`;
+    el.style.top = `calc(${m.style.top} - 6cqmin)`;
+    el.title = Object.entries(t.inputs || {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k} = ${v}`).join('\n');
+    setBunnyKillMark(el, t.kills);
+    layer.appendChild(el);
+    setBunAnim(el, 'idle');
+    hoverPairEls.push(el);
+  });
+}
+$('cell-probes').addEventListener('pointerover', (e) => {
+  const probe = e.target.closest('.cell-probe');
+  if (probe && probe.dataset.cid !== hoverPairCid) showHoverPair(probe.dataset.cid);
+});
+$('cell-probes').addEventListener('pointerout', (e) => {
+  const probe = e.target.closest('.cell-probe');
+  if (probe && !probe.contains(e.relatedTarget)) { hoverPairCid = null; clearHoverPair(); }
+});
+
+// 回傳 (probe) => {x, y}（0～1）。
+// 上下：用條件的行號重新映射——整次執行裡第一個條件所在行＝0、最後一個＝1（例如第 18～36 行對應框的 0～1），
+// 不是直接用它在函式裡的高度；全部在同一行時放中間。左右：條件在那一行的欄位，相對函式最長的一行。
+// 範圍取整次執行的所有插樁事件（不只目前播到的），標記落下後不會因為後面的條件出現而移位。
+// 引擎事件帶 line_no／col_offset／col_end；舊紀錄或假資料沒有時，用條件文字在原始碼裡找
+function probePlacer() {
+  const source = lockedSourceCode || '';
+  const name = analyzeResult?.functions?.[selectedFuncIdx]?.name;
+  const range = name ? findFunctionLineRange(source, name) : null;
+  if (!range) return () => null;
+  const lines = source.split('\n');
+  const width = Math.max(1, ...lines.slice(range.start, range.end + 1).map((l) => l.trimEnd().length));
+  let body = range.start; // 函式簽名之後（參數名稱也會出現在 def 那一行）
+  while (body < range.end && !/:\s*(#.*)?$/.test(lines[body])) body++;
+  const locate = (p) => {
+    let line = Number.isFinite(p.line_no) ? p.line_no - 1 : -1;
+    let c0 = Number.isFinite(p.col_offset) ? p.col_offset : -1;
+    let c1 = Number.isFinite(p.col_end) ? p.col_end : -1;
+    if (line < range.start || line > range.end || c0 < 0) {
+      line = -1;
+      const expr = (p.expression || '').trim();
+      for (let i = body + 1; expr && i <= range.end; i++) {
+        const at = lines[i].indexOf(expr);
+        if (at >= 0) { line = i; c0 = at; c1 = at + expr.length; break; }
+      }
+      if (line < 0) return null;
+    }
+    return { line, col: (c0 + Math.max(c0, c1)) / 2 };
+  };
+  const all = (vizReplay?.events || [])
+    .filter((e) => e.type === 'condition_instrumented')
+    .map((e) => locate(e.payload || {}))
+    .filter(Boolean);
+  const minLine = all.length ? Math.min(...all.map((q) => q.line)) : range.start;
+  const maxLine = all.length ? Math.max(...all.map((q) => q.line)) : range.end;
+  return (p) => {
+    const q = locate(p);
+    if (!q) return null;
+    return {
+      x: Math.min(1, q.col / width),
+      y: maxLine > minLine ? (q.line - minLine) / (maxLine - minLine) : 0.5,
+      line: q.line + 1, // 1 起算，跟引擎回報的 executed_lines 一致
+    };
+  };
+}
+
+// 生成中細胞上的小提示：沿用原本流程圖下方那行說明（Loop A／Loop B 各一行），流程圖本身已拿掉
+var vizStepDetail = '';
+function updateCellHint() {
+  const src = currentStep === 4.5 ? $('viz-loopb-caption') : $('viz-pipeline-caption');
+  let text = currentStep === 4 && vizStepDetail ? vizStepDetail : (src?.textContent || '');
+  // 變異回饋：處理中的變異體把嘗試次數接在階段說明前面，例如「第 1/3 次嘗試・生成候選」
+  const lb = currentStep === 4.5 ? vizReplay?.state?.loopB : null;
+  const am = lb?.activeMutantId ? lb.mutants[lb.activeMutantId] : null;
+  if (am && am.status === 'running' && am.attempts) text = `第 ${am.attempts}/${am.maxAttempts || '?'} 次嘗試・${text}`;
+  const hint = $('cell-hint');
+  hint.textContent = (currentStep === 4 || currentStep === 4.5) ? text : '';
+  hint.title = hint.textContent;
+}
+['viz-pipeline-caption', 'viz-loopb-caption'].forEach((id) => {
+  new MutationObserver(updateCellHint).observe($(id), { childList: true, characterData: true, subtree: true });
+});
+
+$('cell-field').addEventListener('pointerover', (e) => {
+  if (cellField.focused) return;
+  if (e.target.closest('.cell-info')) { clearTimeout(cellField.hoverTimer); return; }
+  const el = e.target.closest('.cell');
+  const c = el ? [...cellField.cells.values()].find((x) => x.el === el) : null;
+  // 滑過被選中的細胞：左邊鎖定範圍外框發亮
+  $('func-highlight-locked').querySelector('.band')?.classList.toggle('is-hot', !!c && el.classList.contains('is-selected'));
+  if (!c) { scheduleCellZoomOut(); return; }
+  clearTimeout(cellField.hoverTimer);
+  if (c !== cellField.zoomed) cellField.hoverTimer = setTimeout(() => zoomToCell(c), 150);
+});
+$('cell-field').addEventListener('pointermove', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const nx = (e.clientX - r.left) / r.width - 0.5;
+  const ny = (e.clientY - r.top) / r.height - 0.5;
+  cellField.pointer = { x: e.clientX - r.left, y: e.clientY - r.top, nx, ny };
+  e.currentTarget.style.setProperty('--px', nx.toFixed(3));
+  e.currentTarget.style.setProperty('--py', ny.toFixed(3));
+});
+$('cell-field').addEventListener('pointerleave', (e) => {
+  cellField.pointer = null;
+  e.currentTarget.style.setProperty('--px', '0');
+  e.currentTarget.style.setProperty('--py', '0');
+  $('func-highlight-locked').querySelector('.band')?.classList.remove('is-hot');
+  scheduleCellZoomOut();
+});
+
+function revealFunctionInCode(name) {
+  setTestScreenFocus('code');
+  const locked = !$('code-pane-locked').classList.contains('hidden');
+  const ta = locked ? $('source-code-locked') : $('source-code');
+  const range = findFunctionLineRange(ta.value, name);
+  if (!range) return;
+  let line = range.start;
+  while (line < range.end && !/^\s*def\s/.test(ta.value.split('\n')[line])) line++;
+  const cs = getComputedStyle(locked ? $('code-highlight-locked') : $('code-highlight'));
+  const top = Math.max(0, parseFloat(cs.paddingTop) + line * parseFloat(cs.lineHeight) - ta.clientHeight / 3);
+  if (locked) {
+    setLockedScrollTop(top);
+    repositionLockedHighlightBand();
+    positionLockedFuncSlots();
+  } else {
+    ta.scrollTop = top;
+    syncCodeScroll();
+    positionFuncSlots();
+  }
+}
+
 function renderConfigStep() {
   const fn = analyzeResult.functions[selectedFuncIdx];
-  $('step2-target-label').textContent = `測試對象：${fn.signature}`;
+  renderTargetList();
   refreshLockedCodeEditor();
   $('param-table').querySelector('tbody').innerHTML = '';
   const freeVars = new Set(fn.free_vars || []);
@@ -2777,9 +4529,84 @@ function renderConfigStep() {
 
 $('domain-context').addEventListener('input', () => {
   saveRequirementDraft();
-  renderParsedRequirements();
+  syncReqPickerLabels();
+  renderParsedRequirements({ fromInput: true });
 });
 
+// ── 需求頁的狀態提示：依需求欄的狀態決定要說什麼、提供哪個動作 ──
+var reqParsedText; // 上次解析時的需求文字（var 且不給初值：renderParsedRequirements 可能比這裡先執行）
+var reqError;
+var reqBusy;
+
+function setReqStatus(text, { actions = [], mood = '' } = {}) {
+  const status = $('req-status');
+  status.textContent = text;
+  status.className = mood ? `is-${mood}` : '';
+  ['btn-req-template', 'btn-req-discard'].forEach((id) => {
+    $(id).hidden = !actions.includes(id);
+  });
+  // 解析按鈕一直都在：不能送出時變灰，滑過去看原因（就是左邊的狀態文字）
+  const send = $('btn-suggest-params');
+  const canSend = actions.includes('btn-suggest-params');
+  send.hidden = false;
+  send.disabled = !canSend;
+  send.title = canSend ? '把需求送給 AI 解析，並填入輸入範圍' : (text || '目前不能解析');
+}
+
+function renderReqStatus() {
+  if (!$('req-status') || reqBusy || reqPreview) return;
+  const text = $('domain-context').value.trim();
+  const hasTarget = !!analyzeResult && !!lockedSourceCode;
+  if (reqError) {
+    setReqStatus(reqError, { actions: text ? ['btn-suggest-params'] : ['btn-req-template'], mood: 'error' });
+  } else if (!hasTarget) {
+    setReqStatus(text ? '選好要測試的函式後，就能解析需求、填入輸入範圍。' : '選好要測試的函式後，可以依參數列出項目。');
+  } else if (!text) {
+    setReqStatus('還沒有需求。', { actions: ['btn-req-template'] });
+  } else if (parsedRequirements.length && text === reqParsedText) {
+    const amb = requirementAmbiguities.length ? `，${requirementAmbiguities.length} 處需要確認` : '';
+    setReqStatus(`已解析 ${parsedRequirements.length} 條需求${amb}，輸入範圍已填入。`, { mood: 'done' });
+  } else if (parsedRequirements.length) {
+    setReqStatus('需求改過了，要重新解析嗎？', { actions: ['btn-suggest-params'] });
+  } else if (/＿/.test(text)) {
+    setReqStatus('把＿＿＿的地方填完再解析。', { actions: ['btn-suggest-params'] });
+  } else {
+    setReqStatus('', { actions: ['btn-suggest-params'] });
+  }
+}
+
+const PARAM_TYPE_WORDS = { int: '整數', float: '小數', bool: '布林' };
+
+// 只依參數名稱與型別列出「要寫清楚的項目」，不讀函式實作：需求必須來自使用者，
+// 從實作反推的需求只會讓測試去驗證程式「做了什麼」，而不是「該做什麼」。
+function buildRequirementTemplate() {
+  const fn = analyzeResult.functions[selectedFuncIdx];
+  const lines = Object.entries(fn.param_types || {}).map(([name, typ]) => (
+    typ === 'bool'
+      ? `${name}（布林）：代表＿＿＿。`
+      : `${name}（${PARAM_TYPE_WORDS[typ] || typ}）：代表＿＿＿，有效範圍為 ＿ 到 ＿。`
+  ));
+  lines.push('在什麼情況下，結果應該是什麼：＿＿＿。');
+  lines.push('其他情況：＿＿＿。');
+  return lines.join('\n');
+}
+
+$('btn-req-template').onclick = () => {
+  if (!analyzeResult || !lockedSourceCode) return;
+  const area = $('domain-context');
+  const draft = buildRequirementTemplate();
+  area.value = area.value.trim() ? `${area.value.trimEnd()}\n${draft}` : draft;
+  area.dispatchEvent(new Event('input'));
+  area.focus();
+  const first = area.value.indexOf('＿');
+  if (first >= 0) area.setSelectionRange(first, area.value.indexOf('。', first) >= 0 ? area.value.indexOf('。', first) : first + 3);
+  setReqStatus('已依參數列出項目，把＿＿＿填上需求。');
+};
+$('btn-open-req').onclick = () => {
+  setTestScreenFocus('code');
+  openNotebook('requirements');
+  setTimeout(() => $('domain-context').focus({ preventScroll: true }), 350);
+};
 function numericBoundCellsHTML(name, typ, lo, hi) {
   const mode = typ === 'float' ? 'decimal' : 'numeric';
   return `
@@ -2825,10 +4652,11 @@ function addParamRow({ name = '', typ = 'int', lo = '', hi = '', boolRestrict = 
 }
 
 function renderParamRowCells(tr, { name, typ, lo, hi, boolRestrict, nameEditable, isFreeVar }) {
-  const freeVarBadge = isFreeVar ? ' <span class="gap-status-badge uncovered" title="函式簽名沒有宣告這個參數">非參數</span>' : '';
+  // 「非參數」標誌已移除；說明改放在名稱的滑鼠提示
+  const freeVarTitle = isFreeVar ? ' title="函式簽名沒有這個參數：測試時會把它當成全域變數，直接設定成每組測試資料的值"' : '';
   const nameCell = nameEditable
     ? `<input type="text" class="param-name-input" value="${escapeHtml(name)}" placeholder="變數名稱" />`
-    : `<code>${escapeHtml(name)}</code>${freeVarBadge}`;
+    : `<code${freeVarTitle}>${escapeHtml(name)}</code>`;
   const boundCells = typ === 'bool'
     ? boolRestrictCellHTML(name, boolRestrict)
     : numericBoundCellsHTML(name, typ, lo, hi);
@@ -2846,6 +4674,10 @@ function renderParamRowCells(tr, { name, typ, lo, hi, boolRestrict, nameEditable
     <td><button type="button" class="param-remove-btn" aria-label="刪除這個變數" title="刪除">×</button></td>
   `;
 
+  // 輸入範圍跟 AI 選單同一種樣式：下拉改成左右轉盤；輸入框只有一條底線，填好離開後底線消失
+  // （placeholder 設成空白，CSS 才能用 :placeholder-shown 分辨「還沒填」）
+  tr.querySelectorAll('input[type="text"]').forEach((input) => { if (!input.placeholder) input.placeholder = ' '; });
+  tr.querySelectorAll('select').forEach((sel) => makeSelectWheel(sel));
   const typeSel = tr.querySelector('.param-type');
   typeSel.onchange = () => {
     renderParamRowCells(tr, {
@@ -2870,21 +4702,32 @@ function renderParamRowCells(tr, { name, typ, lo, hi, boolRestrict, nameEditable
 $('btn-add-param').onclick = () => addParamRow({ nameEditable: true });
 
 $('btn-to-config').onclick = () => goToStep(2);
-$('btn-back-source').onclick = () => goToStep(1);
+
+// 控制台與程式碼連動：滑過「測試對象」讓左邊鎖定的範圍發亮；滑過某個參數列，左邊這個參數出現的地方發亮
+function highlightParamInCode(name, on) {
+  document.querySelectorAll('#code-highlight-locked .tok-param').forEach((el) => {
+    el.classList.toggle('is-hot', on && el.textContent === name);
+  });
+}
+$('param-table').addEventListener('pointerover', (e) => {
+  const tr = e.target.closest('tbody tr');
+  const name = tr?.querySelector('[data-param]')?.dataset.param;
+  highlightParamInCode(name, !!name);
+});
+$('param-table').addEventListener('pointerleave', () => highlightParamInCode(null, false));
 
 $('btn-suggest-params').onclick = async () => {
-  const errEl = $('suggest-params-error');
-  errEl.classList.add('hidden');
+  $('suggest-params-error').classList.add('hidden');
+  const fail = (msg) => { reqError = msg; renderReqStatus(); };
+  reqError = null;
   const active = getActiveLlm();
   if (!active) {
-    errEl.textContent = '尚未設定任何 AI 供應商，請先到左側「設定」頁面設定';
-    errEl.classList.remove('hidden');
+    fail('還沒設定 AI 供應商的金鑰，請先到「設定」頁面設定。');
     return;
   }
   const requirements = $('domain-context').value.trim();
   if (!requirements) {
-    errEl.textContent = '請先用自然語言輸入需求規格，再讓 AI 轉換參數範圍';
-    errEl.classList.remove('hidden');
+    fail('需求還是空的。');
     return;
   }
   let parameterNames = [];
@@ -2896,9 +4739,9 @@ $('btn-suggest-params').onclick = async () => {
     parameterNames = Object.keys(analyzeResult.functions[selectedFuncIdx].param_types);
   }
   const btn = $('btn-suggest-params');
-  const originalHtml = btn.innerHTML;
   btn.disabled = true;
-  btn.textContent = 'AI 生成中…';
+  setReqStatus('解析中…', { mood: 'busy' });
+  reqBusy = true;
   try {
     const payload = {
       requirements,
@@ -2975,12 +4818,14 @@ $('btn-suggest-params').onclick = async () => {
       }
       await refreshRequirementVersionsPicker(currentEnvId);
     }
+    reqBusy = false;
+    renderParsedRequirements();
   } catch (err) {
-    errEl.textContent = err.message;
-    errEl.classList.remove('hidden');
+    reqBusy = false;
+    fail(err.message);
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalHtml;
+    reqBusy = false;
+    renderReqStatus(); // 按鈕能不能按交給狀態決定，不直接解除停用
   }
 };
 
@@ -3036,7 +4881,7 @@ async function saveEnvironmentSnapshot() {
   const fn = analyzeResult && lockedSourceCode ? analyzeResult.functions[selectedFuncIdx] : null;
   const { domain_types, domain_bounds } = fn ? collectParamState() : { domain_types: {}, domain_bounds: {} };
   const sourceCode = $('source-code').value;
-  const domainContext = $('domain-context').value.trim();
+  const domainContext = currentRequirementText().trim();
   if (!currentEnvId) {
     const name = fn ? fn.name : ((sourceLabel || '').replace(/\.py$/i, '').trim() || '未命名程式');
     const envResp = await fetch(appUrl('/api/environments'), {
@@ -3097,6 +4942,7 @@ $('btn-save-source').onclick = async () => {
   try {
     await saveEnvironmentSnapshot();
     await refreshVersionsTab(currentEnvId);
+    await refreshRequirementVersionsPicker(currentEnvId);
     showSaveToast();
   } catch (err) {
     setCodeAnalyzeStatus(`儲存失敗：${err.message}`, 'error');
@@ -3110,11 +4956,6 @@ $('btn-generate').onclick = async () => {
 
   if (!paramBoundsAreComplete()) return;
 
-  if ($('use-mock').checked) {
-    loadMockResult();
-    return;
-  }
-
   const active = getActiveLlm();
   if (!active) {
     $('generate-error').textContent = '尚未設定任何 AI 供應商，請先到左側「設定」頁面設定';
@@ -3126,6 +4967,13 @@ $('btn-generate').onclick = async () => {
     $('generate-error').style.display = 'block';
     return;
   }
+
+  if (!(await syncLockWithEditor())) {
+    $('generate-error').textContent = '程式碼改過後找不到原本選的函式，請在左邊行號旁重新選擇';
+    $('generate-error').style.display = 'block';
+    return;
+  }
+  if (!paramBoundsAreComplete()) return; // 程式碼改過可能多了新參數
 
   $('btn-generate').disabled = true;
   try {
@@ -3175,6 +5023,16 @@ const LOOP_B_STOP_REASON_LABELS = {
   NOT_APPLICABLE: '此變異不適用（前置條件不合格）',
 };
 
+// 變異體狀態：處理中＝旋轉的雙箭頭；其他＝跟測試報告一樣的印章
+const LOOP_B_STAMP_LABELS = { killed: '已殺死', not_killed: '未殺死 :(', skipped: '略過', pending: '等待中' };
+function loopBStatusMark(status, fallback) {
+  if (status === 'running') {
+    return '<span class="loopb-running" title="處理中" aria-label="處理中"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></svg></span>';
+  }
+  const cls = status === 'killed' ? 'killed' : status === 'not_killed' ? 'survived' : 'muted';
+  return `<span class="mutation-stamp loopb-stamp ${cls}">${escapeHtml(LOOP_B_STAMP_LABELS[status] || fallback)}</span>`;
+}
+
 const LOOP_B_STATUS_LABELS = {
   pending: 'Pending', running: 'Running', killed: 'Killed',
   not_killed: 'Not Killed :(', skipped: 'Skipped',
@@ -3193,21 +5051,57 @@ const LOOP_B_GAP_LABELS = {
 };
 
 const LOOP_B_STAGE_CAPTIONS = {
-  1: '鎖定目標：選定下一個要處理的變異體',
-  2: '生成候選：呼叫 LLM 產生能區分原始/變異版本的輸入',
-  3: '驗證殺傷力：實際執行原始與變異版本，比對輸出並判定',
+  1: '鎖定目標',
+  2: '生成候選',
+  3: '驗證',
 };
 
-function renderTestCaseTableRows(caseObj) {
-  const clean = Object.fromEntries(
-    Object.entries(caseObj || {}).filter(([k]) => !k.startsWith('_'))
-  );
-  return Object.entries(clean).map(([k, v]) => {
-    const isBool = typeof v === 'boolean';
-    const valueText = isBool ? (v ? 'True' : 'False') : String(v);
-    return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
-      `<td class="${isBool ? 'vc-bool' : ''}">${escapeHtml(valueText)}</td></tr>`;
+// 翻轉方向標籤：True 綠、False 紅，箭頭灰；short 用在窄欄（T → F）
+function flipLabelHtml(direction, short = false) {
+  const t = `<span class="tf-true">${short ? 'T' : 'True'}</span>`;
+  const f = `<span class="tf-false">${short ? 'F' : 'False'}</span>`;
+  const arrow = '<span class="tf-arrow">→</span>';
+  return direction === 'T2F' ? t + arrow + f : f + arrow + t;
+}
+
+// 測試案例表格（變異回饋的候選案例、測試報告的證據、中斷時的最後一筆）共用同一段：
+// 變數名＋值，布林 True 青／False 紅；有 original 時，值跟原案例不同的地方在後面以括號標出原值
+function renderTestCaseTableRows(caseObj, { original = null, reinforced = false } = {}) {
+  const clean = Object.entries(caseObj || {}).filter(([k]) => !k.startsWith('_'));
+  const fmt = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
+  const cls = (v) => (typeof v === 'boolean' ? `vc-${v}` : reinforced && typeof v === 'number' ? 'vc-num-reinforced' : '');
+  return clean.map(([k, v]) => {
+    let originalSpan = '';
+    if (original && Object.prototype.hasOwnProperty.call(original, k) && fmt(original[k]) !== fmt(v)) {
+      originalSpan = ` <span class="vc-original ${typeof original[k] === 'boolean' ? `vc-${original[k]}` : ''}">(${escapeHtml(fmt(original[k]))})</span>`;
+    }
+    return `<tr><td class="vc-var">${escapeHtml(k)}</td><td class="${cls(v)}">${escapeHtml(fmt(v))}${originalSpan}</td></tr>`;
   }).join('');
+}
+
+// 變異運算子的內部名稱（例如 numeric_boundary_witness）對使用者沒意義，改成顯示實際改了什麼：
+// 「age >= 65 → age > 65」；推不出來時用中文類別，內部名稱只放在滑鼠提示
+const MUTATION_OPERATOR_LABELS = {
+  numeric_boundary_witness: '比較邊界改動',
+  optional_identity_witness: 'None 判斷反轉',
+  string_prefix_witness: '字首判斷反轉',
+};
+function describeMutation(m) {
+  const state = vizReplay.state || {};
+  const expr = (state.instrumentedProbes || []).find((p) => p.condition_id === m.condition_id)?.expression
+    || Object.values(state.obligations || {}).find((o) => o.condition_id === m.condition_id)?.expression || '';
+  let changed = '';
+  if (expr && m.operator === 'numeric_boundary_witness') {
+    const swap = { '>=': '>', '>': '>=', '<=': '<', '<': '<=', '==': '!=', '!=': '==' };
+    const hit = expr.match(/>=|<=|==|!=|>|</);
+    if (hit) changed = expr.slice(0, hit.index) + swap[hit[0]] + expr.slice(hit.index + hit[0].length);
+  } else if (expr && m.operator === 'optional_identity_witness') {
+    changed = /is not None/.test(expr) ? expr.replace('is not None', 'is None') : expr.replace('is None', 'is not None');
+  } else if (expr && m.operator === 'string_prefix_witness') {
+    changed = `not ${expr}`;
+  }
+  const text = changed && changed !== expr ? `${expr} → ${changed}` : (MUTATION_OPERATOR_LABELS[m.operator] || m.operator || '');
+  return { text, title: m.operator || '' };
 }
 
 function renderLoopBPanel(loopB) {
@@ -3220,12 +5114,14 @@ function renderLoopBPanel(loopB) {
     ? LOOP_B_STAGE_CAPTIONS[loopB.activeStage] : '等待第一個變異體開始處理…';
 
   const active = loopB.activeMutantId ? loopB.mutants[loopB.activeMutantId] : null;
+  const activeChange = active ? describeMutation(active) : null;
   $('loopb-current-main').textContent = active
-    ? `${escapeHtml(active.mutant_id)}${active.operator ? ` · ${escapeHtml(active.operator)}` : ''}${active.condition_id ? ` · 目標條件 ${escapeHtml(active.condition_id)}` : ''}`
+    ? `${active.mutant_id}${activeChange.text ? ` · ${activeChange.text}` : ''}${active.condition_id ? ` · 目標條件 ${active.condition_id}` : ''}`
     : '尚未開始';
-  $('loopb-current-sub').textContent = active && active.status === 'running'
-    ? `第 ${active.attempts || 0}/${active.maxAttempts || '?'} 次嘗試・已評估 ${active.candidates} 個候選案例`
-    : '';
+  $('loopb-current-main').title = activeChange?.title ? `變異運算子：${activeChange.title}` : '';
+  // 嘗試次數改顯示在「測試對象」的狀態提示（第 1/3 次嘗試・生成候選），這裡不再重複
+  $('loopb-current-sub').textContent = '';
+  updateCellHint();
 
   const killedCount = loopB.order.filter((id) => loopB.mutants[id].status === 'killed').length;
   const total = loopB.order.length;
@@ -3238,15 +5134,14 @@ function renderLoopBPanel(loopB) {
     const reasonLabel = m.reason ? (LOOP_B_STOP_REASON_LABELS[m.reason] || m.reason) : '';
     const isActive = m.status === 'running';
     const detail = isActive
-      ? `第 ${m.attempts || 0}/${m.maxAttempts || '?'} 次嘗試・已評估 ${m.candidates} 個候選案例`
-        + (m.lastGapClassification ? `・最新結果：${escapeHtml(LOOP_B_GAP_LABELS[m.lastGapClassification] || m.lastGapClassification)}` : '')
+      ? (m.lastGapClassification ? `最新結果：${escapeHtml(LOOP_B_GAP_LABELS[m.lastGapClassification] || m.lastGapClassification)}` : '')
       : (reasonLabel ? `原因：${escapeHtml(reasonLabel)}` : '');
     return `<div class="loopb-mutant">
       <div class="loopb-mutant-head">
-        <span class="loopb-mutant-title" title="${escapeHtml(id)}">${escapeHtml(id)}${m.operator ? ` · ${escapeHtml(m.operator)}` : ''}</span>
-        <span class="loopb-status-badge ${escapeHtml(m.status)}">${escapeHtml(statusLabel)}</span>
+        <span class="loopb-mutant-title" title="${escapeHtml(m.operator ? `變異運算子：${m.operator}` : id)}">${escapeHtml(id)}${m.operator ? ` · ${escapeHtml(describeMutation(m).text)}` : ''}</span>
+        ${loopBStatusMark(m.status, statusLabel)}
       </div>
-      ${m.condition_id ? `<div class="loopb-mutant-sub">目標條件：${escapeHtml(m.condition_id)}${m.total ? `（第 ${m.index}/${m.total} 個）` : ''}</div>` : ''}
+      ${m.condition_id ? `<div class="loopb-mutant-sub">目標條件：${escapeHtml(m.condition_id)}${m.total ? ` (${m.index}/${m.total})` : ''}</div>` : ''}
       ${detail ? `<div class="loopb-mutant-detail">${detail}</div>` : ''}
     </div>`;
   }).join('') || '<div class="viz-empty">尚未開始</div>';
@@ -3261,7 +5156,7 @@ function renderLoopBPanel(loopB) {
         return `<div class="viz-candidate">
           <div class="viz-candidate-head">
             <span>${escapeHtml(c.mutant_id)} · 第 ${c.attempt || '?'} 次嘗試</span>
-            <span class="viz-candidate-status" style="${c.accepted_to_suite ? 'color:#15803d' : ''}">${c.accepted_to_suite ? '✓ 已採用' : escapeHtml(label)}</span>
+            <span class="viz-candidate-status" style="${c.accepted_to_suite ? 'color:var(--tf-true)' : ''}">${c.accepted_to_suite ? '✓ 已採用' : escapeHtml(label)}</span>
           </div>
           <div class="viz-candidate-values">${escapeHtml(label)}${c.rejection_reason ? ` ・ ${escapeHtml(c.rejection_reason)}` : ''}</div>
           ${table}
@@ -3360,6 +5255,33 @@ async function stopCurrentGeneration() {
 }
 $('replay-stop').onclick = stopCurrentGeneration;
 
+let specOracleSeq = 0;
+async function attachSpecOracle(summary, raw, requirementsList = parsedRequirements) {
+  const usable = (requirementsList || []).some((r) => r.category === 'behavior' &&
+    r.expected !== null && r.expected !== undefined);
+  if (!raw || raw.spec_oracle || !usable || !lockedSourceCode || !analyzeResult) return;
+  const seq = ++specOracleSeq;
+  try {
+    const resp = await fetch(appUrl('/api/spec-oracle'), {
+      method: 'POST',
+      headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        source_code: lockedSourceCode,
+        func_name: analyzeResult.functions[selectedFuncIdx].name,
+        requirements: requirementsList,
+        test_suite: raw.test_suite || [],
+        gap_coverage_map: raw.gap_coverage_map || {},
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.oracle || seq !== specOracleSeq) return;
+    raw.spec_oracle = data.oracle;
+    renderRunData(summary, raw, requirementsList);
+  } catch (err) {
+    // 規格判斷是附加資訊：失敗（例如未登入）時報告照常顯示，只是沒有「需求判定」
+  }
+}
+
 async function loadResult(jobId) {
   const resp = await fetch(appUrl(`/api/jobs/${jobId}/result`));
   const data = await resp.json();
@@ -3368,10 +5290,13 @@ async function loadResult(jobId) {
     return;
   }
   renderRunData(data.summary, data.raw);
+  attachSpecOracle(data.summary, data.raw);
   vizReplay.latestRaw = data.raw;
   const hadRealtimeEvents = vizReplay.mode === 'live' &&
     vizReplay.events.some((event) => event.type === 'obligations_created');
   if (hadRealtimeEvents) {
+    // 即時事件只有行號；結果到了以後補上逐條件紀錄，之後拖動重播兔子就照實際條件走
+    attachProbeRecords(vizReplay.events, data.raw);
     goToStep(5);
     switchCodeTab('report');
   } else {
@@ -3399,6 +5324,9 @@ function conditionRequirementMatches(expression, requirementsList = parsedRequir
 }
 
 function buildRequirementTrace(raw, requirementsList = parsedRequirements) {
+  // 規格判斷（後端 spec_oracle.py）：佐證這個條件被覆蓋的案例只要有一個跟需求預期不符，
+  // 這個條件就不算「符合需求的覆蓋」——跟 storage._requirement_trace_pct 同一套規則
+  const oracleGaps = raw.spec_oracle?.gaps || {};
   const gaps = Object.entries(raw.gap_coverage_map || {}).map(([key, info]) => ({ key, ...info }));
   const byCondition = {};
   gaps.forEach((gap) => {
@@ -3411,12 +5339,13 @@ function buildRequirementTrace(raw, requirementsList = parsedRequirements) {
     const expression = conditionGaps[0].condition_expr || conditionGaps[0].condition_id || '';
     const requirements = conditionRequirementMatches(expression, requirementsList);
     const structurallyCovered = conditionGaps.every((gap) => gap.status === 'covered');
-    if (structurallyCovered && requirements.length) traceCovered += 1;
+    const violates = conditionGaps.some((gap) => oracleGaps[gap.key]?.verdict === 'fail');
+    if (structurallyCovered && requirements.length && !violates) traceCovered += 1;
     conditionGaps.forEach((gap) => { traceByGap[gap.key] = requirements; });
   });
   const total = Object.keys(byCondition).length;
   return {
-    traceByGap, total, traceCovered,
+    traceByGap, total, traceCovered, oracleGaps,
     percentage: total ? Math.round((traceCovered / total) * 1000) / 10 : 0,
   };
 }
@@ -3463,14 +5392,24 @@ function buildLoopBFailedMap(raw) {
 
 function renderRunData(summary, raw, requirementsList = parsedRequirements) {
   const requirementTrace = buildRequirementTrace(raw, requirementsList);
+  const oracle = raw.spec_oracle || null;
+  const specFails = oracle ? oracle.summary.fail : 0;
   const headlineEl = $('result-headline');
   const traceComplete = requirementTrace.total === 0 || requirementTrace.traceCovered === requirementTrace.total;
   const rawComplete = summary.coverage_pct >= 100;
-  headlineEl.textContent = summary.converged && (!rawComplete || !traceComplete)
-    ? `可行 obligations 已完成；Raw MC/DC ${summary.coverage_pct}%，需求追溯 ${requirementTrace.percentage}%`
-    : summary.headline;
+  headlineEl.textContent = specFails
+    ? `有 ${specFails} 組測試資料的輸出不符合需求，程式可能有錯（見下方標紅的列）`
+    : summary.converged && (!rawComplete || !traceComplete)
+      ? `可行 obligations 已完成；Raw MC/DC ${summary.coverage_pct}%，需求追溯 ${requirementTrace.percentage}%`
+      : summary.headline;
   headlineEl.className = 'headline ' +
-    (summary.converged && rawComplete && traceComplete ? 'ok' : 'warn');
+    (summary.converged && rawComplete && traceComplete && !specFails ? 'ok' : 'warn');
+  const judged = oracle ? oracle.summary.pass + oracle.summary.fail : 0;
+  $('stat-spec').textContent = judged ? `${oracle.summary.pass}/${judged}` : '—';
+  $('stat-spec').closest('.stat').classList.toggle('is-bad', specFails > 0);
+  $('stat-spec').closest('.stat').title = oracle
+    ? `符合 ${oracle.summary.pass}、不符 ${oracle.summary.fail}、需求互相矛盾 ${oracle.summary.conflict}、需求未規範 ${oracle.summary.unspecified}`
+    : '需求沒有可用的條件式與預期結果，無法判斷輸出是否符合需求';
   $('stat-coverage').textContent = summary.coverage_pct + '%';
   $('stat-feasible-coverage').textContent =
     (summary.feasible_coverage_pct ?? summary.coverage_pct) + '%';
@@ -3478,8 +5417,10 @@ function renderRunData(summary, raw, requirementsList = parsedRequirements) {
   $('stat-cases').textContent = summary.test_case_count;
   $('stat-iters').textContent = summary.iteration_count;
 
-  renderCasesTable(raw.test_suite || []);
+  renderCasesTable(raw.test_suite || [], oracle?.cases || null);
   $('advanced-json').textContent = JSON.stringify(raw, null, 2);
+  $('report-json').textContent = $('advanced-json').textContent;
+  updateExportJsonButton();
 
   renderTestReport(raw, requirementTrace);
 }
@@ -3488,7 +5429,7 @@ const GAP_STATUS_ICONS = {
   covered: '✓', infeasible: '—', gate_exhausted: '✕', uncovered: '○',
 };
 
-function renderGapCellButton(gap, reinforcement, failed) {
+function renderGapCellButton(gap, reinforcement, failed, specFail = false) {
   if (!gap) return '<span class="report-hint" style="margin:0;">—</span>';
   const statusLabel = GAP_STATUS_LABELS[gap.status] || gap.status;
   const icon = GAP_STATUS_ICONS[gap.status] || '!';
@@ -3497,15 +5438,25 @@ function renderGapCellButton(gap, reinforcement, failed) {
     : failed
       ? '<span class="gap-mutation-failed-triangle" title="變異體未被殺死，Loop B 補強也未成功">▲</span>'
       : '';
+  const specMarker = specFail
+    ? '<span class="gap-spec-fail" title="佐證案例的輸出不符合需求，這個條件不計入需求追溯">✕需求</span>'
+    : '';
   return (
-    `<button type="button" class="gap-cell-btn gap-status-badge ${gap.status}" ` +
+    `<button type="button" class="gap-cell-btn ${gap.status}" aria-pressed="false" ` +
     `title="${escapeHtml(statusLabel)}" aria-label="${escapeHtml(statusLabel)}" ` +
-    `data-gap-direction="${gap.flip_direction}">${icon}</button>${marker}`
+    `data-gap-direction="${gap.flip_direction}">${icon}${marker}${specMarker}</button>`
   );
 }
 
 function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement, failed) {
   bodyEl.innerHTML = '';
+  const specVerdict = requirementTrace.oracleGaps?.[gap.key];
+  if (specVerdict && specVerdict.verdict === 'fail') {
+    const box = document.createElement('div');
+    box.className = 'spec-fail-box';
+    box.textContent = `不符合需求：${specVerdictText(specVerdict)}。這個條件不計入需求追溯。`;
+    bodyEl.appendChild(box);
+  }
   const matchedRequirements = requirementTrace.traceByGap[gap.key] || [];
   if (matchedRequirements.length) {
     matchedRequirements.forEach((req) => {
@@ -3530,34 +5481,17 @@ function renderGapDetailBody(gap, bodyEl, requirementTrace, reinforcement, faile
     const primary = reinforcement
       ? Object.fromEntries(Object.entries(reinforcement.testCase).filter(([k]) => !k.startsWith('_')))
       : original;
-    const fmt = (v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v));
     const rowsHtml = primary
-      ? `<table class="viz-candidate-table"><tbody>${Object.entries(primary).map(([k, v]) => {
-          const isBool = typeof v === 'boolean';
-          const isNum = typeof v === 'number';
-          const cls = reinforcement
-            ? (isBool ? 'vc-bool-reinforced' : (isNum ? 'vc-num-reinforced' : ''))
-            : (isBool ? 'vc-bool' : '');
-          let originalSpan = '';
-          if (reinforcement && original && Object.prototype.hasOwnProperty.call(original, k)
-              && fmt(original[k]) !== fmt(v)) {
-            originalSpan = ` <span class="vc-original">(${escapeHtml(fmt(original[k]))})</span>`;
-          }
-          return `<tr><td class="vc-var">${escapeHtml(k)}</td>` +
-            `<td class="${cls}">${escapeHtml(fmt(v))}${originalSpan}</td></tr>`;
-        }).join('')}</tbody></table>`
+      ? `<table class="viz-candidate-table"><tbody>${renderTestCaseTableRows(primary, { original: reinforcement ? original : null, reinforced: !!reinforcement })}</tbody></table>`
       : '<div class="gap-testcase">此缺口沒有可顯示的測試案例</div>';
-    const statusBadge = reinforcement
-      ? '<span class="viz-candidate-status" style="color:#06b6d4">★ 已補強</span>'
-      : (gap.status === 'covered' && gap.test_case)
-        ? '<span class="viz-candidate-status" style="color:#15803d">✓ 已覆蓋</span>'
-        : '';
-    const failedBadge = failed ? '<span class="viz-candidate-status-failed">未殺死 :(</span>' : '';
+    const stamps = [
+      reinforcement && '<span class="mutation-stamp killed">已殺死</span>',
+      failed && '<span class="mutation-stamp survived">未殺死 :(</span>',
+    ].filter(Boolean).join('');
     const tc = document.createElement('div');
     tc.className = 'viz-candidate';
     tc.innerHTML =
-      `<div class="viz-candidate-head"><span>測試案例${failedBadge}</span>` +
-      `<span class="viz-candidate-head-right">${statusBadge}</span></div>${rowsHtml}`;
+      `<div class="viz-candidate-head"><span>測試案例</span><span class="viz-candidate-head-right">${stamps}</span></div>${rowsHtml}`;
     bodyEl.appendChild(tc);
   }
   if (gap.status !== 'covered') {
@@ -3581,7 +5515,42 @@ const GAP_STATUS_LABELS = {
   uncovered: '尚未嘗試',
 };
 
-function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
+$('report-data-picker').onchange = ({target}) => {
+  $('report-data-title').textContent = target.selectedOptions[0].textContent;
+  $('report-iterations').hidden = target.value !== 'iterations';
+  $('report-json').hidden = target.value !== 'json';
+  $('report-cases').hidden = target.value !== 'cases';
+  updateExportJsonButton();
+};
+
+// 匯出 JSON：只在「原始回傳 JSON」頁、而且有內容時出現，存成 mynsn-report-<執行紀錄>-<日期>.json
+function updateExportJsonButton() {
+  $('btn-export-json').hidden = $('report-data-picker').value !== 'json' || !$('report-json').textContent.trim();
+}
+$('btn-export-json').onclick = () => {
+  const text = $('report-json').textContent;
+  if (!text.trim()) return;
+  const stamp = new Date().toISOString().slice(0, 10);
+  const runPart = currentRunId ? `-${String(currentRunId).slice(0, 8)}` : '';
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mynsn-report${runPart}-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+function clearReportData() {
+  $('report-iterations').replaceChildren();
+  $('report-json').textContent = '';
+  updateExportJsonButton();
+  $('cases-table').tHead.replaceChildren();
+  $('cases-table').tBodies[0].replaceChildren();
+}
+
+function renderTestReport(raw, requirementTrace) {
   const gapMap = raw.gap_coverage_map || {};
   const iterationDetails = raw.iteration_details || [];
   const gaps = Object.entries(gapMap).map(([key, info]) => ({ key, ...info }));
@@ -3598,11 +5567,6 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
 
   const container = $('report-content');
   container.innerHTML = '';
-
-  const title1 = document.createElement('div');
-  title1.className = 'report-section-title';
-  title1.textContent = `缺口覆蓋明細（共 ${gaps.length} 組）`;
-  container.appendChild(title1);
 
   const reinforcementMap = buildLoopBReinforcementMap(raw);
   const failedMap = buildLoopBFailedMap(raw);
@@ -3621,67 +5585,78 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
   const table = document.createElement('table');
   table.className = 'gap-table';
   table.innerHTML =
-    '<thead><tr><th>條件</th><th>True → False</th><th>False → True</th></tr></thead><tbody></tbody>';
+    `<thead><tr><th>條件</th><th>${flipLabelHtml('T2F')}</th><th>${flipLabelHtml('F2T')}</th></tr></thead><tbody></tbody>`;
   const tbody = table.querySelector('tbody');
 
+  const evidence = document.createElement('section');
+  evidence.className = 'report-evidence';
+  let firstUncovered;
   byCondition.forEach((group) => {
     const row = document.createElement('tr');
     row.className = 'gap-row';
     row.innerHTML =
       `<td class="gap-row-expr">${escapeHtml(group.expr)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.T2F, group.reinforcement, group.failed)}</td>` +
-      `<td>${renderGapCellButton(group.dirs.F2T, group.reinforcement, group.failed)}</td>`;
+      `<td>${renderGapCellButton(group.dirs.T2F, group.reinforcement, group.failed, requirementTrace.oracleGaps?.[group.dirs.T2F?.key]?.verdict === 'fail')}</td>` +
+      `<td>${renderGapCellButton(group.dirs.F2T, group.reinforcement, group.failed, requirementTrace.oracleGaps?.[group.dirs.F2T?.key]?.verdict === 'fail')}</td>`;
     tbody.appendChild(row);
 
-    const detailRow = document.createElement('tr');
-    detailRow.className = 'gap-detail-row hidden';
-    detailRow.innerHTML = '<td colspan="3"><div class="gap-detail-body"></div></td>';
-    tbody.appendChild(detailRow);
-
-    let openDirection = null;
-    row.querySelectorAll('.gap-cell-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const direction = btn.dataset.gapDirection;
-        const gap = group.dirs[direction];
-        if (!gap) return;
-        if (openDirection === direction && !detailRow.classList.contains('hidden')) {
-          detailRow.classList.add('hidden');
-          openDirection = null;
-          return;
-        }
-        openDirection = direction;
-        detailRow.classList.remove('hidden');
-        renderGapDetailBody(
-          gap, detailRow.querySelector('.gap-detail-body'), requirementTrace,
-          group.reinforcement, group.failed,
-        );
-      });
+    row.querySelectorAll('.gap-cell-btn').forEach(btn => {
+      const gap = group.dirs[btn.dataset.gapDirection];
+      if (!['covered', 'infeasible'].includes(gap.status)) {
+        row.dataset.uncovered = 'true';
+        firstUncovered ??= btn;
+      }
+      btn.onclick = () => {
+        table.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+        btn.setAttribute('aria-pressed','true');
+        const heading = document.createElement('strong');
+        heading.innerHTML = escapeHtml(group.expr) + ' · ' + flipLabelHtml(gap.flip_direction);
+        const body = document.createElement('div');
+        evidence.replaceChildren(heading, body);
+        renderGapDetailBody(gap, body, requirementTrace, group.reinforcement, group.failed);
+        evidence.scrollTop = 0;
+      };
     });
   });
+  const columns = document.createElement('div');
+  columns.className = 'report-columns';
+  const list = document.createElement('section');
+  const filter = document.createElement('select');
+  filter.setAttribute('aria-label','條件篩選');
+  filter.add(new Option('全部','all'));
+  filter.add(new Option('未覆蓋','uncovered'));
+  filter.value = firstUncovered ? 'uncovered' : 'all';
+  filter.onchange = () => {
+    filter.title = '條件篩選：' + filter.selectedOptions[0].textContent;
+    for (const row of tbody.rows) row.hidden = filter.value === 'uncovered' && !row.dataset.uncovered;
+    const first = filter.value === 'uncovered' ? firstUncovered : table.querySelector('.gap-cell-btn');
+    if (first) first.click();
+    else evidence.innerHTML = '<div class="report-empty-state"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="8"/><path d="m19 19 7 7M10 13h6"/></svg><span>沒有符合條件的紀錄。</span></div>';
+  };
+  const control = document.createElement('span');
+  control.className = 'title-picker gap-filter-picker';
+  control.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7Z"/></svg>';
+  control.appendChild(filter);
+  table.tHead.rows[0].cells[0].appendChild(control);
+  list.appendChild(table);
+  columns.append(list,evidence);
+  container.appendChild(columns);
+  filter.onchange();
 
-  container.appendChild(table);
-
-  const title2 = document.createElement('div');
-  title2.className = 'report-section-title';
-  title2.textContent = '各缺口花費的迭代次數';
-  container.appendChild(title2);
-
-  const hint = document.createElement('div');
-  hint.className = 'report-hint';
-  hint.textContent = '算的是引擎從開始嘗試這個缺口到結束（成功或放棄）總共用掉幾次迭代，不是全域跑到第幾輪。';
-  container.appendChild(hint);
+  const iterations = $('report-iterations');
+  iterations.replaceChildren();
 
   const conditionIds = [...new Set(gaps.map((g) => g.condition_id).filter(Boolean))];
   const exprByCondition = {};
   gaps.forEach((g) => { exprByCondition[g.condition_id] = g.condition_expr; });
   const maxCount = Math.max(1, ...conditionIds.map((cid) => iterCountByCondition[cid] || 0));
 
-  if (!conditionIds.some((cid) => iterCountByCondition[cid])) {
+  if (!conditionIds.length) {
     const empty = document.createElement('div');
     empty.className = 'report-hint';
     empty.style.margin = '0';
-    empty.textContent = '這次沒有任何缺口進到迭代修正階段（可能一開始的隨機測試就已經全部覆蓋）。';
-    container.appendChild(empty);
+    empty.textContent = '此次沒有可列出的條件。';
+    iterations.appendChild(empty);
   } else {
     conditionIds.forEach((cid) => {
       const count = iterCountByCondition[cid] || 0;
@@ -3692,7 +5667,7 @@ function renderTestReport(raw, requirementTrace = buildRequirementTrace(raw)) {
         `<div class="gap-chart-label" title="${escapeHtml(label)}">${escapeHtml(label)}</div>` +
         `<div class="gap-chart-bar-bg"><div class="gap-chart-bar" style="width:${Math.round((count / maxCount) * 100)}%"></div></div>` +
         `<div class="gap-chart-count">${count}</div>`;
-      container.appendChild(row);
+      iterations.appendChild(row);
     });
   }
 }
@@ -3789,13 +5764,27 @@ function loadMockResult() {
   };
   goToStep(5);
   renderRunData(summary, raw);
+  attachSpecOracle(summary, raw);
   vizReplay.latestRaw = raw;
   loadVizEvents(synthesizeVizEvents(raw), 'evidence', true);
   switchCodeTab('locked');
   goToStep(4);
 }
 
-function renderCasesTable(cases) {
+const SPEC_VERDICT_LABELS = {
+  pass: '符合', fail: '不符', conflict: '需求矛盾', unspecified: '未規範',
+};
+function specVerdictText(v) {
+  if (!v) return '';
+  const ids = (v.requirement_ids || []).join('、');
+  const actual = v.actual_error ? `例外（${v.actual_error}）` : fmtSpecValue(v.actual);
+  if (v.verdict === 'fail') return `${ids} 預期 ${fmtSpecValue(v.expected)}，實際 ${actual}`;
+  if (v.verdict === 'conflict') return `${ids} 對這組輸入的預期互相矛盾（${fmtSpecValue(v.expected)}）`;
+  if (v.verdict === 'unspecified') return `沒有需求涵蓋這組輸入；實際 ${actual}`;
+  return `${ids} 預期 ${fmtSpecValue(v.expected)}，實際 ${actual}`;
+}
+
+function renderCasesTable(cases, oracleCases = null) {
   const table = $('cases-table');
   const thead = table.querySelector('thead');
   const tbody = table.querySelector('tbody');
@@ -3812,20 +5801,37 @@ function renderCasesTable(cases) {
     th.textContent = k;
     trHead.appendChild(th);
   });
+  if (oracleCases) {
+    const th = document.createElement('th');
+    th.textContent = '需求判定';
+    trHead.appendChild(th);
+  }
   thead.appendChild(trHead);
 
-  cases.forEach((c) => {
+  cases.forEach((c, i) => {
     const tr = document.createElement('tr');
+    const verdict = oracleCases ? oracleCases[i] : null;
+    if (verdict?.verdict === 'fail') tr.classList.add('spec-fail-row');
     keys.forEach((k) => {
       const td = document.createElement('td');
       const v = c[k];
       if (typeof v === 'boolean') {
-        td.innerHTML = `<span class="bool-badge">${v ? '是' : '否'}</span>`;
+        td.innerHTML = v ? '<span class="tf-true">True</span>' : '<span class="tf-false">False</span>'; // 布林值：True 青、False 紅，不用徽章
       } else {
         td.textContent = v;
       }
       tr.appendChild(td);
     });
+    if (oracleCases) {
+      const td = document.createElement('td');
+      if (verdict) {
+        td.innerHTML = `<span class="spec-verdict ${verdict.verdict}">${SPEC_VERDICT_LABELS[verdict.verdict]}</span>`;
+        td.title = specVerdictText(verdict);
+      } else {
+        td.textContent = '—';
+      }
+      tr.appendChild(td);
+    }
     tbody.appendChild(tr);
   });
 }
@@ -3876,21 +5882,24 @@ function resetAll() {
 
 // 新增程式碼：全新空白頁（空程式碼、無測試對象、無需求/參數、未綁定任何環境）
 function startBlankCode() {
+  paramStateByFunction = {};
   if (currentStep === 4 || currentStep === 4.5) {
     alert('測試生成進行中，請等它完成或取消後再新增程式碼');
     return;
   }
   resetWorkspaceState();
   // 需求與參數也清空，避免沿用上一個環境的設定
+  resetRequirementPicker();
   $('domain-context').value = '';
   parsedRequirements = [];
   requirementAmbiguities = [];
   renderParsedRequirements();
   $('param-table').querySelector('tbody').innerHTML = '';
-  $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
+  renderVersionsTimeline([]);
   $('versions-diff-area').innerHTML = '';
-  $('report-run-picker').innerHTML = '';
+  $('report-run-picker').replaceChildren(new Option('尚無測試紀錄', ''));
   $('coverage-trend-chart').innerHTML = '';
+  clearReportData();
   $('report-content').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示測試報告。</div>';
   draftAnalysis = null;
   sourceLabel = null;
@@ -3931,7 +5940,7 @@ function codeSlideEnvironmentCard(env, index) {
   return `
     <div role="button" tabindex="0" class="code-slide-card${env.id === currentEnvId ? ' is-current' : ''}" data-env-id="${escapeHtml(String(env.id))}" data-env-name="${escapeHtml(env.name || '未命名程式')}" data-slide-index="${String(index + 1).padStart(2, '0')}" aria-label="開啟 ${escapeHtml(env.name || '未命名程式')}" style="--slide-order:${index}">
       <span class="code-slide-card-function">${escapeHtml(title)}</span>
-      <span class="code-slide-card-meta"><span class="code-slide-card-current">目前環境 · </span>${env.func_name ? '' : '未選函式 · '}${escapeHtml(fmtTime(env.updated_at))}</span>
+      <span class="code-slide-card-meta">${env.func_name ? '' : '未選函式 · '}${escapeHtml(fmtTime(env.updated_at))}</span>
       <button type="button" class="code-slide-delete" aria-label="刪除 ${escapeHtml(env.name || '未命名程式')}" title="刪除這個環境（連同版本與執行紀錄）">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         <span class="code-slide-delete-confirm">確定刪除？</span>
@@ -5144,10 +7153,11 @@ function enterTestFlow() {
   landingScreen.classList.remove('camera-microscope-entering');
 
   if (!currentEnvId) {
-    $('versions-timeline').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示程式碼的版本歷程。</div>';
+    renderVersionsTimeline([]);
     $('versions-diff-area').innerHTML = '';
-    $('report-run-picker').innerHTML = '';
+    $('report-run-picker').replaceChildren(new Option('尚無測試紀錄', ''));
     $('coverage-trend-chart').innerHTML = '';
+    clearReportData();
     $('report-content').innerHTML = '<div class="report-hint" style="margin:0;">建立環境並執行第一次測試後，這裡會顯示測試報告。</div>';
   }
 }
@@ -5209,6 +7219,7 @@ $('btn-env-picker-open').onclick = () => {
 };
 
 function applyEnvironmentConfigToParamTable(env) {
+  dropRequirementPreview();
   $('domain-context').value = env.domain_context || '';
   parsedRequirements = env.parsed_requirements || [];
   requirementAmbiguities = [];
@@ -5230,8 +7241,29 @@ function applyEnvironmentConfigToParamTable(env) {
   });
 }
 
+// 載入中畫面：蓋住導覽列以下的所有內容，中間一隻走路的兔子＋Loading 後面的點 . → .. → ... 輪流
+var pageLoadingTimer = null;
+function showPageLoading(on) {
+  const el = $('page-loading');
+  const dots = $('page-loading-dots');
+  clearInterval(pageLoadingTimer);
+  if (on) {
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add('is-on'));
+    setBunAnim(el.querySelector('.page-loading-bun'), 'walk');
+    let n = 0;
+    dots.textContent = '.';
+    pageLoadingTimer = setInterval(() => { n = (n + 1) % 3; dots.textContent = '.'.repeat(n + 1); }, 400);
+    return;
+  }
+  el.classList.remove('is-on');
+  setTimeout(() => { if (!el.classList.contains('is-on')) el.hidden = true; }, 250);
+}
+
 async function openEnvironment(envId) {
+  paramStateByFunction = {};
   switchPage('test');
+  showPageLoading(true);
   try {
     const resp = await fetch(appUrl(`/api/environments/${envId}`));
     const env = await resp.json();
@@ -5245,6 +7277,7 @@ async function openEnvironment(envId) {
     setSourceCode(env.source_code);
     enterTestFlow();
     // 需求文字不論有沒有選函式都要帶回來
+    dropRequirementPreview();
     $('domain-context').value = env.domain_context || '';
     parsedRequirements = env.parsed_requirements || [];
     requirementAmbiguities = [];
@@ -5282,8 +7315,11 @@ async function openEnvironment(envId) {
     resetNotebookBaseline();
   } catch (err) {
     notebookQuiet = false;
+    showPageLoading(false);
     if (landingViewState === 'test-entering') resetLandingHomeState();
     alert(err.message);
+  } finally {
+    showPageLoading(false);
   }
 }
 
@@ -5298,81 +7334,43 @@ async function refreshVersionsTab(envId) {
     renderVersionsTimeline(versions);
     updateNotebookCounts();
   } catch (err) {
-    $('versions-timeline').innerHTML = `<div class="report-hint">${escapeHtml(err.message)}</div>`;
+    renderVersionsTimeline([], err.message);
   }
 }
 
-function renderVersionsTimeline(versions) {
-  const container = $('versions-timeline');
-  const ticks = $('versions-rail-ticks');
-  container.innerHTML = '';
-  ticks.innerHTML = '';
-  const ordered = versions.slice().reverse();
-  ordered.forEach((v, displayIdx) => {
-    const realIdx = versions.length - 1 - displayIdx;
-    const isHead = realIdx === versions.length - 1;
-    const row = document.createElement('div');
-    row.className = 'version-row';
-    row.dataset.versionIdx = realIdx;
-    row.innerHTML = `
-      <div class="version-dot-col">
-        <div class="version-dot${isHead ? ' version-dot-head' : ''}"></div>
-        ${displayIdx < ordered.length - 1 ? '<div class="version-line"></div>' : ''}
-      </div>
-      <div class="version-info">
-        <div class="version-hash"><code>${v.source_hash.slice(0, 8)}</code>${isHead ? ' <span class="bool-badge">HEAD</span>' : ''}</div>
-        <div class="hint" style="margin:.125rem 0 0;">${fmtTime(v.created_at)}</div>
-      </div>
-    `;
-    row.onclick = () => showVersionDiff(realIdx);
-    container.appendChild(row);
-    const tick = document.createElement('div');
-    tick.className = 'versions-rail-tick' + (isHead ? ' tick-head' : '');
-    ticks.appendChild(tick);
-  });
-  resetVersionRowScale();
-  if (versions.length) showVersionDiff(versions.length - 1);
+function renderVersionsTimeline(versions, emptyLabel = '尚無程式版本') {
+  const picker = $('versions-timeline');
+  versionDiffSeq++;
+  selectedVersionIdx = null;
+  picker.replaceChildren();
+  picker.disabled = !versions.length;
+  if (!versions.length) {
+    picker.add(new Option(emptyLabel, ''));
+    updateNotebookTitle();
+    $('versions-diff-area').replaceChildren();
+    return;
+  }
+  for (let idx = versions.length - 1; idx >= 0; idx--) {
+    const version = versions[idx];
+    const latest = idx === versions.length - 1 ? '（最新）' : '';
+    const label = versionLetter(idx);
+    const option = new Option(label + ' · ' + fmtTime(version.created_at) + latest, idx);
+    option.dataset.versionLabel = label;
+    picker.add(option);
+  }
+  showVersionDiff(versions.length - 1);
 }
-
-const VERSIONS_ROW_ACTIVE_BASE = 1.05;
-function resetVersionRowScale() {
-  document.querySelectorAll('#versions-rail-panel .version-row').forEach((row) => {
-    row.style.transform = row.classList.contains('active')
-      ? `scale(${VERSIONS_ROW_ACTIVE_BASE})` : 'scale(1)';
-  });
-}
-
-let versionsRailMagnifyBound = false;
-function attachVersionsRailMagnify() {
-  if (versionsRailMagnifyBound) return;
-  versionsRailMagnifyBound = true;
-  const panel = $('versions-rail-panel');
-  const RADIUS = 3.75 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const MAX_BOOST = 0.14;
-  panel.addEventListener('mousemove', (e) => {
-    panel.querySelectorAll('.version-row').forEach((row) => {
-      const rect = row.getBoundingClientRect();
-      const dist = Math.abs(e.clientY - (rect.top + rect.height / 2));
-      const boost = Math.max(0, 1 - dist / RADIUS) * MAX_BOOST;
-      const base = row.classList.contains('active') ? VERSIONS_ROW_ACTIVE_BASE : 1;
-      row.style.transform = `scale(${(base + boost).toFixed(3)})`;
-    });
-  });
-  panel.addEventListener('mouseleave', resetVersionRowScale);
-}
-attachVersionsRailMagnify();
+$('versions-timeline').onchange = (event) => showVersionDiff(Number(event.target.value));
 
 // 版本比較對象：'prev'＝所選版本相對於前一版的變更；'current'＝所選版本 → 編輯區目前的程式碼（含未儲存修改）
-let versionCompareMode = 'prev';
-let selectedVersionIdx = null;
+var versionCompareMode = 'prev'; // var：版本按鈕可能在載入初期就被更新
+var selectedVersionIdx = null;
 let versionDiffSeq = 0;
 
 async function showVersionDiff(idx) {
+  updateNotebookTitle();
   selectedVersionIdx = idx;
-  document.querySelectorAll('.version-row').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.versionIdx) === idx);
-  });
-  resetVersionRowScale();
+  updateVersionRevertButton();
   const out = $('versions-diff-area');
   const seq = ++versionDiffSeq; // 快速切換時只採用最後一次的結果
   if (versionCompareMode === 'prev' && idx <= 0) {
@@ -5487,21 +7485,22 @@ function configureRunVisualizationButton(run, raw) {
   const btn = $('btn-replay-report-run');
   const actionBtn = $('btn-report-run-action');
   selectedReportRun = run || null;
+  const live = run?.status === 'running' || run?.status === 'queued';
+  btn.classList.toggle('is-live', live);
+  btn.title = live ? '查看生成過程' : '重播生成過程';
+  btn.setAttribute('aria-label', btn.title);
   if (!run) {
-    btn.textContent = '重播';
     btn.disabled = true;
     actionBtn.disabled = true;
     actionBtn.innerHTML = trashIconSvg();
     return;
   }
-  if (run.status === 'running' || run.status === 'queued') {
-    btn.textContent = '查看';
+  if (live) {
     btn.disabled = !run.ifl_job_id;
     actionBtn.title = '停止測試';
     actionBtn.setAttribute('aria-label', '停止測試');
     actionBtn.innerHTML = stopIconSvg();
   } else {
-    btn.textContent = '重播';
     btn.disabled = !raw;
     actionBtn.title = '刪除測試';
     actionBtn.setAttribute('aria-label', '刪除測試');
@@ -5511,11 +7510,11 @@ function configureRunVisualizationButton(run, raw) {
 }
 
 function stopIconSvg() {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>';
 }
 
 function trashIconSvg() {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l1 2h4v2H3V5h4l1-2Zm-2 6h12l-1 12H7L6 9Zm3 2v7h2v-7H9Zm4 0v7h2v-7h-2Z"></path></svg>';
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>';
 }
 
 async function refreshRunPicker(envId) {
@@ -5538,6 +7537,7 @@ async function refreshRunPicker(envId) {
   if (runs.length) {
     await loadRunIntoReport(runs[0].id);
   } else {
+    clearReportData();
     $('report-content').innerHTML = '<div class="report-hint">這個環境還沒有任何執行紀錄。</div>';
   }
 }
@@ -5545,13 +7545,16 @@ async function refreshRunPicker(envId) {
 function renderReportRunPicker(runs) {
   const sel = $('report-run-picker');
   sel.innerHTML = '';
+  if (!runs.length) sel.add(new Option('尚無測試紀錄', ''));
   runs.forEach((r) => {
     const opt = document.createElement('option');
     opt.value = r.id;
     const cov = r.coverage_pct != null ? `${r.coverage_pct}%` : '—';
-    const versionLabel = r.version_hash ? `版本 ${r.version_hash.slice(0, 8)}` : '';
-    opt.textContent = `${fmtTime(r.created_at)} · ${runStatusLabel(r.status)} · ${cov}` +
-      (versionLabel ? ` · ${versionLabel}` : '');
+    const codeLabel = versionLetter(currentEnvVersions.findIndex(v => v.id === r.version_id));
+    const reqOption = Array.from($('requirements-version-picker').options).find(o => o.value === r.requirement_version_id);
+    const versionLabel = `程式版本 ${codeLabel || r.version_hash?.slice(0, 8) || '未記錄'} · 需求版本 ${reqOption?.dataset.versionLabel || r.requirement_version_id || '未記錄'}`;
+    opt.textContent = `${fmtTime(r.created_at)} · ${versionLabel}`;
+    opt.title = `${runStatusLabel(r.status)} · ${cov}`;
     sel.appendChild(opt);
   });
   sel.onchange = () => loadRunIntoReport(sel.value);
@@ -5583,10 +7586,7 @@ function renderPartialProgressReport(progress) {
     '</div>',
   ];
   if (progress.latest_case) {
-    const rows = Object.entries(progress.latest_case)
-      .filter(([k]) => !k.startsWith('_'))
-      .map(([k, v]) => `<tr><td class="vc-var">${escapeHtml(k)}</td><td>${escapeHtml(String(v))}</td></tr>`)
-      .join('');
+    const rows = renderTestCaseTableRows(progress.latest_case);
     parts.push(
       '<div class="viz-candidate"><div class="viz-candidate-head"><span>最後一筆測試案例</span></div>' +
       `<table class="viz-candidate-table"><tbody>${rows}</tbody></table></div>`
@@ -5597,11 +7597,14 @@ function renderPartialProgressReport(progress) {
 
 async function loadRunIntoReport(runId) {
   currentRunId = runId;
+  clearReportData();
+  $('report-content').textContent = '載入報告中…';
   $('report-run-picker').value = runId;
   renderCoverageTrendChart(currentEnvRuns);
   try {
     const resp = await fetch(appUrl(`/api/runs/${runId}`));
     const data = await resp.json();
+    if (currentRunId !== runId) return;
     if (!resp.ok) {
       $('report-content').innerHTML = `<div class="report-hint">${escapeHtml(data.detail || '這次執行還沒有結果')}</div>`;
       return;
@@ -5618,6 +7621,7 @@ async function loadRunIntoReport(runId) {
       return;
     }
     const requirementsForRun = await getRequirementsForRun(data.run);
+    if (currentRunId !== runId) return;
     renderRunData(data.summary, data.raw, requirementsForRun);
     vizReplay.latestRaw = data.raw;
   } catch (err) {
@@ -5690,7 +7694,7 @@ function renderCoverageTrendChart(runs) {
   const rootRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const chartScale = rootRem / 16;
   const W = Math.max(20 * rootRem, container.clientWidth || 35 * rootRem);
-  const H = 150 * chartScale;
+  const H = Math.max(84 * chartScale, Math.min(126 * chartScale, window.innerHeight * .18));
   const padL = 34 * chartScale, padR = 14 * chartScale;
   const padT = 14 * chartScale, padB = 22 * chartScale;
   const plotW = W - padL - padR;
@@ -5732,32 +7736,28 @@ function renderCoverageTrendChart(runs) {
       x="${xFor(i) - colWidth / 2}" y="${padT}" width="${colWidth}" height="${plotH}" fill="transparent"/>
   `).join('');
 
-  const legend = COVERAGE_TREND_SERIES.map((s) => `
-    <span style="display:inline-flex; align-items:center; gap:.25rem; margin-right:.875rem;">
-      <span style="width:.625rem; height:.625rem; border-radius:.125rem; background:${s.color}; display:inline-block;"></span>${s.label}
-    </span>
-  `).join('');
+  container.parentElement.querySelector('.trend-legend').innerHTML = COVERAGE_TREND_SERIES
+    .map(s => `<span style="--series-color:${s.color}">${s.label}</span>`).join('');
 
   container.innerHTML = `
-    <div style="font-size:.75rem; color:#475569; margin-bottom:.25rem;">${legend}</div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
       ${gridLines}
       ${seriesSvg}
       ${hitZones}
     </svg>
-    <div id="trend-tooltip" class="hint" style="margin:.125rem 0 .75rem; min-height:.9375rem;"></div>
   `;
 
+  const selected = points.find(p => p.id === currentRunId) || points[points.length - 1];
+  const pointSummary = p => [fmtTime(p.created_at), ...COVERAGE_TREND_SERIES
+    .filter(s => p[s.key] != null).map(s => s.label + ' ' + p[s.key] + '%')].join(' · ');
+  $('trend-tooltip').textContent = pointSummary(selected);
   container.querySelectorAll('.trend-dot-hit').forEach((el) => {
     el.addEventListener('click', () => loadRunIntoReport(el.dataset.runId));
     el.addEventListener('mouseenter', () => {
       const p = points[Number(el.dataset.idx)];
-      const parts = COVERAGE_TREND_SERIES
-        .map((s) => (p[s.key] != null ? `${s.label} ${p[s.key]}%` : null))
-        .filter(Boolean);
-      $('trend-tooltip').textContent = `${fmtTime(p.created_at)} · ${parts.join('　')}`;
+      $('trend-tooltip').textContent = pointSummary(p);
     });
-    el.addEventListener('mouseleave', () => { $('trend-tooltip').textContent = ''; });
+    el.addEventListener('mouseleave', () => { $('trend-tooltip').textContent = pointSummary(selected); });
   });
 }
 

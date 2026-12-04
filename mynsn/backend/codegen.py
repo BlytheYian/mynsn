@@ -28,6 +28,39 @@ def _strip_code_fence(text: str) -> str:
     return match.group(1).strip() if match else text
 
 
+def _parse_json_reply(raw: str) -> dict:
+    """把 AI 的回覆解析成 JSON 物件。
+
+    AI 常把 JSON 包在 ```json 程式碼框裡，或在前後多講一兩句話；只拆 ```python 框的
+    _strip_code_fence 處理不到，json.loads 會在第 0 個字元就失敗。這裡先拆任何語言標記的
+    程式碼框（只有開頭沒有結尾也拆），還是不行就取第一個 { 到最後一個 } 之間的內容。
+    解析失敗時把完整回覆印到後端終端機，方便判斷是被截斷還是格式錯誤。
+    """
+    text = (raw or "").strip()
+    fence = re.search(r"```[A-Za-z0-9_-]*\s*\n(.*?)(?:\n?```|\Z)", text, re.DOTALL)
+    if fence:
+        text = fence.group(1).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        first_error = exc
+        start, end = text.find("{"), text.rfind("}")
+        if start >= 0 and end > start:
+            try:
+                return json.loads(text[start:end + 1])
+            except json.JSONDecodeError as exc2:
+                first_error = exc2
+    print("[mynsn] AI 回覆無法解析成 JSON：", first_error, flush=True)
+    print("[mynsn] ---- AI 原始回覆開始 ----", flush=True)
+    print(raw, flush=True)
+    print("[mynsn] ---- AI 原始回覆結束 ----", flush=True)
+    preview = (raw or "").strip().replace("\n", " ")[:80] or "（空白）"
+    raise ValueError(
+        f"回覆不是可解析的 JSON（{first_error.msg}，第 {first_error.lineno} 行第 {first_error.colno} 欄；"
+        f"共 {len(raw or '')} 字，完整內容已印在後端終端機），開頭為：{preview}"
+    )
+
+
 def _validate_python(code: str) -> None:
     ast.parse(code)  # 語法有誤就丟 SyntaxError，讓呼叫端轉成友善訊息
 
@@ -63,11 +96,21 @@ _PARSE_REQUIREMENTS_SYSTEM_PROMPT = (
     "logic 必須是 JSON 物件或 null，禁止直接填字串。單一條件使用"
     "{\"operator\":\"ATOM\",\"expression\":\"age >= 65\"}；複合條件使用巢狀 JSON，例如"
     "{\"operator\":\"OR\",\"operands\":[\"age >= 65\","
-    "{\"operator\":\"AND\",\"operands\":[\"age >= 18\",\"high_risk = true\"]}]}。"
-    "沒有邏輯運算的需求將 logic 設為 null。只回傳 JSON，不要 markdown 或說明文字："
+    "{\"operator\":\"AND\",\"operands\":[\"age >= 18\",\"high_risk == True\"]}]}。"
+    "ATOM 的 expression 只能使用已知參數名稱、數字或字串常數、True/False，以及 ==、!=、>、>=、<、<=、"
+    "+、-、*、/ 運算，不可呼叫函式。"
+    "每條 behavior 需求必須填 expected：logic 成立時函式應回傳的值，以 JSON 常數表示（true、false、數字或字串）。"
+    "原文描述的是是非判定（例如符合／不符合、通過／不通過、允許／拒絕）時，肯定的一方為 true、否定的一方為 false；"
+    "原文寫明回傳值時照原文填。原文沒有說明結果時 expected 設為 null，並把這件事寫進 ambiguities。"
+    "原文的『否則』『其他情況』規則獨立成一條 behavior 需求，logic 為 {\"operator\":\"OTHERWISE\"}，"
+    "expected 為該情況的結果。input 與 boundary 需求的 expected 一律為 null。"
+    "沒有邏輯運算的 input／boundary 需求將 logic 設為 null。只回傳 JSON，不要 markdown 或說明文字："
     '{"requirements":[{"id":"REQ-IN-001","category":"input","statement":"age 為整數，有效範圍為 0 到 120",'
     '"source_quote":"age 表示申請人的年齡，型別為整數，有效範圍為 0 到 120",'
-    '"parameters":["age"],"logic":null}],"ambiguities":[]}'
+    '"parameters":["age"],"logic":null,"expected":null},'
+    '{"id":"REQ-FN-001","category":"behavior","statement":"65 歲以上者符合資格",'
+    '"source_quote":"65 歲以上的人符合接種資格","parameters":["age"],'
+    '"logic":{"operator":"ATOM","expression":"age >= 65"},"expected":true}],"ambiguities":[]}'
 )
 
 
@@ -81,7 +124,7 @@ async def suggest_params_from_requirements(
 ) -> dict:
     user_content = f"需求規格：\n{requirements}\n\n請對應這些參數：{', '.join(parameter_names)}"
     raw = await _call_llm(user_content, provider, model, api_key, base_url, _SUGGEST_PARAMS_SYSTEM_PROMPT)
-    return json.loads(_strip_code_fence(raw))
+    return _parse_json_reply(raw)
 
 
 async def parse_requirements(
@@ -94,7 +137,7 @@ async def parse_requirements(
 ) -> dict:
     user_content = f"需求規格：\n{requirements}\n\n已知參數名稱：{', '.join(parameter_names)}"
     raw = await _call_llm(user_content, provider, model, api_key, base_url, _PARSE_REQUIREMENTS_SYSTEM_PROMPT)
-    return json.loads(_strip_code_fence(raw))
+    return _parse_json_reply(raw)
 
 
 _EXPLAIN_GAP_SYSTEM_PROMPT = (
@@ -185,8 +228,36 @@ async def _call_groq(content: str, model: str, api_key: str, system_prompt: str)
         return resp.json()["choices"][0]["message"]["content"]
 
 
+def _anthropic_limits(model: str) -> dict:
+    """依模型決定 max_tokens 與思考強度。
+
+    新版 Claude（Opus 4.5 以後、各家 4.6 以後、5 系列、Fable／Mythos）預設會先思考，思考用掉的
+    token 也算在 max_tokens 裡——上限太小會整個被思考吃光、一個字都沒回（stop_reason=max_tokens）。
+    所以上限給 16000；需求解析是整理文字的工作，用 effort=low 讓它少想一點。
+    effort 只有這些模型支援，舊模型（Claude 3.x、Sonnet／Haiku 4.5）送了會 400，不送；
+    Claude 3.x 的輸出上限只有 8192。
+    """
+    m = re.match(r"claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d{1,2})(?!\d))?", model or "")
+    if not m:
+        if (model or "").startswith("claude-3"):
+            return {"max_tokens": 8192}
+        return {"max_tokens": 16000}
+    family, major, minor = m.group(1), int(m.group(2)), int(m.group(3) or 0)
+    version = (major, minor)
+    supports_effort = (
+        family in ("fable", "mythos")
+        or version >= (4, 6)
+        or (family == "opus" and version >= (4, 5))
+    )
+    limits: dict = {"max_tokens": 16000}
+    if supports_effort:
+        limits["output_config"] = {"effort": "low"}
+    return limits
+
+
 async def _call_anthropic(content: str, model: str, api_key: str, system_prompt: str) -> str:
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    # 思考加上較長的輸出可能超過一分鐘，讀取逾時放寬
+    async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, read=300.0)) as client:
         resp = await client.post(
             "https://api.anthropic.com/v1/messages",
             headers={
@@ -196,13 +267,30 @@ async def _call_anthropic(content: str, model: str, api_key: str, system_prompt:
             },
             json={
                 "model": model,
-                "max_tokens": 1024,
+                **_anthropic_limits(model),
                 "system": system_prompt,
                 "messages": [{"role": "user", "content": content}],
             },
         )
         resp.raise_for_status()
-        return resp.json()["content"][0]["text"]
+        data = resp.json()
+        # 回應的第一個區塊不一定是文字（較新的模型可能先回思考區塊），只取文字區塊接起來
+        text = "".join(
+            block.get("text", "") for block in data.get("content", [])
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+        if not text.strip():
+            reason = data.get("stop_reason")
+            hint = "，回應長度超過上限" if reason == "max_tokens" else ""
+            raise ValueError(f"Claude 沒有回傳文字內容（stop_reason：{reason}{hint}）")
+        if data.get("stop_reason") == "max_tokens":
+            usage = data.get("usage") or {}
+            print(f"[mynsn] Claude 回應被截斷：model={model} usage={usage}", flush=True)
+            raise ValueError(
+                f"Claude 的回應超過長度上限被截斷（已輸出 {usage.get('output_tokens', '?')} tokens），"
+                "需求太長或模型思考太久，可以縮短需求或換模型再試"
+            )
+        return text
 
 
 async def _call_ollama(content: str, model: str, base_url: str, system_prompt: str) -> str:
@@ -226,42 +314,65 @@ async def _call_ollama(content: str, model: str, base_url: str, system_prompt: s
 _TEST_TIMEOUT = httpx.Timeout(15.0, read=15.0)
 
 
-async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[bool, str]:
+# 模型清單裡不能拿來產生文字的（語音、圖片、向量、審核…），不列給使用者選
+_NON_CHAT_MODEL_RE = re.compile(
+    r"whisper|tts|guard|embed|dall-e|image|audio|realtime|transcribe|moderation|search|"
+    r"davinci|babbage|computer-use|orpheus|playai",
+    re.IGNORECASE,
+)
+
+
+def _chat_model_ids(provider: str, data: dict) -> list[str]:
+    if provider == "ollama":
+        names = [m.get("name") for m in data.get("models", []) if isinstance(m, dict)]
+    else:
+        names = [
+            m.get("id") for m in data.get("data", [])
+            if isinstance(m, dict) and m.get("active", True) is not False
+        ]
+    names = [n for n in names if isinstance(n, str) and n]
+    if provider != "ollama":
+        names = [n for n in names if not _NON_CHAT_MODEL_RE.search(n)]
+    return sorted(set(names))
+
+
+async def test_connection(provider: str, api_key: str, base_url: str) -> tuple[bool, str, list[str]]:
+    """驗證金鑰／位址，順便回傳這把金鑰實際能用的聊天模型（給模型欄位當選項）。"""
     try:
-        if provider == "openai":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+        async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            if provider == "openai":
                 resp = await client.get(
                     "https://api.openai.com/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
                 )
-                resp.raise_for_status()
-            return True, "連線成功"
-        if provider == "anthropic":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            elif provider == "anthropic":
                 resp = await client.get(
                     "https://api.anthropic.com/v1/models",
+                    params={"limit": 1000},
                     headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
                 )
-                resp.raise_for_status()
-            return True, "連線成功"
-        if provider == "groq":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            elif provider == "groq":
                 resp = await client.get(
                     "https://api.groq.com/openai/v1/models",
                     headers={"Authorization": f"Bearer {api_key}"},
                 )
-                resp.raise_for_status()
-            return True, "連線成功"
-        if provider == "ollama":
-            async with httpx.AsyncClient(timeout=_TEST_TIMEOUT) as client:
+            elif provider == "ollama":
                 resp = await client.get(f"{base_url.rstrip('/')}/api/tags")
-                resp.raise_for_status()
-            return True, "連線成功，Ollama 伺服器有回應"
-        return False, f"不支援的 provider：{provider}"
+            else:
+                return False, f"不支援的 provider：{provider}", []
+            resp.raise_for_status()
+        try:
+            models = _chat_model_ids(provider, resp.json())
+        except ValueError:
+            models = []
+        suffix = f"，可用 {len(models)} 個模型" if models else ""
+        if provider == "ollama":
+            return True, f"連線成功，Ollama 伺服器有回應{suffix}", models
+        return True, f"連線成功{suffix}", models
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         if status == 401:
-            return False, "連線失敗：金鑰無效或已過期"
-        return False, f"連線失敗（HTTP {status}）：{exc.response.text[:200]}"
+            return False, "連線失敗：金鑰無效或已過期", []
+        return False, f"連線失敗（HTTP {status}）：{exc.response.text[:200]}", []
     except httpx.HTTPError as exc:
-        return False, f"連線失敗：{exc}"
+        return False, f"連線失敗：{exc}", []
