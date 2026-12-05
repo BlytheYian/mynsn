@@ -3537,6 +3537,40 @@
     background:color-mix(in srgb, var(--brand) 16%, #fffaf5);
     box-shadow:none;
   }
+  /* Loop A：等待配對確認時輕輕漂著（用 translate，不跟其他動畫的 transform 打架） */
+  .cell-bunny.is-waiting:not(.is-hopping):not(.is-leaving) .bun { animation:bunnyFloat 2.6s ease-in-out infinite; }
+  @keyframes bunnyFloat { 50% { translate:0 -1cqmin; } }
+  /* 分裂：從母體身上長出來 */
+  .cell-bunny.is-dividing { animation:bunnyDivide .45s cubic-bezier(.3,1.4,.5,1) both; }
+  @keyframes bunnyDivide { from { scale:.25; opacity:.2; } }
+  /* 確認後沒配到：抖一下再淡出 */
+  .cell-bunny.is-leaving.is-failed { transition:opacity .4s .3s ease; }
+  .cell-bunny.is-failed .bun { animation:bunnyShake .3s ease-in-out; }
+  @keyframes bunnyShake { 25% { translate:-1cqmin 0; } 75% { translate:1cqmin 0; } }
+  /* 變異的裂痕：灰色、從被改的條件放射出的不規則裂痕，離中心越遠越細 */
+  .cell-cracks, .cell-scars { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; opacity:0; transition:opacity .4s ease; }
+  .cell-field.is-focused :is(.cell-cracks, .cell-scars) { opacity:1; }
+  .cell-cracks path { fill:none; stroke:rgba(88,82,78,.85); stroke-width:var(--w, 2px); stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:0; }
+  /* 選中後還沒有橘兔抵達：先不顯示 */
+  .cell-cracks.is-latent path { stroke-dashoffset:1; }
+  /* 橘兔抵達：從標記一段一段往外延展 */
+  .cell-cracks.is-growing path { animation:crackGrow 90ms linear var(--d, 0ms) both; }
+  @keyframes crackGrow { from { stroke-dashoffset:1; } }
+  /* 殺死：裂痕拓寬到蓋滿整個細胞，再消失（細胞顏色同時換回） */
+  .cell-cracks.is-killed path { animation:crackKill 1.05s cubic-bezier(.5,0,.3,1) forwards; }
+  @keyframes crackKill { 60% { stroke-width:260px; opacity:1; } 100% { stroke-width:300px; opacity:0; } }
+  /* 沒殺死：裂痕收回到標記，留下一個點 */
+  .cell-cracks.is-survived path { animation:crackRetract 90ms linear var(--rd, 0ms) forwards; }
+  @keyframes crackRetract { to { stroke-dashoffset:1; } }
+  /* 略過：直接淡掉 */
+  .cell-cracks.is-skipped path { animation:crackFade .45s ease forwards; }
+  @keyframes crackFade { to { opacity:0; } }
+  .cell-scars i {
+    position:absolute; width:8cqmin; height:8cqmin; transform:translate(-50%,-50%); background:rgba(88,82,78,.9);
+    clip-path:polygon(50% 0,62% 34%,100% 30%,70% 56%,84% 100%,50% 74%,16% 100%,30% 56%,0 30%,38% 34%);
+  }
+  .cell-scars i.is-new { animation:scarIn .3s .6s ease-out both; }
+  @keyframes scarIn { from { transform:translate(-50%,-50%) scale(0); } }
   /* 變異回饋：處理變異時細胞換底色（每個變異一色） */
   .cell-field.is-focused.has-mutant .cell.is-selected { background:var(--mutant-color); }
   /* 變異回饋生成的候選兔子：另一種顏色 */
@@ -3555,9 +3589,9 @@
   .cell-bunny.is-killing .bun { animation:bunnyKill .6s cubic-bezier(.3,.7,.4,1); }
   @keyframes bunnyKill { 40% { transform:translateY(-5cqmin) scale(1.12); } 70% { transform:translateY(0) scaleY(.9); } }
   /* 狙擊：鏡頭以候選兔子為中心拉近、四周變暗、準心縮小鎖定，開槍閃光後兔子往後倒 */
-  .cell-probes, .cell-bunnies { transform-origin:var(--snipe-x, 50%) var(--snipe-y, 50%); }
-  .cell-field.is-focused :is(.cell-probes, .cell-bunnies) { transition:opacity .4s ease, transform .45s cubic-bezier(.3,0,.2,1); }
-  .cell-field.is-sniping :is(.cell-probes, .cell-bunnies) { transform:scale(1.5); }
+  .cell-probes, .cell-bunnies, .cell-cracks, .cell-scars { transform-origin:var(--snipe-x, 50%) var(--snipe-y, 50%); }
+  .cell-field.is-focused :is(.cell-probes, .cell-bunnies, .cell-cracks, .cell-scars) { transition:opacity .4s ease, transform .45s cubic-bezier(.3,0,.2,1); }
+  .cell-field.is-sniping :is(.cell-probes, .cell-bunnies, .cell-cracks, .cell-scars) { transform:scale(1.5); }
   .cell-snipe {
     position:absolute; inset:0; z-index:3; pointer-events:none; opacity:0; transition:opacity .35s ease;
     background:radial-gradient(circle at var(--snipe-x, 50%) var(--snipe-y, 50%), rgba(25,15,10,0) 9cqmin, rgba(25,15,10,.55) 18cqmin);
@@ -3583,7 +3617,9 @@
     .cell-probe.is-target .cell-probe-dot::before { animation:none; }
     .cell-bunny { transition:none; }
     .cell-bunny:is(.is-checking, .is-killing, .is-shot) .bun, .cell-snipe-scope, .cell-bunny-kill { animation:none; transition:none; }
-    .cell-field.is-sniping :is(.cell-probes, .cell-bunnies) { transform:none; }
+    .cell-field.is-sniping :is(.cell-probes, .cell-bunnies, .cell-cracks, .cell-scars) { transform:none; }
+    .cell-cracks path, .cell-scars i { animation-duration:.01s !important; animation-delay:0s !important; }
+    .cell-bunny.is-waiting .bun, .cell-bunny.is-dividing, .cell-bunny.is-failed .bun { animation:none !important; }
     #stepper.is-generating > :is(#step-progress, #step-loopb).active { animation:none; }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -43,7 +43,11 @@ class MCDCCoverageEngine:
                 r.test_id for r in log.records if r.test_id != test_id
             )
         )
-        for existing_id in existing_tests:
+        # 由新到舊比對：佐證案例是 first-wins，同樣合格的對象有好幾個時，記下最近的那一個。
+        # 例如 Z3 對照案例是從同一輪的 LLM 案例分裂出來的，兩者一定構成配對；
+        # 若由舊到新比，條件真假值剛好相同的早期隨機案例會先被記成配對成員，母體反而沒被用上。
+        # 只影響「記下哪一筆當佐證」，覆蓋與否不變（所有對象都還是會比對）。
+        for existing_id in reversed(existing_tests):
             existing_records = log.get_by_test(existing_id)
             self._check_pair(matrix, new_records, existing_records)
 

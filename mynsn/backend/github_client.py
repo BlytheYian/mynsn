@@ -14,7 +14,8 @@ GITHUB_ACCESS_TOKEN_URL = "https://github.com/login/oauth/access_token"
 _TIMEOUT = httpx.Timeout(20.0, read=20.0)
 
 
-def build_authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
+def build_authorize_url(client_id: str, redirect_uri: str, state: str,
+                        select_account: bool = False) -> str:
     params = {
         "client_id": client_id,
         "redirect_uri": redirect_uri,
@@ -22,6 +23,10 @@ def build_authorize_url(client_id: str, redirect_uri: str, state: str) -> str:
         "state": state,
         "allow_signup": "false",
     }
+    # 新增帳號時強制顯示 GitHub 的帳號選擇畫面：瀏覽器已經登入某個 GitHub 帳號、
+    # 而且它授權過這個應用程式時，GitHub 預設會直接把那個帳號送回來，使用者沒機會換成別的帳號
+    if select_account:
+        params["prompt"] = "select_account"
     return f"{GITHUB_AUTHORIZE_URL}?{urlencode(params)}"
 
 

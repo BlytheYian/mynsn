@@ -610,7 +610,7 @@ def _oauth_start(provider: str, mode: str, request: Request) -> HTMLResponse:
     account_id = session_result[1]["account_id"] if session_result else None
     state = _new_oauth_state(provider, mode, account_id)
     if provider == "github":
-        url = github_client.build_authorize_url(client_id, redirect_uri, state)
+        url = github_client.build_authorize_url(client_id, redirect_uri, state, select_account=mode == "link")
     else:
         url = gitlab_client.build_authorize_url(client_id, redirect_uri, state)
     response = RedirectResponse(url)

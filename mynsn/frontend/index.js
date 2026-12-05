@@ -133,6 +133,12 @@ function reduceVizEvent(state, event) {
         t = { key, inputs:p.inputs, target:next.activeObligationId, lines:null, covered:[], roles:{}, testIds:[],
           source: next.roundStartSeq != null ? 'synth' : 'random', born:next.lastSequence, ranAt:null };
         next.tests.push(t);
+        // Z3 對照案例＝把這一輪 LLM 案例複製一份、只改目標條件的變數：畫面上從那一隻分裂出來
+        if (t.source === 'synth') {
+          const parent = [...next.tests].reverse()
+            .find((x) => x !== t && x.source === 'llm' && x.born >= next.roundStartSeq);
+          if (parent) t.parentKey = parent.key;
+        }
       }
       if (p.test_id && !t.testIds.includes(p.test_id)) t.testIds.push(p.test_id);
       // 只記第一次執行：生成結束後引擎會把整套測試重跑一次回歸，那時兔子不用再跳一圈
@@ -204,6 +210,17 @@ function reduceVizEvent(state, event) {
   if (event.type === 'run_completed') { next.runStatus='completed'; next.activeLayer=null; next.stage='completed'; }
   if (event.type === 'run_failed') { next.runStatus='failed'; next.activeLayer=null; next.stage='failed'; }
   if (LOOP_B_EVENT_TYPES.has(event.type)) next.loopB = applyLoopBEvent(next.loopB, event.type, p);
+  // 變異的裂痕特效要知道「哪一步開始、哪一步結束、結果是什麼」
+  if (['mutant_selected', 'mutant_skipped', 'mutant_resolved'].includes(event.type) && next.loopB.mutants[p.mutant_id]) {
+    const m = next.loopB.mutants[p.mutant_id];
+    if (event.type === 'mutant_selected') m.selectedSeq = next.lastSequence;
+    else {
+      m.endSeq = next.lastSequence;
+      m.outcome = event.type === 'mutant_resolved'
+        ? (p.status === 'KILLED' ? 'killed' : p.status === 'NOT_APPLICABLE' ? 'skipped' : 'survived')
+        : (p.reason === 'BASELINE_ALREADY_KILLS_GUIDANCE_MUTANT' ? 'killed' : 'skipped'); // 既有測試殺死的也演殺死
+    }
+  }
   if (event.type === 'mutation_candidate_evaluated') {
     const t = next.lbTests.find((x) => x.mutantId === p.mutant_id && x.candidateId === p.candidate_id && x.status === 'running');
     if (t) {
@@ -327,6 +344,7 @@ function renderVizState(state) {
   }
   updateActiveProbeHighlight(state.loopB.touchedConditionIds);
   updateMutantTint(state);
+  updateMutantCracks(state);
   updateLiveFocusHighlight(computeLiveFocusConditionId(state));
   renderLoopBPanel(state.loopB);
 
@@ -344,7 +362,10 @@ var MUTANT_COLORS = ['#f2d6bb', '#ece0b4', '#d3e3bf', '#bfdfd2', '#bcd9e3', '#c6
 function runningMutant(state) {
   const lb = state?.loopB;
   const m = lb?.activeMutantId ? lb.mutants[lb.activeMutantId] : null;
-  return m && m.status === 'running' ? m : null;
+  // 選中後到結束（mutant_resolved／skipped）之前都算處理中；舊紀錄沒有這兩個欄位時退回看狀態
+  if (!m) return null;
+  if (m.selectedSeq != null) return m.endSeq == null ? m : null;
+  return m.status === 'running' ? m : null;
 }
 function updateMutantTint(state) {
   const field = $('cell-field');
@@ -354,6 +375,130 @@ function updateMutantTint(state) {
   const offset = Math.floor(cellSeed(selectedFunctionName() || 'f')() * MUTANT_COLORS.length);
   const idx = Math.max(0, state.loopB.order.indexOf(m.mutant_id));
   field.style.setProperty('--mutant-color', MUTANT_COLORS[(offset + idx) % MUTANT_COLORS.length]);
+}
+
+// 變異的裂痕：從被改的條件標記放射出不規則的反色裂痕。
+// 殺死 → 裂痕拓寬蓋滿整個細胞後消失（顏色換回）；沒殺死 → 裂痕收回成一個點，留到最後；略過 → 淡掉
+var crackLastSeq = 0;
+function fieldPct(v, size, cq) {
+  // 標記位置字串（例如 42% 或 calc(50% + 12cqmin)）換成框的百分比
+  const p = /(-?[\d.]+)%/.exec(v || '');
+  let px = p ? (parseFloat(p[1]) / 100) * size : 0;
+  for (const m of String(v || '').matchAll(/([+-])\s*(-?[\d.]+)cqmin/g)) px += (m[1] === '-' ? -1 : 1) * parseFloat(m[2]) * cq;
+  return size ? (px / size) * 100 : 50;
+}
+function markerCenterPct(cid) {
+  const m = probeMarkers.get(cid);
+  const field = $('cell-field');
+  if (!m || !field.clientWidth) return null;
+  const w = field.clientWidth, h = field.clientHeight, cq = Math.min(w, h) / 100;
+  return { x: fieldPct(m.style.left, w, cq), y: fieldPct(m.style.top, h, cq) };
+}
+// 裂痕：每條放射線拆成好幾段，離中心越遠越細；每段依序畫出（往外延展），收回時反過來。
+// 座標用框的實際像素（不拉伸）；u＝框短邊的 1%
+var CRACK_SEG_MS = 90;
+function crackSegments(mutantId, cx, cy, u) {
+  const rnd = cellSeed(`crack:${mutantId}`);
+  const n = 7 + Math.floor(rnd() * 4);
+  const segs = [];
+  let maxSteps = 0;
+  for (let i = 0; i < n; i++) {
+    let a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.6;
+    let x = cx, y = cy;
+    const len = (22 + rnd() * 38) * u;
+    const steps = 4 + Math.floor(rnd() * 3);
+    maxSteps = Math.max(maxSteps, steps);
+    for (let k = 0; k < steps; k++) {
+      a += (rnd() - 0.5) * 0.9;
+      const d = (len / steps) * (0.6 + rnd() * 0.8);
+      const nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d;
+      segs.push({ d: `M${x.toFixed(1)} ${y.toFixed(1)} L${nx.toFixed(1)} ${ny.toFixed(1)}`,
+        w: 0.45 * u * (1 - k / steps) + 0.12 * u, k, steps });
+      x = nx; y = ny;
+      // 偶爾岔出一條短的分支（比主幹更細）
+      if (k === 1 && rnd() < 0.5) {
+        const b = a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.5);
+        const bl = len * (0.2 + rnd() * 0.2);
+        segs.push({ d: `M${x.toFixed(1)} ${y.toFixed(1)} L${(x + Math.cos(b) * bl).toFixed(1)} ${(y + Math.sin(b) * bl).toFixed(1)}`,
+          w: 0.14 * u, k: k + 1, steps });
+      }
+    }
+  }
+  return { segs, maxSteps };
+}
+// 橘兔（變異回饋的候選）走到被改的條件時，裂痕才開始延展：renderCellBunnies 記下牠預計抵達的時間
+var crackArrival = null;
+var crackGrowTimer = 0;
+function growCracks(svg) {
+  svg.classList.remove('is-latent');
+  void svg.getBoundingClientRect();
+  svg.classList.add('is-growing');
+}
+function updateMutantCracks(state) {
+  const svg = $('cell-cracks');
+  const scarsEl = $('cell-scars');
+  const seq = state.lastSequence || 0;
+  const forward = seq === crackLastSeq + 1;
+  crackLastSeq = seq;
+  if (!forward) clearTimeout(crackGrowTimer);
+  const lb = state.loopB;
+  // 要畫的裂痕：處理中的變異；往前一格剛好結束的那個要演收尾
+  let drawId = null;
+  let exit = null;
+  for (const id of lb.order) {
+    const m = lb.mutants[id];
+    if (m.selectedSeq != null && m.endSeq == null) drawId = id; // 選中後、還沒結束（候選剛被採用時狀態已是「已殺死」，但收尾還沒演）
+    if (forward && m.endSeq === seq) { drawId = id; exit = m.outcome; }
+  }
+  // 沒殺死的留下一個點（收尾那一步要等裂痕收回後才出現）
+  const scars = lb.order.map((id) => lb.mutants[id])
+    .filter((m) => m.outcome === 'survived' && m.endSeq != null && m.endSeq <= seq && m.condition_id);
+  const scarKey = scars.map((m) => `${m.mutant_id}@${m.endSeq === seq && forward ? 'new' : 'old'}`).join('|');
+  if (scarsEl.dataset.key !== scarKey) {
+    scarsEl.dataset.key = scarKey;
+    scarsEl.replaceChildren(...scars.map((m) => {
+      const c = markerCenterPct(m.condition_id);
+      const dot = document.createElement('i');
+      if (c) { dot.style.left = `${c.x}%`; dot.style.top = `${c.y}%`; }
+      if (m.endSeq === seq && forward) dot.classList.add('is-new');
+      dot.title = `${m.mutant_id} 沒有被殺死`;
+      return dot;
+    }));
+  }
+  const m = drawId ? lb.mutants[drawId] : null;
+  const c = m?.condition_id ? markerCenterPct(m.condition_id) : null;
+  if (!m || !c) { svg.replaceChildren(); svg.dataset.mid = ''; return; }
+  const tests = (state.lbTests || []).filter((t) => t.mutantId === drawId && t.ranAt != null);
+  // 已經有橘兔抵達過（這一步之前就跑過的候選）：裂痕已經在了
+  const arrived = tests.some((t) => t.ranAt < seq || (!forward && t.ranAt <= seq));
+  if (svg.dataset.mid !== drawId) {
+    svg.dataset.mid = drawId;
+    const field = $('cell-field');
+    const W = field.clientWidth, H = field.clientHeight;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const { segs, maxSteps } = crackSegments(drawId, (c.x / 100) * W, (c.y / 100) * H, Math.min(W, H) / 100);
+    svg.innerHTML = segs.map((s) => `<path d="${s.d}" pathLength="1" style="--w:${s.w.toFixed(2)}px;`
+      + `--d:${s.k * CRACK_SEG_MS}ms;--rd:${(maxSteps - 1 - s.k) * CRACK_SEG_MS}ms"/>`).join('');
+    svg.dataset.steps = String(maxSteps);
+    svg.setAttribute('class', arrived ? 'cell-cracks' : 'cell-cracks is-latent');
+  }
+  const growMs = (Number(svg.dataset.steps) || 6) * CRACK_SEG_MS;
+  // 往前播放時，這一步剛有橘兔出發：等牠走到被改的條件才開始延展
+  if (forward && svg.classList.contains('is-latent') && tests.some((t) => t.ranAt === seq)) {
+    const wait = crackArrival?.mid === drawId ? Math.max(0, crackArrival.at - performance.now()) : 0;
+    clearTimeout(crackGrowTimer);
+    crackGrowTimer = setTimeout(() => growCracks(svg), wait);
+    markVizBusy(wait + growMs);
+  }
+  if (exit) {
+    const latent = svg.classList.contains('is-latent');
+    clearTimeout(crackGrowTimer);
+    svg.classList.remove('is-growing', 'is-latent');
+    void svg.getBoundingClientRect();
+    if (latent && exit !== 'killed') { svg.replaceChildren(); svg.dataset.mid = ''; return; } // 沒出現過的直接收掉（疤照留）
+    svg.classList.add(`is-${exit}`); // 既有測試就殺死的：裂痕直接整片拓寬
+    markVizBusy(exit === 'killed' ? 1100 : exit === 'survived' ? growMs + 200 : 500);
+  }
 }
 
 function renderVizMatrix(state) {
@@ -402,6 +547,9 @@ function playVizReplay() {
   vizReplay.playing=true; renderReplayControls();
   const tick=()=>{
     if (!vizReplay.playing) return;
+    // 排程後才開始的動畫（例如走完路才開槍的狙擊）也要等它演完
+    const rest = vizAnimBusyUntil - performance.now();
+    if (rest > 10) { vizReplay.timer=setTimeout(tick, rest); return; }
     if (!stepVizReplay()) {
       if (vizReplay.autoAdvance) {
         vizReplay.autoAdvance=false;
@@ -417,7 +565,7 @@ function playVizReplay() {
       return;
     }
     vizReplay.playing=true;
-    vizReplay.timer=setTimeout(tick, vizEventHold(vizReplay.events[vizReplay.cursor], 650) / vizReplay.speed);
+    vizReplay.timer=setTimeout(tick, vizAnimWait(vizEventHold(vizReplay.events[vizReplay.cursor], 650) / vizReplay.speed));
     renderReplayControls();
   };
   tick();
@@ -435,6 +583,16 @@ function appendLiveVizEvent(event) {
   event.sequence=vizReplay.events.length+1; vizReplay.events.push(event);
   if (!vizReplay.followLive) { renderReplayControls(); return; }
   scheduleLiveVizDrain();
+}
+
+// 動畫循序：每個動畫開始時登記「預計演到幾點」，播放器（重播、即時都一樣）等到那時才推進下一個事件。
+// 即時模式下引擎比動畫快時事件會排隊，畫面會落後引擎，但不加速、不跳過
+var vizAnimBusyUntil = 0;
+function markVizBusy(ms) {
+  vizAnimBusyUntil = Math.max(vizAnimBusyUntil, performance.now() + ms);
+}
+function vizAnimWait(ms) {
+  return Math.max(ms, vizAnimBusyUntil - performance.now());
 }
 
 function liveVizDelay(event) {
@@ -475,12 +633,14 @@ function scheduleLiveVizDrain() {
   if (vizReplay.liveTimer || vizReplay.mode !== 'live' || !vizReplay.followLive) return;
   const drain = () => {
     vizReplay.liveTimer = null;
+    const rest = vizAnimBusyUntil - performance.now();
+    if (rest > 10 && vizReplay.cursor < vizReplay.events.length - 1) { vizReplay.liveTimer = setTimeout(drain, rest); return; }
     if (vizReplay.cursor < vizReplay.events.length - 1) {
       const event = vizReplay.events[vizReplay.cursor + 1];
       vizReplay.state = reduceVizEvent(vizReplay.state, event);
       vizReplay.cursor += 1;
       renderVizState(vizReplay.state);
-      vizReplay.liveTimer = setTimeout(drain, liveVizDelay(event));
+      vizReplay.liveTimer = setTimeout(drain, vizAnimWait(liveVizDelay(event)));
       return;
     }
     if (vizReplay.pendingDoneJobId) {
@@ -4081,12 +4241,13 @@ function setBunnyKillMark(el, kills) {
   el.title += `${el.title ? '\n' : ''}殺死變異 ${kills.join('、')}`;
 }
 function pulseBunny(el, cls) {
+  markVizBusy(cls === 'is-killing' ? 600 : 240);
   el.classList.remove(cls);
   void el.offsetWidth;
   el.classList.add(cls);
   // 只認兔子圖本身的動畫結束（標記彈出的動畫也會冒泡上來）
   const done = (e) => {
-    if (!e.target.classList.contains('bun')) return;
+    if (e.target !== el && !e.target.classList.contains('bun')) return;
     el.classList.remove(cls);
     el.removeEventListener('animationend', done);
   };
@@ -4103,6 +4264,7 @@ function cancelSnipe() {
 }
 function snipeBunny(el) {
   cancelSnipe();
+  markVizBusy(1500);
   const field = $('cell-field');
   snipe.el = el;
   el._sniping = true;
@@ -4126,7 +4288,7 @@ function renderCellBunnies(state) {
   const seq = state?.lastSequence || 0;
   const stepForward = seq === bunnyLastSeq + 1;
   bunnyLastSeq = seq;
-  if (!stepForward) cancelSnipe();
+  if (!stepForward) { cancelSnipe(); vizAnimBusyUntil = 0; }
   const lb = state?.loopB || {};
   // 條件標記上方的座位：殺死變異的兔子坐這裡（沒有 True／False 方向）
   const aboveSeat = (cid) => {
@@ -4147,7 +4309,7 @@ function renderCellBunnies(state) {
   const seatCount = new Map();
   let pendingCount = 0;
   const keep = new Set();
-  const bunnyAt = (seatKey, t, spawn) => {
+  const bunnyAt = (seatKey, t, spawn, opts = {}) => {
     let el = bunnyEls.get(seatKey);
     // 剛立功的兔子：沿用場上正在跑的那一隻（改掛到座位上），不要讓牠消失、另一隻憑空坐下
     if (!el && seatKey !== t.key && bunnyEls.has(t.key) && !keep.has(t.key)) {
@@ -4164,9 +4326,10 @@ function renderCellBunnies(state) {
       void el.offsetWidth; // 先落在出生點，下一步的移動才有過場
       bunnyEls.set(seatKey, el);
       // 往前播放時新出生的先演入場，演完才開始走；拖動進度條時直接待機
-      if (stepForward && !cellReduceMotion?.matches && bunAnimDuration('in')) {
+      if (stepForward && !opts.noEnter && !cellReduceMotion?.matches && bunAnimDuration('in')) {
         setBunAnim(el, 'in', { loop:false });
         el._enterUntil = performance.now() + bunAnimDuration('in');
+        markVizBusy(bunAnimDuration('in'));
       } else setBunAnim(el, 'idle');
     }
     el.title = Object.entries(t.inputs || {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => `${k} = ${v}`).join('\n');
@@ -4178,7 +4341,12 @@ function renderCellBunnies(state) {
   };
   // 跳躍：一格一格跳過經過的窗口，最後到目的地。跳一輪比事件間隔長，
   // 所以往前播放時後面的事件不打斷正在跳的兔子，只改牠最後要去的地方；拖動進度條（非往前一格）才直接就位
+  // 目的地有沒有變：比對上一次交代的目的地字串，不能直接比 el.style.left——
+  // 瀏覽器存回來的值會被正規化（6.0cqmin → 6cqmin、42.00% → 42%），永遠對不上，坐著的兔子每一步都會原地再走一次
+  const destKey = (d) => `${d.left}|${d.top}`;
+  const movesTo = (el, dest) => el._destKey !== destKey(dest);
   const place = (el, dest, hopPath) => {
+    el._destKey = destKey(dest);
     if (hopPath && hopPath.length) {
       clearTimeout(el._hop);
       el._stops = [...hopPath, dest];
@@ -4201,6 +4369,7 @@ function renderCellBunnies(state) {
       };
       // 還在演入場的：演完再出發（期間後面的事件一樣只改終點）
       const wait = Math.max(0, (el._enterUntil || 0) - performance.now());
+      if (stepForward) markVizBusy(wait + hopPath.length * 230 + 260);
       if (wait) el._hop = setTimeout(hop, wait); else hop();
     } else if (stepForward && el._hop) {
       if (el._stops.length) el._stops[el._stops.length - 1] = dest;
@@ -4216,7 +4385,6 @@ function renderCellBunnies(state) {
   tests.forEach((t) => {
     if (lb.started) return; // 變異測試階段：藍兔子（Loop A 的測試案例）全部收起來，只留橘兔子
     const spawn = bunnySpawn(t);
-    const path = bunnyPath(t);
     const justRan = stepForward && t.ranAt === seq;
     // 促成覆蓋的兔子：它覆蓋了幾個條件，就在每個條件的窗口旁各坐一隻（同一組資料，滑過顯示的輸入相同）
     // 只坐「最近一次配對成功那一輪」配到的缺口；更早的配對要看就滑過條件標記
@@ -4232,12 +4400,12 @@ function renderCellBunnies(state) {
         const n = seatCount.get(`${cid}|${side}`) || 0;
         seatCount.set(`${cid}|${side}`, n + 1);
         const dest = { left: `calc(${m.style.left} + ${(side * (6 + n * 5)).toFixed(1)}cqmin)`, top: `calc(${m.style.top} - 1cqmin)` };
-        // 剛跑完的：從出生點沿路線把經過的條件全部跳完，再回到它覆蓋的那個窗口旁坐下
-        const hop = i === 0 && justRan ? path : null;
-        const el = bunnyAt(`${t.key}|${cid}`, t, hop && hop.length ? spawn : dest);
+        // 配對成立：從原本等待的位置走到條件兩側附著；之前已離場的舊案例就在座位旁重新出現（相遇）
+        const el = bunnyAt(`${t.key}|${cid}`, t, dest);
         el.classList.add('is-kept');
+        el.classList.remove('is-waiting');
         el.classList.toggle('is-left', side < 0);
-        place(el, dest, hop);
+        place(el, dest, stepForward && movesTo(el, dest) ? [dest] : null);
         setBunnyKillMark(el, t.kills);
         react(el, t);
       });
@@ -4260,13 +4428,34 @@ function renderCellBunnies(state) {
     const pending = t.ranAt != null && t.ranAt > (state.pairCheckSeq ?? -1);
     if (!pending && !(t.key === current && t.ranAt == null)) return;
     const k = pendingCount++;
-    const el = bunnyAt(t.key, t, spawn);
+    // 去哪裡等：LLM 案例直接走到這一輪的目標條件旁；Z3 對照案例從它身上分裂出來，停在另一側；
+    // 隨機案例沒有特定目標，在細胞周圍漂著等
+    const tcid = t.source !== 'random' ? state.obligations[t.target]?.condition_id : null;
+    const tm = tcid ? probeMarkers.get(tcid) : null;
+    let dest;
+    let from = spawn;
+    let opts = {};
+    if (t.ranAt == null) dest = spawn; // 剛生成、還沒執行：在入口等
+    else if (tm) {
+      const dx = (t.source === 'synth' ? -5 : 5) + (k > 1 ? (k - 1) * 4 : 0);
+      dest = { left: `calc(${tm.style.left} + ${dx}cqmin)`, top: `calc(${tm.style.top} - 6cqmin)` };
+      const parentEl = t.source === 'synth' && t.parentKey ? bunnyEls.get(t.parentKey) : null;
+      if (parentEl) { from = { left: parentEl.style.left, top: parentEl.style.top }; opts = { noEnter: true }; }
+    } else {
+      const a = (t.born || 0) * 2.39996;
+      dest = { left: `${(50 + Math.cos(a) * 30).toFixed(2)}%`, top: `${(52 + Math.sin(a) * 28).toFixed(2)}%` };
+    }
+    const isNew = !bunnyEls.has(t.key);
+    const el = bunnyAt(t.key, t, from, opts);
     el.classList.remove('is-kept', 'is-left');
-    // 路線最後一格也留在跳躍清單裡：之後立功改去座位時，只改終點，不會把最後一個條件略過。
-    // 同一輪好幾隻停在同一個條件時往右錯開一點
-    const last = path.length ? path[path.length - 1] : spawn;
-    const dest = k ? { left: `calc(${last.left} + ${k * 4}cqmin)`, top: last.top } : last;
-    place(el, dest, justRan && path.length ? path : null);
+    el.classList.add('is-waiting');
+    if (isNew && opts.noEnter && stepForward) {
+      // 分裂：從母體身上長出來，長好才往另一側移動
+      pulseBunny(el, 'is-dividing');
+      el._enterUntil = performance.now() + 450;
+      markVizBusy(450);
+    }
+    place(el, dest, justRan && movesTo(el, dest) ? [dest] : null);
   });
   // 變異回饋的候選兔子（另一種顏色）：從邊緣出生、沿路線跳到被改的條件上方。
   // 殺死了就留下並加標記；沒殺死就被狙擊倒下（只在剛評估完的那一步演，之後就不在場上）
@@ -4297,6 +4486,11 @@ function renderCellBunnies(state) {
       return;
     }
     place(el, dest, justRan && path.length ? path : null);
+    // 裂痕在這隻抵達被改的條件時才延展：記下預計抵達時間（入場剩餘＋沿路線每格 230ms＋停穩 260ms）
+    if (justRan) {
+      const enter = Math.max(0, (el._enterUntil || 0) - performance.now());
+      crackArrival = { mid: t.mutantId, at: performance.now() + enter + (path.length ? path.length * 230 + 260 : 0) };
+    }
   });
   for (const [key, el] of bunnyEls) {
     if (keep.has(key)) continue;
@@ -4306,7 +4500,12 @@ function renderCellBunnies(state) {
       if (!stepForward) { clearTimeout(el._hop); el.remove(); }
       continue;
     }
-    const leave = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 400); };
+    const failed = stepForward && !el.classList.contains('is-kept') && !el.classList.contains('is-loopb');
+    const leave = () => {
+      el.classList.add('is-leaving');
+      if (failed) el.classList.add('is-failed');
+      setTimeout(() => el.remove(), failed ? 750 : 400);
+    };
     // 還在跳的先讓牠跳完再離開（被下一隻取代時不會半路消失）
     if (stepForward && el._hop) el._afterHop = leave;
     else { clearTimeout(el._hop); el._hop = null; leave(); }
